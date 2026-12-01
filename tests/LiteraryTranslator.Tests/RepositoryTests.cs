@@ -1,0 +1,139 @@
+using LiteraryTranslator.Core.Data;
+using LiteraryTranslator.Core.Models;
+using LiteraryTranslator.Core.Services;
+using Xunit;
+
+namespace LiteraryTranslator.Tests;
+
+public class RepositoryTests : IDisposable
+{
+    private readonly TestDatabase _test = new();
+
+    public void Dispose() => _test.Dispose();
+
+    [Fact]
+    public void CreateProject_PersistsAcrossReopen()
+    {
+        var projects = new ProjectRepository(_test.Db);
+        var project = new Project { Name = "Obra", SourceLanguage = "en", TargetLanguage = "pt-BR" };
+        projects.Create(project);
+
+        var reopened = new AppDatabase(_test.Path);
+        var loaded = new ProjectRepository(reopened).Get(project.Id);
+
+        Assert.NotNull(loaded);
+        Assert.Equal("Obra", loaded!.Name);
+        Assert.Equal(SegmentationMode.Paragraphs, loaded.Segmentation);
+        Assert.Equal(1500, loaded.AutoSaveDebounceMs);
+    }
+
+    [Fact]
+    public void GetAll_ReturnsProjectsOrdered()
+    {
+        var projects = new ProjectRepository(_test.Db);
+        projects.Create(new Project { Name = "A" });
+        projects.Create(new Project { Name = "B" });
+
+        var all = projects.GetAll();
+
+        Assert.Equal(2, all.Count);
+        Assert.Equal("A", all[0].Name);
+        Assert.Equal("B", all[1].Name);
+    }
+
+    [Fact]
+    public void UpdatePreferences_PersistsDebounceAndTheme()
+    {
+        var projects = new ProjectRepository(_test.Db);
+        var project = new Project { Name = "A" };
+        projects.Create(project);
+
+        projects.UpdatePreferences(project.Id, 900, "Dark");
+
+        var reloaded = projects.Get(project.Id);
+        Assert.NotNull(reloaded);
+        Assert.Equal(900, reloaded!.AutoSaveDebounceMs);
+        Assert.Equal("Dark", reloaded.Theme);
+    }
+
+    [Fact]
+    public void Segments_AreStoredOrderedAndUpdateTarget()
+    {
+        var projects = new ProjectRepository(_test.Db);
+        var project = new Project { Name = "A" };
+        projects.Create(project);
+
+        var chapters = new ChapterRepository(_test.Db);
+        var chapter = new Chapter { ProjectId = project.Id, Title = "Capítulo 1" };
+        chapters.Create(chapter);
+
+        var segments = new SegmentRepository(_test.Db);
+        segments.CreateMany(chapter.Id, new List<Segment>
+        {
+            new() { ChapterId = chapter.Id, Ordinal = 0, Source = "Hello" },
+            new() { ChapterId = chapter.Id, Ordinal = 1, Source = "World" }
+        });
+
+        var stored = segments.GetByChapter(chapter.Id);
+        Assert.Equal(2, stored.Count);
+        Assert.Equal("Hello", stored[0].Source);
+        Assert.Equal(SegmentStatus.Empty, stored[0].Status);
+
+        segments.UpdateTarget(stored[0].Id, "Olá", SegmentStatus.Draft);
+
+        var updated = segments.Get(stored[0].Id);
+        Assert.Equal("Olá", updated!.Target);
+        Assert.Equal(SegmentStatus.Draft, updated.Status);
+    }
+
+    [Fact]
+    public void Progress_CountsTranslatedAndApproved()
+    {
+        var segments = new List<Segment>
+        {
+            new() { Status = SegmentStatus.Empty },
+            new() { Status = SegmentStatus.Draft },
+            new() { Status = SegmentStatus.Translated },
+            new() { Status = SegmentStatus.NeedsReview },
+            new() { Status = SegmentStatus.Approved }
+        };
+
+        Assert.Equal(40, ProgressCalculator.PercentTranslated(segments));
+        Assert.Equal(0, ProgressCalculator.PercentTranslated(Array.Empty<Segment>()));
+    }
+
+    [Fact]
+    public void ReuseResources_CopiesDictionaryAndTranslationMemory()
+    {
+        var projects = new ProjectRepository(_test.Db);
+        var glossary = new GlossaryRepository(_test.Db);
+        var tm = new TmRepository(_test.Db);
+        var service = new ProjectService(projects, glossary, tm);
+
+        var source = service.Create(new Project { Name = "Origem" }, null);
+        glossary.Create(new GlossaryEntry { ProjectId = source.Id, Source = "moor", Target = "charneco" });
+        tm.Create(new TmUnit { ProjectId = source.Id, Source = "Hello world", Target = "Olá mundo" });
+
+        var reused = service.Create(new Project { Name = "Novo" }, source.Id);
+
+        Assert.Equal(1, glossary.CountByProject(reused.Id));
+        Assert.Equal(1, tm.CountByProject(reused.Id));
+        Assert.Equal(1, glossary.CountByProject(source.Id));
+    }
+
+    [Fact]
+    public void ChapterImport_CreatesSegmentPerParagraph()
+    {
+        var projects = new ProjectRepository(_test.Db);
+        var project = new Project { Name = "A" };
+        projects.Create(project);
+
+        var import = new ChapterImportService(new ChapterRepository(_test.Db), new SegmentRepository(_test.Db));
+        var chapter = import.Import(project.Id, "Cap 1", "Parágrafo A\n\nParágrafo B", SegmentationMode.Paragraphs);
+
+        var segments = new SegmentRepository(_test.Db).GetByChapter(chapter.Id);
+
+        Assert.Equal(2, segments.Count);
+        Assert.Equal(SegmentStatus.Empty, segments[0].Status);
+    }
+}

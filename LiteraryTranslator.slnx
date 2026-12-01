@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LiteraryTranslator.Core/LiteraryTranslator.Core.csproj" />
+    <Project Path="src/LiteraryTranslator/LiteraryTranslator.csproj" />
+    <Project Path="src/LiteraryTranslator.Desktop/LiteraryTranslator.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LiteraryTranslator.Tests/LiteraryTranslator.Tests.csproj" />
+  </Folder>
+</Solution>

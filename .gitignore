@@ -1,0 +1,6 @@
+bin/
+obj/
+offline-feed/
+TestResults/
+*.user
+.vs/

@@ -1,0 +1,32 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:LiteraryTranslator.ViewModels"
+        xmlns:views="using:LiteraryTranslator.Views"
+        x:Class="LiteraryTranslator.Views.MainWindow"
+        x:CompileBindings="False"
+        Title="LiteraryTranslator"
+        Width="1200" Height="800" MinWidth="900" MinHeight="600"
+        WindowStartupLocation="CenterScreen">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Background="#15808080" Padding="14,10">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Text="LiteraryTranslator" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <TextBlock Text="{Binding ThemeLabel}" VerticalAlignment="Center" Opacity="0.75"/>
+          <Button Content="Alternar tema" Command="{Binding ToggleThemeCommand}"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <ContentControl Content="{Binding CurrentView}">
+      <ContentControl.DataTemplates>
+        <DataTemplate DataType="vm:ProjectsViewModel">
+          <views:ProjectsView/>
+        </DataTemplate>
+        <DataTemplate DataType="vm:EditorViewModel">
+          <views:EditorView/>
+        </DataTemplate>
+      </ContentControl.DataTemplates>
+    </ContentControl>
+  </DockPanel>
+</Window>

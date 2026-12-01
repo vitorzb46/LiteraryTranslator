@@ -1,0 +1,114 @@
+using LiteraryTranslator.Core.Models;
+
+namespace LiteraryTranslator.Core.Data;
+
+public sealed class SegmentRepository
+{
+    private readonly AppDatabase _db;
+
+    public SegmentRepository(AppDatabase db) => _db = db;
+
+    public void CreateMany(long chapterId, IReadOnlyList<Segment> segments)
+    {
+        using var connection = _db.Open();
+        using var transaction = connection.BeginTransaction();
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = """
+            INSERT INTO segments (chapter_id, ordinal, source, target, status, updated_at)
+            VALUES ($chapter, $ordinal, $source, $target, $status, $updated);
+            SELECT last_insert_rowid();
+            """;
+
+        var ordinalParam = command.Parameters.Add("$ordinal", Microsoft.Data.Sqlite.SqliteType.Integer);
+        var sourceParam = command.Parameters.Add("$source", Microsoft.Data.Sqlite.SqliteType.Text);
+        var targetParam = command.Parameters.Add("$target", Microsoft.Data.Sqlite.SqliteType.Text);
+        var statusParam = command.Parameters.Add("$status", Microsoft.Data.Sqlite.SqliteType.Text);
+        var updatedParam = command.Parameters.Add("$updated", Microsoft.Data.Sqlite.SqliteType.Text);
+        var chapterParam = command.Parameters.Add("$chapter", Microsoft.Data.Sqlite.SqliteType.Integer);
+        chapterParam.Value = chapterId;
+
+        for (var i = 0; i < segments.Count; i++)
+        {
+            var segment = segments[i];
+            ordinalParam.Value = i;
+            sourceParam.Value = segment.Source;
+            targetParam.Value = segment.Target;
+            statusParam.Value = segment.Status.ToStorage();
+            updatedParam.Value = segment.UpdatedAt?.ToString("O") ?? (object)DBNull.Value;
+
+            segment.Ordinal = i;
+            segment.ChapterId = chapterId;
+            segment.Id = (long)(command.ExecuteScalar() ?? 0L);
+        }
+
+        transaction.Commit();
+    }
+
+    public IReadOnlyList<Segment> GetByChapter(long chapterId)
+    {
+        using var connection = _db.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT id, chapter_id, ordinal, source, target, status, updated_at
+            FROM segments WHERE chapter_id = $chapter ORDER BY ordinal;
+            """;
+        command.Parameters.AddWithValue("$chapter", chapterId);
+        using var reader = command.ExecuteReader();
+
+        var segments = new List<Segment>();
+        while (reader.Read())
+        {
+            segments.Add(Map(reader));
+        }
+
+        return segments;
+    }
+
+    public Segment? Get(long id)
+    {
+        using var connection = _db.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT id, chapter_id, ordinal, source, target, status, updated_at
+            FROM segments WHERE id = $id;
+            """;
+        command.Parameters.AddWithValue("$id", id);
+        using var reader = command.ExecuteReader();
+        return reader.Read() ? Map(reader) : null;
+    }
+
+    public void UpdateTarget(long id, string target, SegmentStatus status)
+    {
+        using var connection = _db.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE segments SET target = $target, status = $status, updated_at = $updated WHERE id = $id;";
+        command.Parameters.AddWithValue("$target", target);
+        command.Parameters.AddWithValue("$status", status.ToStorage());
+        command.Parameters.AddWithValue("$updated", DateTimeOffset.UtcNow.ToString("O"));
+        command.Parameters.AddWithValue("$id", id);
+        command.ExecuteNonQuery();
+    }
+
+    public void UpdateStatus(long id, SegmentStatus status)
+    {
+        using var connection = _db.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE segments SET status = $status, updated_at = $updated WHERE id = $id;";
+        command.Parameters.AddWithValue("$status", status.ToStorage());
+        command.Parameters.AddWithValue("$updated", DateTimeOffset.UtcNow.ToString("O"));
+        command.Parameters.AddWithValue("$id", id);
+        command.ExecuteNonQuery();
+    }
+
+    private static Segment Map(Microsoft.Data.Sqlite.SqliteDataReader reader) => new()
+    {
+        Id = reader.GetInt64(0),
+        ChapterId = reader.GetInt64(1),
+        Ordinal = reader.GetInt32(2),
+        Source = reader.GetString(3),
+        Target = reader.GetString(4),
+        Status = SegmentStatusExtensions.FromStorage(reader.GetString(5)),
+        UpdatedAt = reader.IsDBNull(6) ? null : DateTimeOffset.Parse(reader.GetString(6))
+    };
+}

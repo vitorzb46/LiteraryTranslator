@@ -1,0 +1,121 @@
+using System.Text.RegularExpressions;
+using LiteraryTranslator.Core.Models;
+
+namespace LiteraryTranslator.Core.Services;
+
+/// <summary>
+/// Splits imported text into segments, either by paragraph or by sentence.
+/// The sentence splitter deliberately keeps abbreviations, decimals and ellipses
+/// inside a segment so a segment is a sentence, not a fragment.
+/// </summary>
+public static class Segmenter
+{
+    private static readonly Regex ParagraphBreak = new(@"\r?\n[ \t]*\r?\n", RegexOptions.Compiled);
+
+    private static readonly HashSet<string> Abbreviations = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "sr", "sra", "srta", "dr", "dra", "prof", "profa", "eng", "exmo", "exma",
+        "etc", "fig", "pág", "cap", "vol", "ed", "art", "op", "obs", "aprox",
+        "st", "sta", "mr", "mrs", "ms", "rev", "gen", "col", "ltda", "cia", "jr"
+    };
+
+    public static IReadOnlyList<string> Split(string text, SegmentationMode mode)
+        => mode == SegmentationMode.Sentences ? SplitSentences(text) : SplitParagraphs(text);
+
+    public static IReadOnlyList<string> SplitParagraphs(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return Array.Empty<string>();
+        }
+
+        return ParagraphBreak.Split(text)
+            .Select(part => part.Trim())
+            .Where(part => part.Length > 0)
+            .ToList();
+    }
+
+    public static IReadOnlyList<string> SplitSentences(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return Array.Empty<string>();
+        }
+
+        var normalized = text.Replace("\r\n", "\n").Replace('\r', '\n');
+        var sentences = new List<string>();
+        var start = 0;
+        var index = 0;
+
+        while (index < normalized.Length)
+        {
+            var current = normalized[index];
+            var isTerminator = current is '.' or '!' or '?';
+            if (isTerminator && IsSentenceBoundary(normalized, index))
+            {
+                var end = index + 1;
+                while (end < normalized.Length && normalized[end] is '!' or '?')
+                {
+                    end++;
+                }
+
+                var sentence = normalized[start..end].Trim();
+                if (sentence.Length > 0)
+                {
+                    sentences.Add(sentence);
+                }
+
+                start = end;
+                index = end;
+                continue;
+            }
+
+            index++;
+        }
+
+        var tail = normalized[start..].Trim();
+        if (tail.Length > 0)
+        {
+            sentences.Add(tail);
+        }
+
+        return sentences;
+    }
+
+    private static bool IsSentenceBoundary(string text, int index)
+    {
+        if (text[index] != '.')
+        {
+            return true;
+        }
+
+        // A run of dots (ellipsis) is not a boundary.
+        if ((index + 1 < text.Length && text[index + 1] == '.') ||
+            (index > 0 && text[index - 1] == '.'))
+        {
+            return false;
+        }
+
+        // A decimal number: digit . digit.
+        if (index > 0 && index + 1 < text.Length &&
+            char.IsDigit(text[index - 1]) && char.IsDigit(text[index + 1]))
+        {
+            return false;
+        }
+
+        // A known abbreviation right before the dot.
+        var word = PrecedingWord(text, index);
+        return word.Length == 0 || !Abbreviations.Contains(word);
+    }
+
+    private static string PrecedingWord(string text, int dotIndex)
+    {
+        var start = dotIndex;
+        while (start > 0 && (char.IsLetter(text[start - 1]) || text[start - 1] is 'ª' or 'º'))
+        {
+            start--;
+        }
+
+        return text[start..dotIndex].Trim();
+    }
+}

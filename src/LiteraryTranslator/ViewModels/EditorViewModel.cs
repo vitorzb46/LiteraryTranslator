@@ -1,0 +1,389 @@
+using System.Collections.ObjectModel;
+using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using LiteraryTranslator.Core.Models;
+using LiteraryTranslator.Core.Services;
+
+namespace LiteraryTranslator.ViewModels;
+
+public sealed record StatusOption(SegmentStatus Value, string Label);
+
+public partial class EditorViewModel : ObservableObject
+{
+    private readonly MainWindowViewModel _shell;
+    private readonly Project _project;
+    private readonly UndoStack _undo = new();
+    private readonly AutosaveCoordinator _autosave;
+    private List<Segment> _segments = new();
+    private int _currentIndex;
+    private bool _suppress;
+
+    [ObservableProperty]
+    private string _projectName = string.Empty;
+
+    [ObservableProperty]
+    private Chapter? _selectedChapter;
+
+    [ObservableProperty]
+    private string _sourceText = string.Empty;
+
+    [ObservableProperty]
+    private string _targetText = string.Empty;
+
+    [ObservableProperty]
+    private string _saveState = string.Empty;
+
+    [ObservableProperty]
+    private string _contextMode = "Original";
+
+    [ObservableProperty]
+    private StatusOption? _selectedStatusOption;
+
+    [ObservableProperty]
+    private int _currentSegmentNumber;
+
+    [ObservableProperty]
+    private int _segmentCount;
+
+    [ObservableProperty]
+    private int _progressPercent;
+
+    [ObservableProperty]
+    private string _segmentLabel = "0 / 0";
+
+    [ObservableProperty]
+    private string _progressLabel = "Progresso: 0%";
+
+    [ObservableProperty]
+    private string? _errorMessage;
+
+    [ObservableProperty]
+    private bool _hasError;
+
+    [ObservableProperty]
+    private bool _hasSegments;
+
+    public EditorViewModel(MainWindowViewModel shell, Project project)
+    {
+        _shell = shell;
+        _project = project;
+        ProjectName = project.Name;
+
+        _autosave = new AutosaveCoordinator(project.AutoSaveDebounceMs, new ThreadingTimerAutosaveTimer());
+        _autosave.StateChanged += (_, state) => SetSaveState(state);
+
+        ReloadChapters();
+    }
+
+    public ObservableCollection<Chapter> Chapters { get; } = new();
+
+    public ObservableCollection<string> ContextLines { get; } = new();
+
+    public IReadOnlyList<string> ContextOptions { get; } = new[] { "Original", "Traduzido" };
+
+    public IReadOnlyList<StatusOption> StatusOptions { get; } = new[]
+    {
+        new StatusOption(SegmentStatus.Empty, "Vazio"),
+        new StatusOption(SegmentStatus.Draft, "Rascunho"),
+        new StatusOption(SegmentStatus.Translated, "Traduzido"),
+        new StatusOption(SegmentStatus.NeedsReview, "Revisar"),
+        new StatusOption(SegmentStatus.Approved, "Aprovado")
+    };
+
+    public void ReloadChapters()
+    {
+        Chapters.Clear();
+        foreach (var chapter in _shell.Chapters.GetByProject(_project.Id))
+        {
+            Chapters.Add(chapter);
+        }
+
+        if (Chapters.Count > 0)
+        {
+            _suppress = true;
+            SelectedChapter = Chapters[0];
+            _suppress = false;
+            LoadChapter(Chapters[0]);
+        }
+        else
+        {
+            ClearEditor();
+        }
+    }
+
+    public void ImportChapter(string title, string text)
+    {
+        var service = new ChapterImportService(_shell.Chapters, _shell.Segments);
+        var chapter = service.Import(_project.Id, title, text, _project.Segmentation);
+        ErrorMessage = null;
+
+        Chapters.Clear();
+        foreach (var existing in _shell.Chapters.GetByProject(_project.Id))
+        {
+            Chapters.Add(existing);
+        }
+
+        var selected = Chapters.FirstOrDefault(c => c.Id == chapter.Id) ?? Chapters[0];
+        _suppress = true;
+        SelectedChapter = selected;
+        _suppress = false;
+        LoadChapter(selected);
+    }
+
+    public void FlushNow() => _autosave.FlushAsync().GetAwaiter().GetResult();
+
+    partial void OnSelectedChapterChanged(Chapter? value)
+    {
+        if (_suppress || value is null)
+        {
+            return;
+        }
+
+        LoadChapter(value);
+    }
+
+    partial void OnTargetTextChanged(string value)
+    {
+        if (_suppress || _segments.Count == 0)
+        {
+            return;
+        }
+
+        var segment = _segments[_currentIndex];
+        segment.Target = value;
+
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            segment.Status = SegmentStatus.Empty;
+        }
+        else if (segment.Status == SegmentStatus.Empty)
+        {
+            segment.Status = SegmentStatus.Draft;
+        }
+
+        SyncStatusOption(segment.Status);
+        _undo.Record(value, DateTimeOffset.UtcNow);
+        ScheduleSave();
+        UpdateProgress();
+        UpdateContext();
+    }
+
+    partial void OnSelectedStatusOptionChanged(StatusOption? value)
+    {
+        if (_suppress || value is null || _segments.Count == 0)
+        {
+            return;
+        }
+
+        var segment = _segments[_currentIndex];
+        segment.Status = value.Value;
+        ScheduleSave();
+        UpdateProgress();
+    }
+
+    partial void OnContextModeChanged(string value) => UpdateContext();
+
+    partial void OnErrorMessageChanged(string? value) => HasError = !string.IsNullOrEmpty(value);
+
+    [RelayCommand]
+    private async Task NextSegmentAsync() => await MoveAsync(1);
+
+    [RelayCommand]
+    private async Task PreviousSegmentAsync() => await MoveAsync(-1);
+
+    [RelayCommand]
+    private void Undo()
+    {
+        var text = _undo.Undo();
+        if (text is not null)
+        {
+            ApplyHistory(text);
+        }
+    }
+
+    [RelayCommand]
+    private void Redo()
+    {
+        var text = _undo.Redo();
+        if (text is not null)
+        {
+            ApplyHistory(text);
+        }
+    }
+
+    private async Task MoveAsync(int delta)
+    {
+        if (_segments.Count == 0)
+        {
+            return;
+        }
+
+        await _autosave.FlushAsync();
+
+        var next = _currentIndex + delta;
+        if (next < 0 || next >= _segments.Count)
+        {
+            return;
+        }
+
+        _currentIndex = next;
+        LoadCurrent();
+    }
+
+    private void LoadChapter(Chapter chapter)
+    {
+        _segments = _shell.Segments.GetByChapter(chapter.Id).ToList();
+        _currentIndex = 0;
+        HasSegments = _segments.Count > 0;
+        ErrorMessage = null;
+
+        if (_segments.Count > 0)
+        {
+            LoadCurrent();
+        }
+        else
+        {
+            ClearEditor();
+        }
+
+        UpdateProgress();
+    }
+
+    private void LoadCurrent()
+    {
+        var segment = _segments[_currentIndex];
+        _suppress = true;
+        SourceText = segment.Source;
+        TargetText = segment.Target;
+        SelectedStatusOption = StatusOptions.First(option => option.Value == segment.Status);
+        _suppress = false;
+        _undo.Reset(segment.Target);
+        CurrentSegmentNumber = _currentIndex + 1;
+        UpdateContext();
+        UpdateProgress();
+    }
+
+    private void ApplyHistory(string text)
+    {
+        if (_segments.Count == 0)
+        {
+            return;
+        }
+
+        _suppress = true;
+        TargetText = text;
+        _suppress = false;
+
+        var segment = _segments[_currentIndex];
+        segment.Target = text;
+        segment.Status = string.IsNullOrWhiteSpace(text)
+            ? SegmentStatus.Empty
+            : (segment.Status == SegmentStatus.Empty ? SegmentStatus.Draft : segment.Status);
+
+        SyncStatusOption(segment.Status);
+        ScheduleSave();
+        UpdateProgress();
+        UpdateContext();
+    }
+
+    private void ScheduleSave()
+    {
+        if (_segments.Count == 0)
+        {
+            return;
+        }
+
+        var segment = _segments[_currentIndex];
+        var id = segment.Id;
+        var target = segment.Target;
+        var status = segment.Status;
+
+        _autosave.Schedule(() =>
+        {
+            _shell.Segments.UpdateTarget(id, target, status);
+            return Task.CompletedTask;
+        });
+    }
+
+    private void SyncStatusOption(SegmentStatus status)
+    {
+        var option = StatusOptions.FirstOrDefault(candidate => candidate.Value == status);
+        if (option is null || ReferenceEquals(option, SelectedStatusOption))
+        {
+            return;
+        }
+
+        _suppress = true;
+        SelectedStatusOption = option;
+        _suppress = false;
+    }
+
+    private void UpdateProgress()
+    {
+        ProgressPercent = ProgressCalculator.PercentTranslated(_segments);
+        SegmentCount = _segments.Count;
+        CurrentSegmentNumber = _segments.Count == 0 ? 0 : _currentIndex + 1;
+        SegmentLabel = $"{CurrentSegmentNumber} / {SegmentCount}";
+        ProgressLabel = $"Progresso: {ProgressPercent}%";
+    }
+
+    private void UpdateContext()
+    {
+        ContextLines.Clear();
+        if (_segments.Count == 0)
+        {
+            return;
+        }
+
+        var from = Math.Max(0, _currentIndex - 3);
+        var to = Math.Min(_segments.Count - 1, _currentIndex + 3);
+        for (var index = from; index <= to; index++)
+        {
+            if (index == _currentIndex)
+            {
+                continue;
+            }
+
+            var text = ContextMode == "Traduzido" ? _segments[index].Target : _segments[index].Source;
+            if (!string.IsNullOrWhiteSpace(text))
+            {
+                ContextLines.Add(text);
+            }
+        }
+    }
+
+    private void ClearEditor()
+    {
+        _segments = new List<Segment>();
+        _suppress = true;
+        SourceText = string.Empty;
+        TargetText = string.Empty;
+        SelectedStatusOption = StatusOptions[0];
+        _suppress = false;
+        HasSegments = false;
+        CurrentSegmentNumber = 0;
+        UpdateProgress();
+        ContextLines.Clear();
+    }
+
+    private void SetSaveState(AutosaveState state)
+    {
+        var label = state switch
+        {
+            AutosaveState.Saving => "Salvando…",
+            AutosaveState.Saved => "Salvo",
+            AutosaveState.Error => "Erro ao salvar",
+            _ => string.Empty
+        };
+
+        if (Dispatcher.UIThread.CheckAccess())
+        {
+            SaveState = label;
+        }
+        else
+        {
+            Dispatcher.UIThread.Post(() => SaveState = label);
+        }
+    }
+}

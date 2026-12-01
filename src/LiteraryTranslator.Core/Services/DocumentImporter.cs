@@ -1,0 +1,36 @@
+namespace LiteraryTranslator.Core.Services;
+
+public sealed record ImportResult(bool Success, string? Text, string? Error)
+{
+    public static ImportResult Ok(string text) => new(true, text, null);
+
+    public static ImportResult Fail(string error) => new(false, null, error);
+}
+
+public static class DocumentImporter
+{
+    public static ImportResult ReadTxt(string path)
+    {
+        if (!File.Exists(path))
+        {
+            return ImportResult.Fail("Arquivo não encontrado.");
+        }
+
+        string text;
+        try
+        {
+            text = File.ReadAllText(path);
+        }
+        catch (Exception exception)
+        {
+            return ImportResult.Fail($"Não foi possível ler o arquivo: {exception.Message}");
+        }
+
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return ImportResult.Fail("O arquivo está vazio.");
+        }
+
+        return ImportResult.Ok(text);
+    }
+}

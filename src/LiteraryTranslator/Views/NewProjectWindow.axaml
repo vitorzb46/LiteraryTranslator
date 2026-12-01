@@ -1,0 +1,45 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="LiteraryTranslator.Views.NewProjectWindow"
+        x:CompileBindings="False"
+        Title="Novo projeto"
+        Width="500" Height="600"
+        WindowStartupLocation="CenterOwner">
+  <ScrollViewer>
+    <StackPanel Margin="20" Spacing="8">
+      <TextBlock Text="Nome do projeto"/>
+      <TextBox x:Name="NameBox"/>
+
+      <TextBlock Text="Idioma de origem"/>
+      <TextBox x:Name="SourceLangBox" PlaceholderText="ex.: en"/>
+
+      <TextBlock Text="Idioma de destino"/>
+      <TextBox x:Name="TargetLangBox" PlaceholderText="ex.: pt-BR"/>
+
+      <TextBlock Text="Segmentação"/>
+      <ComboBox x:Name="SegmentationBox" SelectedIndex="0">
+        <ComboBoxItem>Parágrafos</ComboBoxItem>
+        <ComboBoxItem>Sentenças</ComboBoxItem>
+      </ComboBox>
+
+      <TextBlock Text="Contexto fixo da obra (opcional)"/>
+      <TextBox x:Name="ContextBox" AcceptsReturn="True" Height="90" TextWrapping="Wrap"/>
+
+      <TextBlock Text="Reutilizar dicionário/TM de outro projeto (opcional)"/>
+      <ComboBox x:Name="ReuseCombo">
+        <ComboBox.ItemTemplate>
+          <DataTemplate>
+            <TextBlock Text="{Binding Name}"/>
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+
+      <TextBlock x:Name="ErrorText" Foreground="#C0392B" IsVisible="False" TextWrapping="Wrap"/>
+
+      <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,16,0,0">
+        <Button Content="Cancelar" Click="OnCancel"/>
+        <Button Content="Criar" Click="OnCreate"/>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</Window>
