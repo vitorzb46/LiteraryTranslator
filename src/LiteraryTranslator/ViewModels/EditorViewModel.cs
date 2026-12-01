@@ -9,13 +9,17 @@ namespace LiteraryTranslator.ViewModels;
 
 public sealed record StatusOption(SegmentStatus Value, string Label);
 
-public partial class EditorViewModel : ObservableObject
+public partial class EditorViewModel : ObservableObject, IDisposable
 {
+    // AD-009 default; the per-project override needs a schema column and is still pending.
+    private const double TmThreshold = 0.70;
+
     private readonly MainWindowViewModel _shell;
     private readonly Project _project;
     private readonly UndoStack _undo = new();
     private readonly AutosaveCoordinator _autosave;
     private List<Segment> _segments = new();
+    private IReadOnlyList<GlossaryEntry> _glossary = Array.Empty<GlossaryEntry>();
     private int _currentIndex;
     private bool _suppress;
 
@@ -35,10 +39,10 @@ public partial class EditorViewModel : ObservableObject
     private string _saveState = string.Empty;
 
     [ObservableProperty]
-    private string _contextMode = "Original";
+    private StatusOption? _selectedStatusOption;
 
     [ObservableProperty]
-    private StatusOption? _selectedStatusOption;
+    private SegmentRowViewModel? _selectedRow;
 
     [ObservableProperty]
     private int _currentSegmentNumber;
@@ -53,7 +57,22 @@ public partial class EditorViewModel : ObservableObject
     private string _segmentLabel = "0 / 0";
 
     [ObservableProperty]
+    private string _segmentCounter = "0 de 0";
+
+    [ObservableProperty]
     private string _progressLabel = "Progresso: 0%";
+
+    [ObservableProperty]
+    private bool _hasTmSuggestions;
+
+    [ObservableProperty]
+    private bool _hasGlossaryHits;
+
+    [ObservableProperty]
+    private bool _hasQaIssues;
+
+    [ObservableProperty]
+    private string _qaSummary = "sem avisos";
 
     [ObservableProperty]
     private string? _errorMessage;
@@ -77,14 +96,20 @@ public partial class EditorViewModel : ObservableObject
         _autosave = new AutosaveCoordinator(project.AutoSaveDebounceMs, new ThreadingTimerAutosaveTimer());
         _autosave.StateChanged += (_, state) => SetSaveState(state);
 
+        _glossary = shell.Glossary.GetByProject(project.Id);
+        SaveState = "Salvo";
         ReloadChapters();
     }
 
     public ObservableCollection<Chapter> Chapters { get; } = new();
 
-    public ObservableCollection<string> ContextLines { get; } = new();
+    public ObservableCollection<SegmentRowViewModel> SegmentRows { get; } = new();
 
-    public IReadOnlyList<string> ContextOptions { get; } = new[] { "Original", "Traduzido" };
+    public ObservableCollection<TmSuggestionViewModel> TmSuggestions { get; } = new();
+
+    public ObservableCollection<GlossaryHitViewModel> GlossaryHits { get; } = new();
+
+    public ObservableCollection<QaIssueViewModel> QaIssues { get; } = new();
 
     public IReadOnlyList<int> DebounceOptions { get; } = new[] { 500, 1000, 1500, 2000 };
 
@@ -142,6 +167,26 @@ public partial class EditorViewModel : ObservableObject
 
     public void FlushNow() => _autosave.FlushAsync().GetAwaiter().GetResult();
 
+    public void Dispose() => _autosave.Dispose();
+
+    /// <summary>Wraps the current selection in an inline tag (AD-001) and returns the new caret index.</summary>
+    public int WrapSelection(string tag, int selectionStart, int selectionLength)
+    {
+        if (_segments.Count == 0)
+        {
+            return selectionStart;
+        }
+
+        var text = TargetText;
+        var start = Math.Clamp(selectionStart, 0, text.Length);
+        var length = Math.Clamp(selectionLength, 0, text.Length - start);
+        var selected = text.Substring(start, length);
+        var replacement = $"<{tag}>{selected}</{tag}>";
+
+        TargetText = string.Concat(text.AsSpan(0, start), replacement, text.AsSpan(start + length));
+        return start + tag.Length + 2 + selected.Length;
+    }
+
     partial void OnSelectedChapterChanged(Chapter? value)
     {
         if (_suppress || value is null)
@@ -150,6 +195,24 @@ public partial class EditorViewModel : ObservableObject
         }
 
         LoadChapter(value);
+    }
+
+    partial void OnSelectedRowChanged(SegmentRowViewModel? value)
+    {
+        if (_suppress || value is null || _segments.Count == 0)
+        {
+            return;
+        }
+
+        var index = value.Number - 1;
+        if (index == _currentIndex || index < 0 || index >= _segments.Count)
+        {
+            return;
+        }
+
+        FlushNow();
+        _currentIndex = index;
+        LoadCurrent();
     }
 
     partial void OnTargetTextChanged(string value)
@@ -164,10 +227,11 @@ public partial class EditorViewModel : ObservableObject
         segment.Status = SegmentEditing.StatusForText(value, segment.Status);
 
         SyncStatusOption(segment.Status);
+        SyncCurrentRow(segment);
         _undo.Record(value, DateTimeOffset.UtcNow);
         ScheduleSave();
         UpdateProgress();
-        UpdateContext();
+        RefreshQa();
     }
 
     partial void OnSelectedStatusOptionChanged(StatusOption? value)
@@ -179,11 +243,11 @@ public partial class EditorViewModel : ObservableObject
 
         var segment = _segments[_currentIndex];
         segment.Status = value.Value;
+        SyncCurrentRow(segment);
         ScheduleSave();
         UpdateProgress();
+        RefreshQa();
     }
-
-    partial void OnContextModeChanged(string value) => UpdateContext();
 
     partial void OnProgressPercentChanged(int value) => OnPropertyChanged(nameof(ProgressValue));
 
@@ -266,6 +330,8 @@ public partial class EditorViewModel : ObservableObject
         HasSegments = _segments.Count > 0;
         ErrorMessage = null;
 
+        RebuildSegmentRows();
+
         if (_segments.Count > 0)
         {
             LoadCurrent();
@@ -278,6 +344,15 @@ public partial class EditorViewModel : ObservableObject
         UpdateProgress();
     }
 
+    private void RebuildSegmentRows()
+    {
+        SegmentRows.Clear();
+        for (var i = 0; i < _segments.Count; i++)
+        {
+            SegmentRows.Add(new SegmentRowViewModel(_segments[i], i + 1));
+        }
+    }
+
     private void LoadCurrent()
     {
         var segment = _segments[_currentIndex];
@@ -285,11 +360,111 @@ public partial class EditorViewModel : ObservableObject
         SourceText = segment.Source;
         TargetText = segment.Target;
         SelectedStatusOption = StatusOptions.First(option => option.Value == segment.Status);
+        SelectedRow = SegmentRows.Count > _currentIndex ? SegmentRows[_currentIndex] : null;
         _suppress = false;
+
         _undo.Reset(segment.Target);
         CurrentSegmentNumber = _currentIndex + 1;
-        UpdateContext();
         UpdateProgress();
+        RefreshTm();
+        RefreshGlossary();
+        RefreshQa();
+    }
+
+    private void RefreshTm()
+    {
+        TmSuggestions.Clear();
+        if (_segments.Count == 0)
+        {
+            HasTmSuggestions = false;
+            return;
+        }
+
+        var candidates = _shell.TranslationMemory.Search(
+            _project.Id,
+            _segments[_currentIndex].Source,
+            TmThreshold);
+
+        foreach (var candidate in candidates)
+        {
+            TmSuggestions.Add(new TmSuggestionViewModel(candidate, ApplySuggestion));
+        }
+
+        HasTmSuggestions = TmSuggestions.Count > 0;
+    }
+
+    private void RefreshGlossary()
+    {
+        GlossaryHits.Clear();
+        if (_segments.Count == 0)
+        {
+            HasGlossaryHits = false;
+            return;
+        }
+
+        foreach (var match in GlossaryMatcher.Find(_glossary, _segments[_currentIndex].Source))
+        {
+            GlossaryHits.Add(new GlossaryHitViewModel(match));
+        }
+
+        HasGlossaryHits = GlossaryHits.Count > 0;
+    }
+
+    private void RefreshQa()
+    {
+        QaIssues.Clear();
+        if (_segments.Count == 0)
+        {
+            HasQaIssues = false;
+            QaSummary = "sem avisos";
+            return;
+        }
+
+        var segment = _segments[_currentIndex];
+        var issues = SegmentQa.Check(segment, _glossary);
+        foreach (var issue in issues)
+        {
+            QaIssues.Add(new QaIssueViewModel(issue, CurrentSegmentNumber, () => GoToSegment(CurrentSegmentNumber)));
+        }
+
+        HasQaIssues = QaIssues.Count > 0;
+        QaSummary = issues.Count switch
+        {
+            0 => "sem avisos",
+            1 => "1 aviso",
+            _ => $"{issues.Count} avisos"
+        };
+    }
+
+    private void ApplySuggestion(string target)
+    {
+        if (_segments.Count == 0)
+        {
+            return;
+        }
+
+        TargetText = target;
+    }
+
+    private void GoToSegment(int number)
+    {
+        var index = number - 1;
+        if (index < 0 || index >= _segments.Count || index == _currentIndex)
+        {
+            return;
+        }
+
+        FlushNow();
+        _currentIndex = index;
+        LoadCurrent();
+    }
+
+    private void SyncCurrentRow(Segment segment)
+    {
+        if (_currentIndex < SegmentRows.Count)
+        {
+            SegmentRows[_currentIndex].Sync(segment.Target, segment.Status);
+        }
     }
 
     private void ApplyHistory(string text)
@@ -308,9 +483,10 @@ public partial class EditorViewModel : ObservableObject
         segment.Status = SegmentEditing.StatusForText(text, segment.Status);
 
         SyncStatusOption(segment.Status);
+        SyncCurrentRow(segment);
         ScheduleSave();
         UpdateProgress();
-        UpdateContext();
+        RefreshQa();
     }
 
     private void ScheduleSave()
@@ -351,46 +527,32 @@ public partial class EditorViewModel : ObservableObject
         SegmentCount = _segments.Count;
         CurrentSegmentNumber = _segments.Count == 0 ? 0 : _currentIndex + 1;
         SegmentLabel = $"{CurrentSegmentNumber} / {SegmentCount}";
+        SegmentCounter = $"{CurrentSegmentNumber} de {SegmentCount}";
         ProgressLabel = $"Progresso: {ProgressPercent}%";
-    }
-
-    private void UpdateContext()
-    {
-        ContextLines.Clear();
-        if (_segments.Count == 0)
-        {
-            return;
-        }
-
-        var from = Math.Max(0, _currentIndex - 3);
-        var to = Math.Min(_segments.Count - 1, _currentIndex + 3);
-        for (var index = from; index <= to; index++)
-        {
-            if (index == _currentIndex)
-            {
-                continue;
-            }
-
-            var text = ContextMode == "Traduzido" ? _segments[index].Target : _segments[index].Source;
-            if (!string.IsNullOrWhiteSpace(text))
-            {
-                ContextLines.Add(text);
-            }
-        }
     }
 
     private void ClearEditor()
     {
         _segments = new List<Segment>();
+        SegmentRows.Clear();
+        TmSuggestions.Clear();
+        GlossaryHits.Clear();
+        QaIssues.Clear();
+        HasTmSuggestions = false;
+        HasGlossaryHits = false;
+        HasQaIssues = false;
+        QaSummary = "sem avisos";
+
         _suppress = true;
         SourceText = string.Empty;
         TargetText = string.Empty;
         SelectedStatusOption = StatusOptions[0];
+        SelectedRow = null;
         _suppress = false;
+
         HasSegments = false;
         CurrentSegmentNumber = 0;
         UpdateProgress();
-        ContextLines.Clear();
     }
 
     private void SetSaveState(AutosaveState state)

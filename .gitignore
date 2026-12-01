@@ -4,3 +4,4 @@ offline-feed/
 TestResults/
 *.user
 .vs/
+.dsh/

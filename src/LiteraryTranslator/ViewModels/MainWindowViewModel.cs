@@ -1,3 +1,5 @@
+using Avalonia;
+using Avalonia.Styling;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LiteraryTranslator.Core.Data;
@@ -13,6 +15,13 @@ public partial class MainWindowViewModel : ObservableObject
 
     [ObservableProperty]
     private string _themeLabel = "Sistema";
+
+    [ObservableProperty]
+    private bool _isDarkTheme;
+
+    /// <summary>Shown in the window title bar: the open project, or the app name on the library screen.</summary>
+    [ObservableProperty]
+    private string _shellTitle = "LiteraryTranslator";
 
     private string _themePreference = "System";
 
@@ -46,12 +55,41 @@ public partial class MainWindowViewModel : ObservableObject
         CurrentView = new ProjectsViewModel(this);
     }
 
-    public void ShowProjects() => CurrentView = new ProjectsViewModel(this);
+    private EditorViewModel? _activeEditor;
+
+    public void ShowProjects()
+    {
+        FlushAndDisposeEditor();
+        ShellTitle = "LiteraryTranslator";
+        CurrentView = new ProjectsViewModel(this);
+    }
 
     [RelayCommand]
     private void GoToProjects() => ShowProjects();
 
-    public void OpenProject(Project project) => CurrentView = new EditorViewModel(this, project);
+    public void OpenProject(Project project)
+    {
+        FlushAndDisposeEditor();
+        ShellTitle = project.Name;
+        var editor = new EditorViewModel(this, project);
+        _activeEditor = editor;
+        CurrentView = editor;
+    }
+
+    /// <summary>Flushes the open editor even when it is no longer the current view.</summary>
+    public void FlushActiveEditor() => _activeEditor?.FlushNow();
+
+    private void FlushAndDisposeEditor()
+    {
+        if (_activeEditor is null)
+        {
+            return;
+        }
+
+        _activeEditor.FlushNow();
+        _activeEditor.Dispose();
+        _activeEditor = null;
+    }
 
     [RelayCommand]
     private void ToggleTheme()
@@ -60,6 +98,7 @@ public partial class MainWindowViewModel : ObservableObject
         Settings.Set("theme", _themePreference);
         ThemeService.Apply(_themePreference);
         ThemeLabel = _themePreference == "Dark" ? "Escuro" : "Claro";
+        IsDarkTheme = _themePreference == "Dark";
     }
 
     private void LoadTheme()
@@ -70,11 +109,13 @@ public partial class MainWindowViewModel : ObservableObject
             _themePreference = saved;
             ThemeService.Apply(saved);
             ThemeLabel = saved == "Dark" ? "Escuro" : "Claro";
+            IsDarkTheme = saved == "Dark";
         }
         else
         {
             ThemeService.Apply("System");
             ThemeLabel = "Sistema";
+            IsDarkTheme = Application.Current?.ActualThemeVariant == ThemeVariant.Dark;
         }
     }
 }

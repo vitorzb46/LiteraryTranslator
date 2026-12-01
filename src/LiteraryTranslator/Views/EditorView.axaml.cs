@@ -10,6 +10,27 @@ public partial class EditorView : UserControl
 {
     public EditorView() => InitializeComponent();
 
+    private void OnBold(object? sender, RoutedEventArgs e) => Wrap("b");
+
+    private void OnItalic(object? sender, RoutedEventArgs e) => Wrap("i");
+
+    private void OnUnderline(object? sender, RoutedEventArgs e) => Wrap("u");
+
+    private void Wrap(string tag)
+    {
+        if (DataContext is not EditorViewModel viewModel)
+        {
+            return;
+        }
+
+        var start = TargetBox.SelectionStart;
+        var length = TargetBox.SelectionEnd - start;
+        var caret = viewModel.WrapSelection(tag, start, length);
+
+        TargetBox.Focus();
+        TargetBox.CaretIndex = Math.Clamp(caret, 0, TargetBox.Text?.Length ?? 0);
+    }
+
     private async void OnImportClick(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not EditorViewModel viewModel)

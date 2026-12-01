@@ -84,7 +84,15 @@ public sealed class AutosaveCoordinator : IDisposable
         try
         {
             await save();
-            Raise(AutosaveState.Saved);
+
+            bool stillDirty;
+            lock (_gate)
+            {
+                stillDirty = _dirty;
+            }
+
+            // A keystroke during the save keeps the hint at "Salvando…" (criterion 29).
+            Raise(stillDirty ? AutosaveState.Saving : AutosaveState.Saved);
         }
         catch
         {

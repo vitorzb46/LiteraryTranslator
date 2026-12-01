@@ -169,10 +169,10 @@ status/progresso, undo/redo em memória e tema claro/escuro.
 15. IF o arquivo `.txt` contiver 1 único parágrafo THEN the system SHALL criar 1 segmento.
 16. IF o `.txt` contiver parágrafos separados por uma linha em branco THEN the system SHALL criar 1 segmento por parágrafo (ex.: `"Parágrafo A\n\nParágrafo B"` → 2 segmentos).
 17. IF o `.txt` contiver quebras de linha simples dentro de um parágrafo THEN the system SHALL manter o parágrafo como 1 segmento único (ex.: `"Linha 1\nLinha 2"` → 1 segmento).
-18. WHEN o usuário abre um capítulo THEN the system SHALL exibir o Editor com o segmento de origem e o segmento de destino lado a lado.
+18. WHEN o usuário abre um capítulo THEN the system SHALL exibir o Editor em três colunas (segmentos, área de trabalho, apoio), com ORIGINAL acima de TRADUÇÃO na área de trabalho (AD-018).
 19. WHILE o Editor está aberto the system SHALL manter o segmento de origem em modo somente leitura.
-20. WHEN o usuário seleciona "Original" no seletor de contexto THEN the system SHALL exibir, na visualização de contexto, os trechos vizinhos (parágrafos ou sentenças, conforme o modo de segmentação) do texto original.
-21. WHEN o usuário seleciona "Traduzido" no seletor de contexto THEN the system SHALL exibir, na visualização de contexto, os trechos vizinhos do texto traduzido.
+20. WHILE o Editor exibe um capítulo the system SHALL mostrar, na barra de segmentos, o original e a tradução de cada segmento como contexto vizinho (AD-018).
+21. WHEN o usuário seleciona uma linha da barra de segmentos THEN the system SHALL carregar aquele segmento na área de trabalho pelo mesmo caminho de Anterior/Próxima, com flush antes de trocar (AD-018).
 22. WHEN o usuário digita no campo de destino THEN the system SHALL atualizar o texto do segmento atual em tela e agendar o autosave.
 23. WHEN o usuário digita no segmento de destino THEN the system SHALL agendar a gravação via `AutosaveCoordinator` com debounce de 1500 ms.
 24. WHEN o debounce expira sem nova digitação THEN the system SHALL gravar o segmento atual e exibir o hint visual "Salvo".

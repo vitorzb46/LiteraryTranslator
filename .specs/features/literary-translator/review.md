@@ -4,6 +4,10 @@
 lost-write path on chapter switch) plus a test surface that does not reach the rules the slice
 actually depends on. Nothing below is about S2–S8: they were not judged.
 
+> **Histórico:** este review julga `5b124b7`. O fix pass `003ec58` fechou F3/F4/F5 e N1/N2,
+> adicionou a importação TMX/TBX e testes. O estado atual e as pendências (F1 parcial, F2, F6 e as
+> mudanças de layout do workbench) estão em `.specs/STATE.md`.
+
 **Scope:** branch `master`, commit `5b124b7` (`feat(editor): project, chapter, editor and autosave
 (S1, criteria 1-49)`) against the S1 acceptance criteria 1–49 of
 `.specs/features/literary-translator/plan.md`, plus the request sentences S1 claims to cover.

@@ -1,4 +1,5 @@
 using LiteraryTranslator.Core.Models;
+using Microsoft.Data.Sqlite;
 
 namespace LiteraryTranslator.Core.Data;
 
@@ -32,6 +33,34 @@ public sealed class GlossaryRepository
         command.CommandText = "SELECT COUNT(*) FROM glossary_entries WHERE project_id = $project;";
         command.Parameters.AddWithValue("$project", projectId);
         return (long)(command.ExecuteScalar() ?? 0L);
+    }
+
+    public IReadOnlyList<GlossaryEntry> GetByProject(long projectId)
+    {
+        using var connection = _db.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT id, project_id, source, target, note
+            FROM glossary_entries WHERE project_id = $project
+            ORDER BY source;
+            """;
+        command.Parameters.AddWithValue("$project", projectId);
+        using var reader = command.ExecuteReader();
+
+        var entries = new List<GlossaryEntry>();
+        while (reader.Read())
+        {
+            entries.Add(new GlossaryEntry
+            {
+                Id = reader.GetInt64(0),
+                ProjectId = reader.GetInt64(1),
+                Source = reader.GetString(2),
+                Target = reader.GetString(3),
+                Note = reader.GetString(4)
+            });
+        }
+
+        return entries;
     }
 
     public void CloneFromProject(long sourceProjectId, long targetProjectId)

@@ -9,9 +9,9 @@ public partial class MainWindow : Window
 
     protected override void OnClosing(WindowClosingEventArgs e)
     {
-        if (DataContext is MainWindowViewModel { CurrentView: EditorViewModel editor })
+        if (DataContext is MainWindowViewModel viewModel)
         {
-            editor.FlushNow();
+            viewModel.FlushActiveEditor();
         }
 
         base.OnClosing(e);

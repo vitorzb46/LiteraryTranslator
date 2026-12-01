@@ -2,21 +2,38 @@
 
 Ferramenta desktop para tradução literária, construída com **Avalonia 12** sobre **.NET 10**.
 
-## Estado: S1 entregue
+## Estado
+
+S1 implementado (projeto, capítulo, editor, autosave) e uma primeira fatia de S2/S3/S6 já na interface:
+formatação inline por tags, estação de trabalho com memória de tradução, dicionário e QA por segmento.
+O estado exato e as pendências de aceitação ficam em [`.specs/STATE.md`](.specs/STATE.md).
+
+### O que já funciona
 
 - Persistência em SQLite com `journal_mode=WAL`, `synchronous=NORMAL` e `busy_timeout=5000`; schema com FTS5 `trigram` (`tm_units_fts`, external content + triggers).
 - Projetos e capítulos: criação com idiomas, segmentação (parágrafos/sentenças) e contexto fixo da obra; reutilizar dicionário/TM de outro projeto; **importar dicionário/TM de arquivo (TMX/TBX)** na criação.
-- Importação de capítulo `.txt`: dividido em parágrafos (padrão) ou sentenças, abrindo o Editor.
-- Editor origem/destino lado a lado, com contexto abaixo (Original/Traduzido).
-- Navegação entre segmentos com flush do autosave antes de trocar; troca de capítulo e importação também dão flush.
-- Autosave: debounce configurável na tela do editor (500, 1000, 1500 ou 2000 ms; padrão 1500) + flush ao navegar/fechar. O hint mostra "Salvando…" enquanto há alteração pendente e "Salvo" após gravar.
+- Importação de capítulo `.txt`: dividido em parágrafos (padrão) ou sentenças, abrindo o editor.
+- **Estação de trabalho em três colunas**: barra de segmentos (status, original e tradução) à esquerda, área de trabalho ao centro, apoio à direita. Selecionar uma linha, "Anterior" e "Próxima" usam o mesmo caminho, com flush do autosave antes de trocar de segmento.
+- **Memória de tradução** em dois estágios: FTS5 `trigram` gera candidatos e o score final vem de N-Gram (Jaccard) com Levenshtein normalizado; cada sugestão mostra o percentual e a ação **Usar**, que preenche o destino pelo mesmo caminho de edição (autosave/undo).
+- **Dicionário**: casamento dos termos do glossário contra o original com Jaro-Winkler (`0,85`; `0,90` para termos de até 3 caracteres), exibindo original → equivalente.
+- **QA por segmento (fatia)**: alvo vazio, número literal ausente, contagem de tags `<b>/<i>/<u>`, espaço duplo e termo de glossário não usado. Cada aviso é clicável e leva ao segmento. Datas, tags cruzadas e espaçamento ao redor de pontuação ficam para o S6.
+- **Formatação inline**: B/I/U envolvem a seleção em `<b>`, `<i>`, `<u>` (persistido como tag, conforme AD-001).
+- Autosave: debounce configurável no editor (500, 1000, 1500 ou 2000 ms; padrão 1500) + flush ao navegar/fechar. O hint mostra "Salvando…" enquanto há alteração pendente e "Salvo" após gravar.
 - Status de segmento (Vazio, Rascunho, Traduzido, Revisar, Aprovado), barra e percentual de progresso (arredondado para baixo).
 - Undo/redo em memória por segmento (Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z), convivendo com o autosave.
-- Tema claro/escuro seguindo o sistema até o usuário escolher, persistido; botão "Projetos" para voltar à lista.
+- **Design system em tokens** (superfícies, tinta, acento, hairlines, tipografia, espaçamento 4pt, raio) com variantes clara/escura; o Fluent segue o tema e o acento do produto. O nome do projeto aberto aparece na barra, junto do estado do tema.
+
+### O que ainda não existe
+
+- Tradução por LLM compatível com OpenAI, cache via TM, fallback MyMemory e modo offline (S4).
+- QA do capítulo inteiro, com resultados agrupados por categoria (S6) — hoje o QA é por segmento.
+- Busca, notas, estatísticas e export bilíngue (S7); ortografia/gramática e atalhos globais (S8).
+- Threshold da TM por projeto: hoje fixo em `0,70` (AD-017) — falta coluna no schema e migração.
+- Chrome de janela próprio: a barra de título é a do sistema (AD-013).
 
 ## Requisitos
 
-- .NET SDK 10 (alvo `net10.0`).
+- .NET SDK 10 (alvo `net10.0`; o build foi validado com SDK 11.0.100).
 - Acesso ao NuGet na primeira restauração (Avalonia 12.2, CommunityToolkit.Mvvm, Microsoft.Data.Sqlite, xUnit).
 
 ## Compilar e rodar
@@ -35,21 +52,40 @@ O banco fica em `%LocalAppData%\LiteraryTranslator\library.db` (criado automatic
 dotnet test tests/LiteraryTranslator.Tests
 ```
 
-40 testes: segmentação (parágrafos/sentenças, abreviações, decimais, `?!`), importação de `.txt`, autosave (debounce/flush/erro/hint "Salvando…"), undo/redo, repositórios/reabertura, transições de status, progresso (incluindo arredondamento para baixo), reuso e importação de TMX/TBX, e o tokenizador FTS5 `trigram`.
+50 testes: segmentação (parágrafos/sentenças, abreviações, decimais, `?!`), importação de `.txt`,
+autosave (debounce/flush/erro/hint "Salvando…"), undo/redo, repositórios/reabertura, transições de
+status, progresso (incluindo arredondamento para baixo), reuso e importação de TMX/TBX, tokenizador
+FTS5 `trigram`, e a camada de consulta da estação de trabalho (similaridade de texto, busca na TM com
+threshold, casamento de glossário e regras de QA).
 
 ## Estrutura
 
 ```
 src/
-  LiteraryTranslator.Core/     # domínio, SQLite, serviços (testável, sem UI)
-  LiteraryTranslator/          # UI Avalonia (App, Views, ViewModels)
-  LiteraryTranslator.Desktop/  # head WinExe
+  LiteraryTranslator.Core/        # domínio, SQLite e serviços, sem UI
+    Data/                         # schema, repositórios (projetos, capítulos, segmentos, TM, glossário)
+    Services/                     # segmentação, importação, autosave, similaridade, glossário, QA
+  LiteraryTranslator/             # UI Avalonia
+    Resources/Tokens.axaml        # tokens de design (variantes clara/escura)
+    Styles/                       # tipografia e estilos de controle
+    Assets/Icons.axaml            # ícones (geometria Lucide, ISC)
+    Views/  ViewModels/  Converters/
+  LiteraryTranslator.Desktop/     # head WinExe
 tests/
-  LiteraryTranslator.Tests/    # xUnit
-.specs/                        # plano aprovado (tlc-spec-lean), decisões (AD-NNN) e review
+  LiteraryTranslator.Tests/       # xUnit
+.specs/                           # plano (EARS), decisões, contrato de design e armadilhas
 ```
+
+## Documentação de projeto
+
+- [`.specs/features/literary-translator/plan.md`](.specs/features/literary-translator/plan.md) — plano congelado, critérios S1–S8.
+- [`.specs/STATE.md`](.specs/STATE.md) — decisões arquiteturais (AD-NNN).
+- [`.specs/DESIGN-SYSTEM.md`](.specs/DESIGN-SYSTEM.md) — tokens, classes de estilo e regras para telas novas.
+- [`.specs/LESSONS.md`](.specs/LESSONS.md) — armadilhas de ambiente e de Avalonia já resolvidas.
 
 ## Notas
 
-- S1 usa edição de texto puro; as tags inline `<b>/<i>/<u>` e a barra de formatação chegam no S2.
-- Build validado num sandbox que bloqueia pipes nomeados; em uma máquina normal os comandos acima rodam sem ajustes.
+- Neste ambiente o build e o teste só rodaram com acesso ampliado, porque o compilador e o testhost
+  usam named pipes que o sandbox bloqueia; em uma máquina normal os comandos acima rodam sem ajustes.
+  Ver `.specs/LESSONS.md`.
+- As capturas de tela usadas para revisar o visual ficam fora do versionamento (`.dsh/`).
