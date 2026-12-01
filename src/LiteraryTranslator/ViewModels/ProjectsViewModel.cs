@@ -13,6 +13,14 @@ public partial class ProjectsViewModel : ObservableObject
     [ObservableProperty]
     private Project? _selectedProject;
 
+    [ObservableProperty]
+    private string? _status;
+
+    [ObservableProperty]
+    private bool _hasStatus;
+
+    partial void OnStatusChanged(string? value) => HasStatus = !string.IsNullOrEmpty(value);
+
     public ProjectsViewModel(MainWindowViewModel shell)
     {
         _shell = shell;
@@ -46,6 +54,16 @@ public partial class ProjectsViewModel : ObservableObject
                 AutoSaveDebounceMs = AutosaveSettings.DefaultDebounceMs
             },
             result.ReuseFromProjectId);
+
+        Status = null;
+        if (!string.IsNullOrWhiteSpace(result.ImportFilePath))
+        {
+            var importer = new ResourceImportService(_shell.Glossary, _shell.TranslationMemory);
+            var import = importer.ImportAuto(project.Id, result.ImportFilePath, project.SourceLanguage, project.TargetLanguage);
+            Status = import.Success
+                ? $"Importado: {import.TmUnits} memórias e {import.GlossaryEntries} termos."
+                : import.Error;
+        }
 
         Reload();
         SelectedProject = project;

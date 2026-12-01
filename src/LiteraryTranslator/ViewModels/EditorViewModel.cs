@@ -64,12 +64,16 @@ public partial class EditorViewModel : ObservableObject
     [ObservableProperty]
     private bool _hasSegments;
 
+    [ObservableProperty]
+    private int _debounceMs;
+
     public EditorViewModel(MainWindowViewModel shell, Project project)
     {
         _shell = shell;
         _project = project;
         ProjectName = project.Name;
 
+        _debounceMs = project.AutoSaveDebounceMs;
         _autosave = new AutosaveCoordinator(project.AutoSaveDebounceMs, new ThreadingTimerAutosaveTimer());
         _autosave.StateChanged += (_, state) => SetSaveState(state);
 
@@ -81,6 +85,10 @@ public partial class EditorViewModel : ObservableObject
     public ObservableCollection<string> ContextLines { get; } = new();
 
     public IReadOnlyList<string> ContextOptions { get; } = new[] { "Original", "Traduzido" };
+
+    public IReadOnlyList<int> DebounceOptions { get; } = new[] { 500, 1000, 1500, 2000 };
+
+    public double ProgressValue => ProgressPercent;
 
     public IReadOnlyList<StatusOption> StatusOptions { get; } = new[]
     {
@@ -114,6 +122,7 @@ public partial class EditorViewModel : ObservableObject
 
     public void ImportChapter(string title, string text)
     {
+        FlushNow();
         var service = new ChapterImportService(_shell.Chapters, _shell.Segments);
         var chapter = service.Import(_project.Id, title, text, _project.Segmentation);
         ErrorMessage = null;
@@ -152,15 +161,7 @@ public partial class EditorViewModel : ObservableObject
 
         var segment = _segments[_currentIndex];
         segment.Target = value;
-
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            segment.Status = SegmentStatus.Empty;
-        }
-        else if (segment.Status == SegmentStatus.Empty)
-        {
-            segment.Status = SegmentStatus.Draft;
-        }
+        segment.Status = SegmentEditing.StatusForText(value, segment.Status);
 
         SyncStatusOption(segment.Status);
         _undo.Record(value, DateTimeOffset.UtcNow);
@@ -184,7 +185,32 @@ public partial class EditorViewModel : ObservableObject
 
     partial void OnContextModeChanged(string value) => UpdateContext();
 
+    partial void OnProgressPercentChanged(int value) => OnPropertyChanged(nameof(ProgressValue));
+
     partial void OnErrorMessageChanged(string? value) => HasError = !string.IsNullOrEmpty(value);
+
+    partial void OnDebounceMsChanged(int value)
+    {
+        if (_suppress)
+        {
+            return;
+        }
+
+        if (!AutosaveSettings.IsValidDebounce(value))
+        {
+            _suppress = true;
+            DebounceMs = _project.AutoSaveDebounceMs;
+            _suppress = false;
+            ErrorMessage = $"O debounce deve estar entre {AutosaveSettings.MinDebounceMs} e {AutosaveSettings.MaxDebounceMs} ms.";
+            return;
+        }
+
+        var settings = new ProjectSettingsService(_shell.Projects);
+        settings.TrySetDebounce(_project.Id, value, _project.Theme);
+        _project.AutoSaveDebounceMs = value;
+        _autosave.UpdateDebounce(TimeSpan.FromMilliseconds(value));
+        ErrorMessage = null;
+    }
 
     [RelayCommand]
     private async Task NextSegmentAsync() => await MoveAsync(1);
@@ -233,6 +259,8 @@ public partial class EditorViewModel : ObservableObject
 
     private void LoadChapter(Chapter chapter)
     {
+        // Criterion 25/26/28: never drop a pending write when the chapter changes.
+        FlushNow();
         _segments = _shell.Segments.GetByChapter(chapter.Id).ToList();
         _currentIndex = 0;
         HasSegments = _segments.Count > 0;
@@ -277,9 +305,7 @@ public partial class EditorViewModel : ObservableObject
 
         var segment = _segments[_currentIndex];
         segment.Target = text;
-        segment.Status = string.IsNullOrWhiteSpace(text)
-            ? SegmentStatus.Empty
-            : (segment.Status == SegmentStatus.Empty ? SegmentStatus.Draft : segment.Status);
+        segment.Status = SegmentEditing.StatusForText(text, segment.Status);
 
         SyncStatusOption(segment.Status);
         ScheduleSave();

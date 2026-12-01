@@ -103,6 +103,27 @@ public class RepositoryTests : IDisposable
     }
 
     [Fact]
+    public void Progress_FloorsInsteadOfRounding()
+    {
+        var oneOfThree = new List<Segment>
+        {
+            new() { Status = SegmentStatus.Translated },
+            new() { Status = SegmentStatus.Empty },
+            new() { Status = SegmentStatus.Empty }
+        };
+
+        var twoOfThree = new List<Segment>
+        {
+            new() { Status = SegmentStatus.Translated },
+            new() { Status = SegmentStatus.Translated },
+            new() { Status = SegmentStatus.Empty }
+        };
+
+        Assert.Equal(33, ProgressCalculator.PercentTranslated(oneOfThree));
+        Assert.Equal(66, ProgressCalculator.PercentTranslated(twoOfThree));
+    }
+
+    [Fact]
     public void ReuseResources_CopiesDictionaryAndTranslationMemory()
     {
         var projects = new ProjectRepository(_test.Db);

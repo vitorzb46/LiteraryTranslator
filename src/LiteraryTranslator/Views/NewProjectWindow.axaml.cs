@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using LiteraryTranslator.Core.Models;
 using LiteraryTranslator.ViewModels;
 
@@ -23,6 +24,24 @@ public partial class NewProjectWindow : Window
         ReuseCombo.SelectedIndex = 0;
     }
 
+    private async void OnChooseImport(object? sender, RoutedEventArgs e)
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Importar dicionário/TM",
+            AllowMultiple = false,
+            FileTypeFilter = new[]
+            {
+                new FilePickerFileType("TMX/TBX") { Patterns = new[] { "*.tmx", "*.tbx" } }
+            }
+        });
+
+        if (files.Count > 0)
+        {
+            ImportPathBox.Text = files[0].TryGetLocalPath() ?? string.Empty;
+        }
+    }
+
     private void OnCreate(object? sender, RoutedEventArgs e)
     {
         var name = NameBox.Text?.Trim() ?? string.Empty;
@@ -43,13 +62,16 @@ public partial class NewProjectWindow : Window
             reuseFrom = target.Id;
         }
 
+        var importPath = string.IsNullOrWhiteSpace(ImportPathBox.Text) ? null : ImportPathBox.Text!.Trim();
+
         Close(new NewProjectResult(
             name,
             SourceLangBox.Text?.Trim() ?? string.Empty,
             TargetLangBox.Text?.Trim() ?? string.Empty,
             segmentation,
             ContextBox.Text?.Trim() ?? string.Empty,
-            reuseFrom));
+            reuseFrom,
+            importPath));
     }
 
     private void OnCancel(object? sender, RoutedEventArgs e) => Close(null);

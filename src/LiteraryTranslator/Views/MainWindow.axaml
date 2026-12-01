@@ -13,6 +13,7 @@
         <TextBlock Text="LiteraryTranslator" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
           <TextBlock Text="{Binding ThemeLabel}" VerticalAlignment="Center" Opacity="0.75"/>
+          <Button Content="Projetos" Command="{Binding GoToProjectsCommand}"/>
           <Button Content="Alternar tema" Command="{Binding ToggleThemeCommand}"/>
         </StackPanel>
       </Grid>

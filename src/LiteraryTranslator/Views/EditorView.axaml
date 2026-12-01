@@ -14,7 +14,11 @@
           </DataTemplate>
         </ComboBox.ItemTemplate>
       </ComboBox>
-      <Button Grid.Column="2" Content="Importar capítulo" Click="OnImportClick"/>
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+        <TextBlock Text="Debounce (ms):" VerticalAlignment="Center"/>
+        <ComboBox ItemsSource="{Binding DebounceOptions}" SelectedItem="{Binding DebounceMs}" Width="100"/>
+        <Button Content="Importar capítulo" Click="OnImportClick"/>
+      </StackPanel>
     </Grid>
 
     <!-- Source and target editors -->
@@ -35,6 +39,7 @@
             <TextBox.KeyBindings>
               <KeyBinding Gesture="Ctrl+Z" Command="{Binding UndoCommand}"/>
               <KeyBinding Gesture="Ctrl+Y" Command="{Binding RedoCommand}"/>
+              <KeyBinding Gesture="Ctrl+Shift+Z" Command="{Binding RedoCommand}"/>
             </TextBox.KeyBindings>
           </TextBox>
         </DockPanel>
@@ -73,7 +78,8 @@
           </DataTemplate>
         </ComboBox.ItemTemplate>
       </ComboBox>
-      <StackPanel Grid.Column="6" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center" Margin="14,0,0,0">
+      <StackPanel Grid.Column="6" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" Margin="14,0,0,0">
+        <ProgressBar Width="110" Height="8" Minimum="0" Maximum="100" Value="{Binding ProgressValue}"/>
         <TextBlock Text="{Binding ProgressLabel}"/>
         <TextBlock Text="{Binding SaveState}" Foreground="#2E8B57"/>
       </StackPanel>

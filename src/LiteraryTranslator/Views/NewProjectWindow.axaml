@@ -3,7 +3,7 @@
         x:Class="LiteraryTranslator.Views.NewProjectWindow"
         x:CompileBindings="False"
         Title="Novo projeto"
-        Width="500" Height="600"
+        Width="520" Height="660"
         WindowStartupLocation="CenterOwner">
   <ScrollViewer>
     <StackPanel Margin="20" Spacing="8">
@@ -33,6 +33,12 @@
           </DataTemplate>
         </ComboBox.ItemTemplate>
       </ComboBox>
+
+      <TextBlock Text="Importar dicionário/TM de arquivo (TMX/TBX, opcional)"/>
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBox x:Name="ImportPathBox" IsReadOnly="True"/>
+        <Button Grid.Column="1" Content="Escolher…" Click="OnChooseImport" Margin="8,0,0,0"/>
+      </Grid>
 
       <TextBlock x:Name="ErrorText" Foreground="#C0392B" IsVisible="False" TextWrapping="Wrap"/>
 

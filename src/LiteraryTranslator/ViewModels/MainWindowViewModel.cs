@@ -48,6 +48,9 @@ public partial class MainWindowViewModel : ObservableObject
 
     public void ShowProjects() => CurrentView = new ProjectsViewModel(this);
 
+    [RelayCommand]
+    private void GoToProjects() => ShowProjects();
+
     public void OpenProject(Project project) => CurrentView = new EditorViewModel(this, project);
 
     [RelayCommand]

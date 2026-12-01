@@ -32,7 +32,7 @@ public sealed class AutosaveCoordinator : IDisposable
         _timer = timer;
     }
 
-    public TimeSpan Debounce { get; }
+    public TimeSpan Debounce { get; private set; }
 
     public AutosaveState State { get; private set; } = AutosaveState.Idle;
 
@@ -49,6 +49,8 @@ public sealed class AutosaveCoordinator : IDisposable
         }
     }
 
+    public void UpdateDebounce(TimeSpan debounce) => Debounce = debounce;
+
     public void Schedule(Func<Task> save)
     {
         lock (_gate)
@@ -57,6 +59,8 @@ public sealed class AutosaveCoordinator : IDisposable
             _dirty = true;
         }
 
+        // Criterion 29: while there is an unsaved change, the hint shows "Salvando…".
+        Raise(AutosaveState.Saving);
         _timer.Schedule(Debounce, Fire);
     }
 

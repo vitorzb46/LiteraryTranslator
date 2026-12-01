@@ -2,8 +2,8 @@
 
 **Approved**: 2026-12-01 - user: "Aprovado. Implemente o S1"
 **Settled mid-build:** none
-**Review:** <pending>
-**Fix pass:** <pending>
+**Review:** sent at 5b124b7
+**Fix pass:** done - S1: debounce configurável (500/1000/1500/2000 ms) + `ProjectSettingsService`; "Salvando…" durante pendência; barra de progresso + piso arredondado; flush ao trocar/importar capítulo; importação de dicionário/TM (TMX/TBX) na criação; regras extraídas para o Core com testes.
 
 ## Problem
 
@@ -130,7 +130,7 @@ ele; as escolhas irreversíveis desses contratos estão em `Landing`.
 
 | One-way door | Literal shape | Alternative rejected |
 | --- | --- | --- |
-| 1. SQLite schema + pragmas | `PRAGMA journal_mode=WAL; synchronous=NORMAL; busy_timeout=5000`; `CREATE VIRTUAL TABLE tm_units USING fts5(source, target, tokenize='trigram')` | EF Core migrations (mais pesado) / sem FTS5 (candidatos fuzzy lentos) |
+| 1. SQLite schema + pragmas | `PRAGMA journal_mode=WAL; synchronous=NORMAL; busy_timeout=5000`; `CREATE VIRTUAL TABLE tm_units_fts USING fts5(source, target, content='tm_units', content_rowid='id', tokenize='trigram')` + triggers de sincronização | EF Core migrations (mais pesado) / sem FTS5 (candidatos fuzzy lentos) |
 | 2. Segment status enum | `empty \| draft \| translated \| needs_review \| approved` | string livre de status (quebra progresso/QA) |
 | 3. Convenção de formatação inline | tags `<b>…</b>`, `<i>…</i>`, `<u>…</u>`; `<`/`>` literais escapados como `&lt;`/`&gt;` | markdown `**…**` (menos limpo para "tags não pareadas") |
 | 4. Contrato de arquivo TMX/TBX | TMX 1.4b (`<tmx>/<header>/<body>/<tu>/<tuv>/<seg>`), TBX v2 martif (`<martif>/<termEntry>/<langSet>/<tig>/<term>`), System.Xml | TBX v3 (namespace/elementos diferentes); libs .NET abandonadas |

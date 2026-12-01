@@ -16,6 +16,20 @@ public class AutosaveCoordinatorTests
     }
 
     [Fact]
+    public void Schedule_RaisesSavingWhilePending()
+    {
+        var timer = new ManualTimer();
+        var coordinator = new AutosaveCoordinator(1500, timer);
+        AutosaveState? lastState = null;
+        coordinator.StateChanged += (_, state) => lastState = state;
+
+        coordinator.Schedule(() => Task.CompletedTask);
+
+        Assert.Equal(AutosaveState.Saving, lastState);
+        Assert.True(coordinator.HasPendingSave);
+    }
+
+    [Fact]
     public async Task Flush_WritesPendingSaveImmediately()
     {
         var timer = new ManualTimer();

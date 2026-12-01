@@ -1,0 +1,43 @@
+using LiteraryTranslator.Core.Data;
+using LiteraryTranslator.Core.Models;
+using LiteraryTranslator.Core.Services;
+using Xunit;
+
+namespace LiteraryTranslator.Tests;
+
+public class ProjectSettingsServiceTests : IDisposable
+{
+    private readonly TestDatabase _test = new();
+
+    public void Dispose() => _test.Dispose();
+
+    [Fact]
+    public void ValidDebounce_IsPersisted()
+    {
+        var projects = new ProjectRepository(_test.Db);
+        var project = new Project { Name = "A" };
+        projects.Create(project);
+
+        var service = new ProjectSettingsService(projects);
+        Assert.True(service.TrySetDebounce(project.Id, 900, "Dark"));
+
+        var reloaded = projects.Get(project.Id);
+        Assert.Equal(900, reloaded!.AutoSaveDebounceMs);
+        Assert.Equal("Dark", reloaded.Theme);
+    }
+
+    [Fact]
+    public void InvalidDebounce_IsRejectedAndKeepsStoredValue()
+    {
+        var projects = new ProjectRepository(_test.Db);
+        var project = new Project { Name = "A" };
+        projects.Create(project);
+
+        var service = new ProjectSettingsService(projects);
+        Assert.False(service.TrySetDebounce(project.Id, 2001, "System"));
+        Assert.False(service.TrySetDebounce(project.Id, 499, "System"));
+
+        var reloaded = projects.Get(project.Id);
+        Assert.Equal(1500, reloaded!.AutoSaveDebounceMs);
+    }
+}
