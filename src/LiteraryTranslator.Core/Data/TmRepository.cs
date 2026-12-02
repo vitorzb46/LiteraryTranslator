@@ -6,12 +6,13 @@ namespace LiteraryTranslator.Core.Data;
 
 public sealed record TmCandidate(string Source, string Target, double Score);
 
-public sealed class TmRepository
+public sealed class TmRepository(AppDatabase db)
 {
-    private readonly AppDatabase _db;
+    private readonly AppDatabase _db = db;
 
-    public TmRepository(AppDatabase db) => _db = db;
-
+    /// <summary>
+    /// Inserts a new translation unit and returns its generated id.
+    /// </summary>
     public long Create(TmUnit unit)
     {
         using var connection = _db.Open();
@@ -28,6 +29,9 @@ public sealed class TmRepository
         return unit.Id;
     }
 
+    /// <summary>
+    /// Returns the number of translation units stored for the given project.
+    /// </summary>
     public long CountByProject(long projectId)
     {
         using var connection = _db.Open();
@@ -38,18 +42,17 @@ public sealed class TmRepository
     }
 
     /// <summary>
-    /// Two-stage lookup (criteria 5-7): FTS5 trigram narrows the candidates, then the N-Gram /
-    /// Levenshtein score decides. An exact match scores 1.0 and is always returned.
+    /// Finds the best-matching translation units for <paramref name="source"/>.
+    /// FTS5 trigram narrows the candidates, then N-Gram / Levenshtein scoring filters by
+    /// <paramref name="threshold"/>; exact matches always score 1.0. Returns the top
+    /// <paramref name="max"/> results ordered by descending score.
     /// </summary>
     public IReadOnlyList<TmCandidate> Search(long projectId, string source, double threshold = 0.70, int max = 5)
     {
         var normalized = TextSimilarity.Normalize(source);
-        if (normalized.Length == 0)
-        {
-            return Array.Empty<TmCandidate>();
-        }
+        if (normalized.Length == 0) return [];
 
-        var candidates = FetchCandidates(projectId, normalized);
+        var candidates = FetchCandidates(projectId, source, normalized);
         var scored = new List<TmCandidate>(candidates.Count);
         foreach (var (candidateSource, candidateTarget) in candidates)
         {
@@ -59,17 +62,17 @@ public sealed class TmRepository
                 : TextSimilarity.Score(normalized, candidateSource);
 
             if (score >= threshold)
-            {
                 scored.Add(new TmCandidate(candidateSource, candidateTarget, Math.Round(score, 4)));
-            }
         }
 
-        return scored
+        return [.. scored
             .OrderByDescending(candidate => candidate.Score)
-            .Take(max)
-            .ToList();
+            .Take(max)];
     }
 
+    /// <summary>
+    /// Copies all translation units from <paramref name="sourceProjectId"/> into <paramref name="targetProjectId"/>.
+    /// </summary>
     public void CloneFromProject(long sourceProjectId, long targetProjectId)
     {
         using var connection = _db.Open();
@@ -83,71 +86,84 @@ public sealed class TmRepository
         command.ExecuteNonQuery();
     }
 
-    private List<(string Source, string Target)> FetchCandidates(long projectId, string normalized)
+    private List<(string Source, string Target)> FetchCandidates(long projectId, string source, string normalized)
     {
+        // We use a Dictionary to avoid duplicates between the exact match and the FTS5
+        var results = new Dictionary<string, (string Source, string Target)>(StringComparer.Ordinal);
+        
+        // B4 (S3) exact match can be out of the LIMIT 120
+        // Resolve B4
+        FetchExact(projectId, source, results);
+
+        // FTS5 trigram lookup
         if (normalized.Length >= 3)
         {
-            try
-            {
-                var candidates = FetchFromFts(projectId, normalized);
-                if (candidates.Count > 0)
-                {
-                    return candidates;
-                }
-            }
-            catch (SqliteException)
-            {
-                // FTS is an optimisation; fall through to the bounded scan below.
-            }
+            try { FetchFromFts(projectId, normalized, results); }
+            catch (SqliteException) {}
         }
 
-        return FetchRecent(projectId);
+        // Fallback
+        if (results.Count == 0) FetchRecent(projectId, results);
+
+        return [.. results.Values];
     }
 
-    private List<(string Source, string Target)> FetchFromFts(long projectId, string normalized)
+    private void FetchExact(long projectId, string source, Dictionary<string, (string Source, string Target)> results)
+    {
+        if (string.IsNullOrWhiteSpace(source)) return;
+
+        using var connection = _db.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT source, target FROM tm_units WHERE project_id = $project AND source = $source LIMIT 1;";
+        command.Parameters.AddWithValue("$project", projectId);
+        command.Parameters.AddWithValue("$source", source);
+        using var reader = command.ExecuteReader();
+
+        while (reader.Read())
+        {
+            var src = reader.GetString(0);
+            results[src] = (src, reader.GetString(1));
+        }
+    }
+
+    private void FetchFromFts(long projectId, string normalized, Dictionary<string, (string Source, string Target)> results)
     {
         var trigrams = new HashSet<string>(StringComparer.Ordinal);
         for (var i = 0; i + 3 <= normalized.Length && trigrams.Count < 48; i++)
         {
             var gram = normalized.Substring(i, 3);
-            if (gram.Trim().Length == 0)
-            {
-                continue;
-            }
+            if (gram.Trim().Length == 0) continue;
 
             trigrams.Add(gram);
         }
 
-        if (trigrams.Count == 0)
-        {
-            return new List<(string, string)>();
-        }
+        if (trigrams.Count == 0) return;
 
         var query = string.Join(" OR ", trigrams.Select(gram => "\"" + gram.Replace("\"", "\"\"") + "\""));
 
         using var connection = _db.Open();
         using var command = connection.CreateCommand();
+        // ORDER BY bm25 garante que os matches mais próximos sobrevivam ao LIMIT 120
         command.CommandText = """
             SELECT u.source, u.target
             FROM tm_units_fts
             JOIN tm_units u ON u.id = tm_units_fts.rowid
             WHERE tm_units_fts MATCH $query AND u.project_id = $project
+            ORDER BY bm25(tm_units_fts)
             LIMIT 120;
             """;
         command.Parameters.AddWithValue("$query", query);
         command.Parameters.AddWithValue("$project", projectId);
         using var reader = command.ExecuteReader();
 
-        var results = new List<(string, string)>();
         while (reader.Read())
         {
-            results.Add((reader.GetString(0), reader.GetString(1)));
+            var src = reader.GetString(0);
+            results.TryAdd(src, (src, reader.GetString(1)));
         }
-
-        return results;
     }
 
-    private List<(string Source, string Target)> FetchRecent(long projectId)
+    private void FetchRecent(long projectId, Dictionary<string, (string Source, string Target)> results)
     {
         using var connection = _db.Open();
         using var command = connection.CreateCommand();
@@ -158,12 +174,10 @@ public sealed class TmRepository
         command.Parameters.AddWithValue("$project", projectId);
         using var reader = command.ExecuteReader();
 
-        var results = new List<(string, string)>();
         while (reader.Read())
         {
-            results.Add((reader.GetString(0), reader.GetString(1)));
+            var src = reader.GetString(0);
+            results.TryAdd(src, (src, reader.GetString(1)));
         }
-
-        return results;
     }
 }
