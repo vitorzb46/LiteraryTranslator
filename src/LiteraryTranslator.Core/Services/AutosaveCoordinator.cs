@@ -21,7 +21,9 @@ public interface IAutosaveTimer
 /// </summary>
 public sealed class AutosaveCoordinator : IDisposable
 {
-    private readonly object _gate = new();
+    private const int _maxRetries = 3;
+    private static readonly TimeSpan _retryDelay = TimeSpan.FromSeconds(2);
+    private readonly Lock _gate = new();
     private readonly IAutosaveTimer _timer;
     private Func<Task>? _pendingSave;
     private bool _dirty;
@@ -75,28 +77,56 @@ public sealed class AutosaveCoordinator : IDisposable
             }
 
             save = _pendingSave;
-            _dirty = false;
-            _pendingSave = null;
             _timer.Cancel();
         }
 
         Raise(AutosaveState.Saving);
-        try
-        {
-            await save();
 
-            bool stillDirty;
-            lock (_gate)
+        // Retry loop: try up to MaxRetries times with a delay before failing.
+        for (int attempt = 0; attempt <= _maxRetries; attempt++)
+        {
+            try
             {
-                stillDirty = _dirty;
-            }
+                await save();
 
-            // A keystroke during the save keeps the hint at "Salvando…" (criterion 29).
-            Raise(stillDirty ? AutosaveState.Saving : AutosaveState.Saved);
-        }
-        catch
-        {
-            Raise(AutosaveState.Error);
+                bool completed;
+                lock (_gate)
+                {
+                    completed = save == _pendingSave;
+                    if (completed)
+                    {
+                        _dirty = false;
+                        _pendingSave = null;
+                    }
+                }
+
+                // If a newer save replaced this one during the await, the timer will handle it.
+                Raise(completed ? AutosaveState.Saved : AutosaveState.Saving);
+                return;
+            }
+            catch
+            {
+                if (attempt == _maxRetries)
+                {
+                    // Max retries reached. Keep _dirty and _pendingSave intact so data isn't lost.
+                    Raise(AutosaveState.Error);
+                    return;
+                }
+
+                await Task.Delay(_retryDelay);
+
+                lock (_gate)
+                {
+                    if (!_dirty) return;
+
+                    // If a newer save was scheduled during the delay, switch to it and reset retries.
+                    if (save != _pendingSave && _pendingSave != null)
+                    {
+                        save = _pendingSave;
+                        attempt = -1; 
+                    }
+                }
+            }
         }
     }
 
