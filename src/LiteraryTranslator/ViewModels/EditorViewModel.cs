@@ -165,7 +165,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         LoadChapter(selected);
     }
 
-    public void FlushNow() => _autosave.FlushAsync().GetAwaiter().GetResult();
+    public void FlushNow() => _autosave.FlushOnce();
 
     public void Dispose() => _autosave.Dispose();
 

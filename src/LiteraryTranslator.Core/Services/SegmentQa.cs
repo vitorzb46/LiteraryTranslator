@@ -10,7 +10,8 @@ public enum QaCategory
     Numbers,
     Tags,
     Punctuation,
-    Terminology
+    Terminology,
+    Date
 }
 
 public sealed record QaIssue(QaCategory Category, string Message, bool IsBlocking);
@@ -38,8 +39,12 @@ public static partial class SegmentQa
     [GeneratedRegex(@"\s+[.,;:!?]")]
     private static partial Regex SpaceBeforePunctuationPattern();
 
-    [GeneratedRegex(@"[,;:!?](?!\s|$)")]
+    // A comma/colon followed by a digit is a thousands separator or a time (1,000 / 10:30).
+    [GeneratedRegex(@"[,;:](?!\s|$|\d)")]
     private static partial Regex MissingSpaceAfterPunctuationPattern();
+
+    [GeneratedRegex(@"[!?](?!\s|$)")]
+    private static partial Regex MissingSpaceAfterExclamationPattern();
 
     [GeneratedRegex(@"(?<!\d)\.(?!\s|$|\d)")]
     private static partial Regex MissingSpaceAfterDotPattern();
@@ -75,7 +80,7 @@ public static partial class SegmentQa
         foreach (var date in sourceDates)
         {
             if (!targetDates.Contains(date))
-                issues.Add(new QaIssue(QaCategory.Numbers, $"Data ausente ou incorreta no destino: {date}", false));
+                issues.Add(new QaIssue(QaCategory.Date, $"Data ausente ou incorreta no destino: {date}", false));
         }
 
         // S6-5 & S6-6: Crossed or unpaired tags
@@ -89,7 +94,9 @@ public static partial class SegmentQa
         if (SpaceBeforePunctuationPattern().IsMatch(target))
             issues.Add(new QaIssue(QaCategory.Punctuation, "Espaço antes de pontuação", false));
 
-        if (MissingSpaceAfterPunctuationPattern().IsMatch(target) || MissingSpaceAfterDotPattern().IsMatch(target))
+        if (MissingSpaceAfterPunctuationPattern().IsMatch(target) ||
+            MissingSpaceAfterExclamationPattern().IsMatch(target) ||
+            MissingSpaceAfterDotPattern().IsMatch(target))
             issues.Add(new QaIssue(QaCategory.Punctuation, "Falta de espaço após pontuação", false));
 
         var sourceEnds = SentenceEndings.Any(mark => sourceText.TrimEnd().EndsWith(mark, StringComparison.Ordinal));
@@ -121,18 +128,79 @@ public static partial class SegmentQa
 
     private static HashSet<string> ExtractDates(string text)
     {
-        var dates = new HashSet<string>();
-        var formats = new[] { "dd/MM/yyyy", "dd-MM-yyyy", "dd.MM.yyyy", "MM/dd/yyyy", "MM-dd-yyyy", "yyyy-MM-dd" };
-        
+        var dates = new HashSet<string>(StringComparer.Ordinal);
         foreach (Match match in DatePattern().Matches(text))
         {
-            foreach (var format in formats)
+            var normalized = NormalizeDate(match.Value);
+            if (normalized is not null)
             {
-                if (DateTime.TryParseExact(match.Value, format, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt))
-                    dates.Add(dt.ToString("yyyy-MM-dd"));
+                dates.Add(normalized);
             }
         }
+
         return dates;
+    }
+
+    /// <summary>
+    /// One deterministic reading per date, so "01/02/2024" and "02/01/2024" are different dates
+    /// instead of both mapping to the same pair (criterion 4). Default order is dd/MM; a component
+    /// greater than 12 disambiguates, and a four-digit first component is ISO.
+    /// </summary>
+    private static string? NormalizeDate(string value)
+    {
+        var parts = value.Split('/', '-', '.');
+        if (parts.Length != 3 ||
+            !int.TryParse(parts[0], out var first) ||
+            !int.TryParse(parts[1], out var second) ||
+            !int.TryParse(parts[2], out var third))
+        {
+            return null;
+        }
+
+        int year;
+        int month;
+        int day;
+
+        if (parts[0].Length == 4)
+        {
+            year = first;
+            month = second;
+            day = third;
+        }
+        else
+        {
+            year = parts[2].Length == 2 ? 2000 + third : third;
+            if (first > 12)
+            {
+                day = first;
+                month = second;
+            }
+            else if (second > 12)
+            {
+                day = second;
+                month = first;
+            }
+            else
+            {
+                // dd/MM is the product default (pt-BR target).
+                day = first;
+                month = second;
+            }
+        }
+
+        if (month is < 1 or > 12 || day is < 1 or > 31 || year is < 1 or > 9999)
+        {
+            return null;
+        }
+
+        try
+        {
+            return new DateTime(year, month, day).ToString("yyyy-MM-dd");
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            return null;
+        }
     }
 
     private static bool HasUnpairedTags(string target, out string? unpairedTag)

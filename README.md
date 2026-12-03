@@ -16,9 +16,9 @@ O estado exato e as pendências de aceitação ficam em [`.specs/STATE.md`](.spe
 - **Estação de trabalho em três colunas**: barra de segmentos (status, original e tradução) à esquerda, área de trabalho ao centro, apoio à direita. Selecionar uma linha, "Anterior" e "Próxima" usam o mesmo caminho, com flush do autosave antes de trocar de segmento.
 - **Memória de tradução** em dois estágios: o match exato é buscado antes; a FTS5 `trigram` gera candidatos e o score final vem de N-Gram (Jaccard) com Levenshtein normalizado; cada sugestão mostra o percentual e a ação **Usar**, que preenche o destino pelo mesmo caminho de edição (autosave/undo).
 - **Dicionário**: casamento dos termos do glossário contra o original com Jaro-Winkler (`0,85`; `0,90` para termos de até 3 caracteres), exibindo original → equivalente.
-- **QA por segmento (fatia)**: alvo vazio ou rascunho, número com milhar normalizado, datas, tags cruzadas, espaço antes/depois de pontuação e termo de glossário não usado. Cada aviso é clicável e leva ao segmento. Ainda pendentes: `dd/MM` vs `MM/dd` ambíguas e falso positivo em `1,000`/`10:30`.
+- **QA por segmento (fatia)**: alvo vazio ou rascunho, número com milhar normalizado, datas normalizadas (`01/02/2024` ≠ `02/01/2024`), tags cruzadas, espaço antes/depois de pontuação (sem falso positivo em `1,000`/`10:30`) e termo de glossário não usado. Cada aviso é clicável e leva ao segmento. Pendente: QA do capítulo inteiro e terminologia por limite de palavra.
 - **Formatação inline**: B/I/U envolvem a seleção em `<b>`, `<i>`, `<u>` (persistido como tag, conforme AD-001).
-- Autosave: debounce configurável no editor (500, 1000, 1500 ou 2000 ms; padrão 1500) + flush ao navegar/fechar, com retry (3 tentativas, 2 s) em falha. O hint mostra "Salvando…" enquanto há alteração pendente e "Salvo" após gravar.
+- Autosave: debounce configurável no editor (500, 1000, 1500 ou 2000 ms; padrão 1500) + flush ao navegar/fechar. O retry (3 tentativas, 2 s) é assíncrono; o flush síncrono ao fechar/sair é de uma tentativa e não bloqueia a UI. O hint mostra "Salvando…" enquanto há alteração pendente e "Salvo" após gravar.
 - Status de segmento (Vazio, Rascunho, Traduzido, Revisar, Aprovado), barra e percentual de progresso (arredondado para baixo).
 - Undo/redo em memória por segmento (Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z), convivendo com o autosave.
 - **Design system em tokens** (superfícies, tinta, acento, hairlines, tipografia, espaçamento 4pt, raio) com variantes clara/escura; o Fluent segue o tema e o acento do produto. O nome do projeto aberto aparece na barra, junto do estado do tema.
@@ -52,7 +52,7 @@ O banco fica em `%LocalAppData%\LiteraryTranslator\library.db` (criado automatic
 dotnet test tests/LiteraryTranslator.Tests
 ```
 
-50 testes: segmentação (parágrafos/sentenças, abreviações, decimais, `?!`), importação de `.txt`,
+64 testes: segmentação (parágrafos/sentenças, abreviações, decimais, `?!`), importação de `.txt`,
 autosave (debounce/flush/erro/hint "Salvando…"), undo/redo, repositórios/reabertura, transições de
 status, progresso (incluindo arredondamento para baixo), reuso e importação de TMX/TBX, tokenizador
 FTS5 `trigram`, e a camada de consulta da estação de trabalho (similaridade de texto, busca na TM com
@@ -89,4 +89,4 @@ tests/
   usam named pipes que o sandbox bloqueia; em uma máquina normal os comandos acima rodam sem ajustes.
   Ver `.specs/LESSONS.md`.
 - As capturas de tela usadas para revisar o visual ficam fora do versionamento (`.dsh/`).
-- Os commits remotos de 2026-12-03 (TM exato, retry do autosave, QA avançado) não adicionaram testes; a suíte não rodou neste sandbox (ver `.specs/STATE.md`).
+- Os commits remotos de 2026-12-03 (TM exato, retry do autosave, QA avançado) não trouxeram testes; os fixes locais adicionaram 11 (64 no total). A suíte pode não rodar em alguns sandboxes (ver `.specs/LESSONS.md` §1).

@@ -161,6 +161,104 @@ public class WorkbenchQueryTests : IDisposable
     }
 
     [Fact]
+    public void TmSearch_FindsRawExactBeyondCandidateLimit()
+    {
+        var projectId = CreateProject();
+        var tm = new TmRepository(_test.Db);
+        tm.Create(new TmUnit { ProjectId = projectId, Source = "exact ancient sentence.", Target = "frase exata antiga." });
+        for (var i = 0; i < 200; i++)
+        {
+            tm.Create(new TmUnit { ProjectId = projectId, Source = $"filler unit number {i}.", Target = $"unidade {i}." });
+        }
+
+        var candidates = tm.Search(projectId, "exact ancient sentence.");
+
+        var best = Assert.Single(candidates);
+        Assert.Equal(1.0, best.Score);
+    }
+
+    [Fact]
+    public void TmSearch_FindsExactShortSource()
+    {
+        var projectId = CreateProject();
+        var tm = new TmRepository(_test.Db);
+        tm.Create(new TmUnit { ProjectId = projectId, Source = "ab", Target = "cd" });
+        for (var i = 0; i < 200; i++)
+        {
+            tm.Create(new TmUnit { ProjectId = projectId, Source = $"filler {i}", Target = $"x{i}" });
+        }
+
+        var candidates = tm.Search(projectId, "ab");
+
+        var best = Assert.Single(candidates);
+        Assert.Equal(1.0, best.Score);
+    }
+
+    [Fact]
+    public void Qa_FlagsSwappedDayMonthDate()
+    {
+        var segment = new Segment { Source = "01/02/2024", Target = "02/01/2024" };
+
+        var issues = SegmentQa.Check(segment, Array.Empty<GlossaryEntry>());
+
+        Assert.Contains(issues, issue => issue.Category == QaCategory.Date);
+    }
+
+    [Fact]
+    public void Qa_AcceptsEquivalentDateFormats()
+    {
+        var segment = new Segment { Source = "01/02/2024", Target = "2024-02-01" };
+
+        var issues = SegmentQa.Check(segment, Array.Empty<GlossaryEntry>());
+
+        Assert.DoesNotContain(issues, issue => issue.Category == QaCategory.Date);
+    }
+
+    [Fact]
+    public void Qa_DoesNotFlagThousandsSeparatorOrTime()
+    {
+        var segment = new Segment
+        {
+            Source = "He had 1,000 reais at 10:30.",
+            Target = "Ele tinha 1,000 reais às 10:30."
+        };
+
+        var issues = SegmentQa.Check(segment, Array.Empty<GlossaryEntry>());
+
+        Assert.DoesNotContain(issues, issue => issue.Category == QaCategory.Punctuation);
+    }
+
+    [Fact]
+    public void Qa_FlagsCrossedTags()
+    {
+        var segment = new Segment { Source = "Hello.", Target = "<b>x<i>y</b></i>" };
+
+        var issues = SegmentQa.Check(segment, Array.Empty<GlossaryEntry>());
+
+        Assert.Contains(issues, issue => issue.Category == QaCategory.Tags);
+    }
+
+    [Fact]
+    public void Qa_FlagsSpaceBeforePunctuation()
+    {
+        var segment = new Segment { Source = "Hello, world.", Target = "Olá , mundo." };
+
+        var issues = SegmentQa.Check(segment, Array.Empty<GlossaryEntry>());
+
+        Assert.Contains(issues, issue => issue.Category == QaCategory.Punctuation && issue.Message.Contains("antes"));
+    }
+
+    [Fact]
+    public void Qa_FlagsDraftAsBlocking()
+    {
+        var segment = new Segment { Source = "Hello.", Target = "Olá", Status = SegmentStatus.Draft };
+
+        var issues = SegmentQa.Check(segment, Array.Empty<GlossaryEntry>());
+
+        Assert.Contains(issues, issue => issue.Category == QaCategory.EmptyTarget && issue.IsBlocking);
+    }
+
+    [Fact]
     public void Similarity_KeepsPrefixRewardInJaroWinkler()
     {
         Assert.True(TextSimilarity.JaroWinkler("translation", "translation") > 0.99);

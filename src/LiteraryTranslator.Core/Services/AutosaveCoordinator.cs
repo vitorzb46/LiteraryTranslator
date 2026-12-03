@@ -21,17 +21,20 @@ public interface IAutosaveTimer
 /// </summary>
 public sealed class AutosaveCoordinator : IDisposable
 {
-    private const int _maxRetries = 3;
-    private static readonly TimeSpan _retryDelay = TimeSpan.FromSeconds(2);
+    private const int MaxAttempts = 3;
+    private static readonly TimeSpan DefaultRetryDelay = TimeSpan.FromSeconds(2);
+
     private readonly Lock _gate = new();
     private readonly IAutosaveTimer _timer;
+    private readonly TimeSpan _retryDelay;
     private Func<Task>? _pendingSave;
     private bool _dirty;
 
-    public AutosaveCoordinator(int debounceMilliseconds, IAutosaveTimer timer)
+    public AutosaveCoordinator(int debounceMilliseconds, IAutosaveTimer timer, TimeSpan? retryDelay = null)
     {
         Debounce = TimeSpan.FromMilliseconds(debounceMilliseconds);
         _timer = timer;
+        _retryDelay = retryDelay ?? DefaultRetryDelay;
     }
 
     public TimeSpan Debounce { get; private set; }
@@ -66,6 +69,52 @@ public sealed class AutosaveCoordinator : IDisposable
         _timer.Schedule(Debounce, Fire);
     }
 
+    /// <summary>
+    /// Synchronous, single-attempt flush used on close/leave so the UI never waits on a retry
+    /// backoff. On failure the pending save is kept and the next Schedule/Flush retries it.
+    /// </summary>
+    public bool FlushOnce()
+    {
+        Func<Task>? save;
+        lock (_gate)
+        {
+            if (!_dirty || _pendingSave is null)
+            {
+                return true;
+            }
+
+            save = _pendingSave;
+            _timer.Cancel();
+        }
+
+        Raise(AutosaveState.Saving);
+        try
+        {
+            save().GetAwaiter().GetResult();
+            lock (_gate)
+            {
+                if (ReferenceEquals(save, _pendingSave))
+                {
+                    _dirty = false;
+                    _pendingSave = null;
+                }
+            }
+
+            Raise(AutosaveState.Saved);
+            return true;
+        }
+        catch
+        {
+            Raise(AutosaveState.Error);
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Asynchronous flush with a bounded retry: up to three attempts spaced by the retry delay.
+    /// Keeping this array-safe means the timer path and the async navigation path both retry,
+    /// while <see cref="FlushOnce"/> stays immediate.
+    /// </summary>
     public async Task FlushAsync()
     {
         Func<Task>? save;
@@ -82,8 +131,7 @@ public sealed class AutosaveCoordinator : IDisposable
 
         Raise(AutosaveState.Saving);
 
-        // Retry loop: try up to MaxRetries times with a delay before failing.
-        for (int attempt = 0; attempt <= _maxRetries; attempt++)
+        for (var attempt = 0; attempt < MaxAttempts; attempt++)
         {
             try
             {
@@ -92,7 +140,7 @@ public sealed class AutosaveCoordinator : IDisposable
                 bool completed;
                 lock (_gate)
                 {
-                    completed = save == _pendingSave;
+                    completed = ReferenceEquals(save, _pendingSave);
                     if (completed)
                     {
                         _dirty = false;
@@ -100,15 +148,15 @@ public sealed class AutosaveCoordinator : IDisposable
                     }
                 }
 
-                // If a newer save replaced this one during the await, the timer will handle it.
+                // A newer save replaced this one during the await; the timer will handle it.
                 Raise(completed ? AutosaveState.Saved : AutosaveState.Saving);
                 return;
             }
             catch
             {
-                if (attempt == _maxRetries)
+                if (attempt == MaxAttempts - 1)
                 {
-                    // Max retries reached. Keep _dirty and _pendingSave intact so data isn't lost.
+                    // Keep _dirty and _pendingSave intact so the text is not lost.
                     Raise(AutosaveState.Error);
                     return;
                 }
@@ -117,13 +165,16 @@ public sealed class AutosaveCoordinator : IDisposable
 
                 lock (_gate)
                 {
-                    if (!_dirty) return;
+                    if (!_dirty)
+                    {
+                        return;
+                    }
 
-                    // If a newer save was scheduled during the delay, switch to it and reset retries.
-                    if (save != _pendingSave && _pendingSave != null)
+                    // A newer save arrived during the delay: switch to it and restart the budget.
+                    if (!ReferenceEquals(save, _pendingSave) && _pendingSave is not null)
                     {
                         save = _pendingSave;
-                        attempt = -1; 
+                        attempt = -1;
                     }
                 }
             }

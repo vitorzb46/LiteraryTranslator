@@ -22,7 +22,7 @@
 | AD-016 | TM/glossary/QA query support lives in Core (`TextSimilarity`, `GlossaryMatcher`, `SegmentQa`, `TmRepository.Search`, `GlossaryRepository.GetByProject`) and is covered by `WorkbenchQueryTests` | the panels must never show mock data; scoring rules from AD-006/AD-009 are now executable and testable | active | 2026-12-01 |
 | AD-017 | The TM threshold is a constant `0.70` in `EditorViewModel` until a per-project column exists | persisting it needs a schema column plus a migration for existing databases; doing it silently would break AD-009's contract | pending | 2026-12-01 |
 | AD-018 | The editor is a three-column workbench: ORIGINAL above TRADUÇÃO (not side-by-side), and the segment board replaces the separate context selector; supersedes S1-18/20/21 | user requested the workbench ("novo workbench") and asked to publish it; the board supplies chapter-wide context | active | 2026-12-01 |
-| AD-019 | Autosave retries a failed write 3 times (4 executions) with 2 s backoff and keeps the pending save; `FlushNow()` inherits the delay | commit `c8cf674`; avoids silent loss, but the synchronous flush can block the UI up to ~6 s on repeated failure — revisit before shipping | active | 2026-12-03 |
+| AD-019 | Autosave: async flush retries 3 attempts with 2 s backoff; the synchronous flush (`FlushOnce`, close/leave) makes one attempt and never waits on backoff | commit `c8cf674` + local fix; keeps the pending save on failure without freezing the UI | active | 2026-12-03 |
 
 ## References
 
@@ -36,8 +36,8 @@
 Atualizado: 2026-12-03.
 
 - Branch `master`, em dia com `origin/master`. Commits: `5b124b7` (S1), `003ec58` (fix S1),
-  `2485a53` (workbench + docs) e, do remoto, `91b33b8` (TM exato/bm25), `c8cf674` (retry do autosave),
-  `7ecd657` (QA avançado).
+  `2485a53` (workbench + docs), do remoto `91b33b8` (TM exato/bm25), `c8cf674` (retry do autosave),
+  `7ecd657` (QA avançado), e o fix local de 2026-12-03 (residuais de TM/autosave/QA + 11 testes).
 - **WIP:** limpo (nada não commitado).
 - **S1 (commitado):** criar/gerenciar projeto, importar `.txt`, editar, autosave (debounce na UI + retry),
   status, progresso, undo/redo, tema, import TMX/TBX. Ressalvas: 8/9/10/11 parciais; 18/20/21 substituídos
@@ -66,14 +66,23 @@ Três commits do usuário, sem testes novos e sem alteração em `.specs`:
 - **Suíte não executada nesta sessão:** o testhost aborta com `Win32Exception (5) Access denied` em
   `Process.set_EnableRaisingEvents` (sandbox). Não é falha de teste; o build está limpo. Ver `LESSONS.md` §1.
 
+### Correções locais (2026-12-03)
+
+- **Autosave**: `FlushOnce()` (síncrono, 1 tentativa) para fechar/sair sem esperar backoff; `FlushAsync()`
+  mantém retry de 3 tentativas com 2 s (injetável nos testes). Testes cobrem FlushOnce, retry-sucesso e
+  pending preservado.
+- **QA**: data com leitura **determinística** (`dd/MM` padrão, componente >12 desambigua, ISO quando o
+  primeiro grupo tem 4 dígitos) → `01/02/2024` ≠ `02/01/2024` e `01/02/2024` = `2024-02-01`; pontuação
+  `[,;:](?!\s|$|\d)` não falso-positiva em `1,000`/`10:30`; categoria `Date` separada.
+- **Testes**: +11 (64 no total) para TM exato além do limite, fonte curta, datas trocadas/formatos
+  equivalentes, milhar/hora, tags cruzadas, espaço antes de pontuação, rascunho e retry/flush-once.
+
 ## Próximo passo
 
 1. S3: coluna `tm_threshold` por projeto + migração (AD-017); `source_normalized` para garantir o
    **normalizado** (B4 residual); importar dicionário **e** TM; vínculo em vez de cópia (S1-10/11).
-2. S6: corrigir a ambiguidade de data, os falsos positivos de pontuação numérica (`1,000`, `10:30`) e o
-   `Contains` de terminologia; QA por capítulo com grupos; testes para cada regra (B5 residual).
-3. Autosave: tornar o flush síncrono não-bloqueante (ou limitar o retry no `FlushNow`) e testar o retry (AD-019).
-4. Re-review do S1 com subagente novo antes de declarar S1 aceito.
+2. S6: terminologia do target por limite de palavra (hoje `Contains`); QA por capítulo com grupos.
+3. Re-review do S1 com subagente novo antes de declarar S1 aceito.
 
 ## Build, run, test
 
@@ -90,10 +99,9 @@ Três commits do usuário, sem testes novos e sem alteração em `.specs`:
 | S1-8/9/10/11 | importa um arquivo; "vazio" = ausência de linhas; reuso copia, não vincula | `NewProjectWindow.axaml`, `ProjectService.cs` |
 | S1-18/20/21 | vertical + barra de segmentos (AD-018) | `EditorView.axaml`, `plan.md` |
 | F6 | sem projeto de testes de UI | `LiteraryTranslator.Tests.csproj` |
-| B4 (S3) | match **normalizado** pode cair fora da FTS (o cru já é resolvido); sem testes | `TmRepository.cs` |
-| B5 (S6) | data `dd/MM` vs `MM/dd` não detectada; falso positivo em `1,000`/`10:30`; terminologia por substring; sem testes | `SegmentQa.cs` |
+| B4 (S3) | match **normalizado** pode cair fora da FTS (o cru já é resolvido e testado) | `TmRepository.cs` |
+| B5 (S6) | terminologia do target por substring; QA por capítulo ainda não existe (datas/pontuação resolvidas e testadas) | `SegmentQa.cs` |
 | AD-017 | threshold da TM fixo 0.70; falta coluna + migração | `EditorViewModel.cs`, `AppDatabase.cs` |
-| AD-019 | retry do autosave bloqueia `FlushNow` (UI) até ~6 s | `AutosaveCoordinator.cs` |
 
 ## Não repetir
 

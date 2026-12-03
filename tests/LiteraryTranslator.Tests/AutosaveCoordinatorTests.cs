@@ -101,7 +101,7 @@ public class AutosaveCoordinatorTests
     public async Task Flush_ReportsErrorWhenSaveThrows()
     {
         var timer = new ManualTimer();
-        var coordinator = new AutosaveCoordinator(1500, timer);
+        var coordinator = new AutosaveCoordinator(1500, timer, TimeSpan.FromMilliseconds(1));
         AutosaveState? lastState = null;
         coordinator.StateChanged += (_, state) => lastState = state;
 
@@ -109,6 +109,66 @@ public class AutosaveCoordinatorTests
         await coordinator.FlushAsync();
 
         Assert.Equal(AutosaveState.Error, lastState);
+    }
+
+    [Fact]
+    public void FlushOnce_DoesNotRetry()
+    {
+        var timer = new ManualTimer();
+        var coordinator = new AutosaveCoordinator(1500, timer, TimeSpan.FromMilliseconds(1));
+        var saves = 0;
+
+        coordinator.Schedule(() =>
+        {
+            saves++;
+            throw new InvalidOperationException("boom");
+        });
+
+        var ok = coordinator.FlushOnce();
+
+        Assert.False(ok);
+        Assert.Equal(1, saves);
+        Assert.True(coordinator.HasPendingSave);
+    }
+
+    [Fact]
+    public async Task FlushAsync_RetriesThenSucceeds()
+    {
+        var timer = new ManualTimer();
+        var coordinator = new AutosaveCoordinator(1500, timer, TimeSpan.FromMilliseconds(1));
+        var saves = 0;
+
+        coordinator.Schedule(() =>
+        {
+            saves++;
+            return saves < 3 ? throw new InvalidOperationException("boom") : Task.CompletedTask;
+        });
+
+        await coordinator.FlushAsync();
+
+        Assert.Equal(3, saves);
+        Assert.False(coordinator.HasPendingSave);
+        Assert.Equal(AutosaveState.Saved, coordinator.State);
+    }
+
+    [Fact]
+    public async Task FlushAsync_AfterMaxAttemptsKeepsPending()
+    {
+        var timer = new ManualTimer();
+        var coordinator = new AutosaveCoordinator(1500, timer, TimeSpan.FromMilliseconds(1));
+        var saves = 0;
+
+        coordinator.Schedule(() =>
+        {
+            saves++;
+            throw new InvalidOperationException("boom");
+        });
+
+        await coordinator.FlushAsync();
+
+        Assert.Equal(3, saves);
+        Assert.Equal(AutosaveState.Error, coordinator.State);
+        Assert.True(coordinator.HasPendingSave);
     }
 
     private sealed class ManualTimer : IAutosaveTimer
