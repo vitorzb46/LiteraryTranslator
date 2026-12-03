@@ -74,6 +74,10 @@
               <TextBlock Text="Importar" />
             </StackPanel>
           </Button>
+          <Button Classes="ghost" Click="OnExportTxt" ToolTip.Tip="Exportar capítulo (.txt)"
+                  AutomationProperties.Name="Exportar capítulo .txt">
+            <TextBlock Text="Exportar .txt" />
+          </Button>
         </StackPanel>
 
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">

@@ -75,4 +75,37 @@ public partial class EditorView : UserControl
         var title = System.IO.Path.GetFileNameWithoutExtension(localPath);
         viewModel.ImportChapter(title, result.Text!);
     }
+
+    private async void OnExportTxt(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not EditorViewModel viewModel)
+        {
+            return;
+        }
+
+        var topLevel = TopLevel.GetTopLevel(this);
+        if (topLevel is null)
+        {
+            return;
+        }
+
+        var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Exportar capítulo (.txt)",
+            DefaultExtension = "txt",
+            FileTypeChoices = new[]
+            {
+                new FilePickerFileType("Texto") { Patterns = new[] { "*.txt" } }
+            }
+        });
+
+        var path = file?.TryGetLocalPath();
+        if (path is null)
+        {
+            return;
+        }
+
+        var result = viewModel.ExportTxt(path);
+        viewModel.ErrorMessage = result.Success ? null : result.Error;
+    }
 }
