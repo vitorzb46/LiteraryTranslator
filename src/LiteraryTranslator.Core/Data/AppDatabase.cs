@@ -1,3 +1,4 @@
+using LiteraryTranslator.Core.Services;
 using Microsoft.Data.Sqlite;
 
 namespace LiteraryTranslator.Core.Data;
@@ -58,8 +59,69 @@ public sealed class AppDatabase
         command.CommandText = Schema;
         command.ExecuteNonQuery();
 
-        // Additive migration for databases created before the column existed.
+        // Additive migrations for databases created before the columns existed.
         EnsureColumn(connection, "projects", "tm_threshold", "REAL NOT NULL DEFAULT 0.70");
+        EnsureColumn(connection, "tm_units", "source_normalized", "TEXT NOT NULL DEFAULT ''");
+
+        using (var index = connection.CreateCommand())
+        {
+            index.CommandText = "CREATE INDEX IF NOT EXISTS ix_tm_units_source_norm ON tm_units(project_id, source_normalized);";
+            index.ExecuteNonQuery();
+        }
+
+        BackfillNormalizedSource(connection);
+    }
+
+    private static void BackfillNormalizedSource(SqliteConnection connection)
+    {
+        var rows = new List<(long Id, string Source)>();
+        using (var select = connection.CreateCommand())
+        {
+            select.CommandText = "SELECT id, source FROM tm_units WHERE source_normalized = '';";
+            using var reader = select.ExecuteReader();
+            while (reader.Read())
+            {
+                rows.Add((reader.GetInt64(0), reader.GetString(1)));
+            }
+        }
+
+        if (rows.Count == 0)
+        {
+            return;
+        }
+
+        // A legacy row may not be in the external-content FTS; the AFTER UPDATE trigger would try
+        // to 'delete' an entry that does not exist and corrupt the index. Backfill with it dropped.
+        using (var drop = connection.CreateCommand())
+        {
+            drop.CommandText = "DROP TRIGGER IF EXISTS tm_units_au;";
+            drop.ExecuteNonQuery();
+        }
+
+        try
+        {
+            using var update = connection.CreateCommand();
+            update.CommandText = "UPDATE tm_units SET source_normalized = $normalized WHERE id = $id;";
+            var normalized = update.Parameters.Add("$normalized", SqliteType.Text);
+            var id = update.Parameters.Add("$id", SqliteType.Integer);
+            foreach (var row in rows)
+            {
+                normalized.Value = TextSimilarity.Normalize(row.Source);
+                id.Value = row.Id;
+                update.ExecuteNonQuery();
+            }
+        }
+        finally
+        {
+            using var recreate = connection.CreateCommand();
+            recreate.CommandText = """
+                CREATE TRIGGER IF NOT EXISTS tm_units_au AFTER UPDATE ON tm_units BEGIN
+                    INSERT INTO tm_units_fts(tm_units_fts, rowid, source, target) VALUES('delete', old.id, old.source, old.target);
+                    INSERT INTO tm_units_fts(rowid, source, target) VALUES (new.id, new.source, new.target);
+                END;
+                """;
+            recreate.ExecuteNonQuery();
+        }
     }
 
     private static void EnsureColumn(SqliteConnection connection, string table, string column, string definition)
@@ -124,7 +186,8 @@ public sealed class AppDatabase
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
             source TEXT NOT NULL,
-            target TEXT NOT NULL
+            target TEXT NOT NULL,
+            source_normalized TEXT NOT NULL DEFAULT ''
         );
 
         CREATE VIRTUAL TABLE IF NOT EXISTS tm_units_fts USING fts5(

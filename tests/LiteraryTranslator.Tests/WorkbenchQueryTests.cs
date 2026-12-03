@@ -178,6 +178,23 @@ public class WorkbenchQueryTests : IDisposable
     }
 
     [Fact]
+    public void TmSearch_FindsNormalizedExactBeyondCandidateLimit()
+    {
+        var projectId = CreateProject();
+        var tm = new TmRepository(_test.Db);
+        tm.Create(new TmUnit { ProjectId = projectId, Source = "Tie Zhu Sat By The Road.", Target = "Tie Zhu sentou-se à beira da estrada." });
+        for (var i = 0; i < 200; i++)
+        {
+            tm.Create(new TmUnit { ProjectId = projectId, Source = $"filler unit number {i}.", Target = $"unidade {i}." });
+        }
+
+        var candidates = tm.Search(projectId, "tie zhu sat by the road.");
+
+        var best = Assert.Single(candidates);
+        Assert.Equal(1.0, best.Score);
+    }
+
+    [Fact]
     public void TmSearch_FindsExactShortSource()
     {
         var projectId = CreateProject();

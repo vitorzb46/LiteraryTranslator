@@ -63,4 +63,46 @@ public class AppDatabaseTests : IDisposable
         Assert.NotNull(loaded);
         Assert.Equal(0.70, loaded!.TmThreshold, 3);
     }
+
+    [Fact]
+    public void EnsureCreated_BackfillsNormalizedTmSource()
+    {
+        var database = new AppDatabase(_path);
+
+        using (var connection = database.Open())
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = """
+                CREATE TABLE projects (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL,
+                    source_lang TEXT NOT NULL DEFAULT '',
+                    target_lang TEXT NOT NULL DEFAULT '',
+                    segmentation_mode TEXT NOT NULL DEFAULT 'paragraphs',
+                    fixed_context TEXT NOT NULL DEFAULT '',
+                    autosave_debounce_ms INTEGER NOT NULL DEFAULT 1500,
+                    theme TEXT NOT NULL DEFAULT 'System',
+                    created_at TEXT NOT NULL
+                );
+                CREATE TABLE tm_units (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    project_id INTEGER NOT NULL,
+                    source TEXT NOT NULL,
+                    target TEXT NOT NULL
+                );
+                INSERT INTO projects (name, created_at) VALUES ('P', '2026-01-01T00:00:00Z');
+                INSERT INTO tm_units (project_id, source, target) VALUES (1, 'Hello   World!', 'Olá Mundo!');
+                """;
+            command.ExecuteNonQuery();
+        }
+
+        database.EnsureCreated();
+
+        var tm = new TmRepository(database);
+        var candidates = tm.Search(1, "hello world");
+
+        var best = Assert.Single(candidates);
+        Assert.Equal(1.0, best.Score);
+        Assert.Equal("Olá Mundo!", best.Target);
+    }
 }

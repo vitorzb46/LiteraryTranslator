@@ -18,13 +18,14 @@ public sealed class TmRepository(AppDatabase db)
         using var connection = _db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            INSERT INTO tm_units (project_id, source, target)
-            VALUES ($project, $source, $target);
+            INSERT INTO tm_units (project_id, source, target, source_normalized)
+            VALUES ($project, $source, $target, $normalized);
             SELECT last_insert_rowid();
             """;
         command.Parameters.AddWithValue("$project", unit.ProjectId);
         command.Parameters.AddWithValue("$source", unit.Source);
         command.Parameters.AddWithValue("$target", unit.Target);
+        command.Parameters.AddWithValue("$normalized", TextSimilarity.Normalize(unit.Source));
         unit.Id = (long)(command.ExecuteScalar() ?? 0L);
         return unit.Id;
     }
@@ -91,9 +92,9 @@ public sealed class TmRepository(AppDatabase db)
         // We use a Dictionary to avoid duplicates between the exact match and the FTS5
         var results = new Dictionary<string, (string Source, string Target)>(StringComparer.Ordinal);
         
-        // B4 (S3) exact match can be out of the LIMIT 120
-        // Resolve B4
-        FetchExact(projectId, source, results);
+        // B4 (S3): the normalized exact match is resolved before the FTS, so a large TM cannot
+        // push it out of the LIMIT.
+        FetchExactNormalized(projectId, normalized, results);
 
         // FTS5 trigram lookup
         if (normalized.Length >= 3)
@@ -108,15 +109,15 @@ public sealed class TmRepository(AppDatabase db)
         return [.. results.Values];
     }
 
-    private void FetchExact(long projectId, string source, Dictionary<string, (string Source, string Target)> results)
+    private void FetchExactNormalized(long projectId, string normalized, Dictionary<string, (string Source, string Target)> results)
     {
-        if (string.IsNullOrWhiteSpace(source)) return;
+        if (normalized.Length == 0) return;
 
         using var connection = _db.Open();
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT source, target FROM tm_units WHERE project_id = $project AND source = $source LIMIT 1;";
+        command.CommandText = "SELECT source, target FROM tm_units WHERE project_id = $project AND source_normalized = $normalized LIMIT 1;";
         command.Parameters.AddWithValue("$project", projectId);
-        command.Parameters.AddWithValue("$source", source);
+        command.Parameters.AddWithValue("$normalized", normalized);
         using var reader = command.ExecuteReader();
 
         while (reader.Read())
