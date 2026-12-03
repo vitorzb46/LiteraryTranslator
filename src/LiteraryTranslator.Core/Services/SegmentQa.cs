@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using LiteraryTranslator.Core.Models;
 
@@ -21,10 +22,27 @@ public sealed record QaIssue(QaCategory Category, string Message, bool IsBlockin
 public static partial class SegmentQa
 {
     private static readonly string[] SentenceEndings = { ".", "!", "?", "…", "\"", "”", "»" };
-    private static readonly string[] PairedTags = { "b", "i", "u" };
 
     [GeneratedRegex(@"\d+(?:[.,:]\d+)*")]
     private static partial Regex NumberPattern();
+
+    [GeneratedRegex(@"\b\d{1,4}[/\-.]\d{1,2}[/\-.]\d{1,4}\b")]
+    private static partial Regex DatePattern();
+
+    [GeneratedRegex(@"<(/?)(b|i|u)>", RegexOptions.IgnoreCase)]
+    private static partial Regex TagPattern();
+
+    [GeneratedRegex(@"  +")]
+    private static partial Regex DoubleSpacePattern();
+
+    [GeneratedRegex(@"\s+[.,;:!?]")]
+    private static partial Regex SpaceBeforePunctuationPattern();
+
+    [GeneratedRegex(@"[,;:!?](?!\s|$)")]
+    private static partial Regex MissingSpaceAfterPunctuationPattern();
+
+    [GeneratedRegex(@"(?<!\d)\.(?!\s|$|\d)")]
+    private static partial Regex MissingSpaceAfterDotPattern();
 
     public static IReadOnlyList<QaIssue> Check(Segment segment, IReadOnlyList<GlossaryEntry> glossary)
     {
@@ -37,44 +55,49 @@ public static partial class SegmentQa
             return issues;
         }
 
-        var sourceNumbers = NumberPattern().Matches(segment.Source).Select(m => m.Value).ToHashSet(StringComparer.Ordinal);
-        var targetNumbers = NumberPattern().Matches(target).Select(m => m.Value).ToHashSet(StringComparer.Ordinal);
+        if (segment.Status == SegmentStatus.Draft)
+            issues.Add(new QaIssue(QaCategory.EmptyTarget, "Segmento não finalizado (rascunho)", true));
+
+        var sourceText = segment.Source ?? string.Empty;
+
+        // S6-3: Numbers with separator normalization (e.g., 1.000 == 1000)
+        var sourceNumbers = NumberPattern().Matches(sourceText).Select(m => NormalizeNumber(m.Value)).ToHashSet(StringComparer.Ordinal);
+        var targetNumbers = NumberPattern().Matches(target).Select(m => NormalizeNumber(m.Value)).ToHashSet(StringComparer.Ordinal);
         foreach (var number in sourceNumbers)
         {
             if (!targetNumbers.Contains(number))
-            {
-                issues.Add(new QaIssue(QaCategory.Numbers, $"Número ausente no destino: {number}", false));
-            }
+                issues.Add(new QaIssue(QaCategory.Numbers, $"Número ausente ou incorreto no destino: {number}", false));
         }
 
-        foreach (var tag in PairedTags)
+        // S6-4: Dates with format normalization (dd/MM/yyyy, MM/dd/yyyy, yyyy-MM-dd)
+        var sourceDates = ExtractDates(sourceText);
+        var targetDates = ExtractDates(target);
+        foreach (var date in sourceDates)
         {
-            var open = Regex.Matches(target, $"<{tag}>", RegexOptions.IgnoreCase).Count;
-            var close = Regex.Matches(target, $"</{tag}>", RegexOptions.IgnoreCase).Count;
-            if (open != close)
-            {
-                issues.Add(new QaIssue(QaCategory.Tags, $"Tags <{tag}> não pareadas", true));
-            }
+            if (!targetDates.Contains(date))
+                issues.Add(new QaIssue(QaCategory.Numbers, $"Data ausente ou incorreta no destino: {date}", false));
         }
 
-        if (target.Contains("  ", StringComparison.Ordinal))
-        {
+        // S6-5 & S6-6: Crossed or unpaired tags
+        if (HasUnpairedTags(target, out var unpairedTag))
+            issues.Add(new QaIssue(QaCategory.Tags, $"Tags <{unpairedTag}> não pareadas ou cruzadas", true));
+
+        // S6-8: Punctuation and spacing checks
+        if (DoubleSpacePattern().IsMatch(target))
             issues.Add(new QaIssue(QaCategory.Punctuation, "Espaçamento duplicado", false));
-        }
 
-        if (target.Trim().Length != target.TrimEnd().Length)
-        {
-            issues.Add(new QaIssue(QaCategory.Punctuation, "Espaço no fim do segmento", false));
-        }
+        if (SpaceBeforePunctuationPattern().IsMatch(target))
+            issues.Add(new QaIssue(QaCategory.Punctuation, "Espaço antes de pontuação", false));
 
-        var sourceText = segment.Source ?? string.Empty;
+        if (MissingSpaceAfterPunctuationPattern().IsMatch(target) || MissingSpaceAfterDotPattern().IsMatch(target))
+            issues.Add(new QaIssue(QaCategory.Punctuation, "Falta de espaço após pontuação", false));
+
         var sourceEnds = SentenceEndings.Any(mark => sourceText.TrimEnd().EndsWith(mark, StringComparison.Ordinal));
         var targetEnds = SentenceEndings.Any(mark => target.TrimEnd().EndsWith(mark, StringComparison.Ordinal));
         if (sourceEnds && !targetEnds)
-        {
             issues.Add(new QaIssue(QaCategory.Punctuation, "Pontuação final ausente", false));
-        }
 
+        // S6-2: Terminology
         foreach (var match in GlossaryMatcher.Find(glossary, sourceText))
         {
             var expected = TextSimilarity.Normalize(match.Entry.Target);
@@ -88,5 +111,63 @@ public static partial class SegmentQa
         }
 
         return issues;
+    }
+
+    private static string NormalizeNumber(string num)
+    {
+        // Removes thousand separators but keeps decimal separators (1.000 -> 1000, 1.00 -> 1.00)
+        return Regex.Replace(num, @"(?<=\d)[.,](?=\d{3}\b)", "");
+    }
+
+    private static HashSet<string> ExtractDates(string text)
+    {
+        var dates = new HashSet<string>();
+        var formats = new[] { "dd/MM/yyyy", "dd-MM-yyyy", "dd.MM.yyyy", "MM/dd/yyyy", "MM-dd-yyyy", "yyyy-MM-dd" };
+        
+        foreach (Match match in DatePattern().Matches(text))
+        {
+            foreach (var format in formats)
+            {
+                if (DateTime.TryParseExact(match.Value, format, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt))
+                    dates.Add(dt.ToString("yyyy-MM-dd"));
+            }
+        }
+        return dates;
+    }
+
+    private static bool HasUnpairedTags(string target, out string? unpairedTag)
+    {
+        var stack = new Stack<string>();
+        var matches = TagPattern().Matches(target);
+
+        foreach (Match match in matches)
+        {
+            var isClosing = match.Groups[1].Value == "/";
+            var tag = match.Groups[2].Value.ToLowerInvariant();
+
+            if (!isClosing)
+            {
+                stack.Push(tag);
+            }
+            else
+            {
+                // If closing tag doesn't match the top of the stack, it's either unpaired or crossed
+                if (stack.Count == 0 || stack.Peek() != tag)
+                {
+                    unpairedTag = tag;
+                    return true;
+                }
+                stack.Pop();
+            }
+        }
+
+        if (stack.Count > 0)
+        {
+            unpairedTag = stack.Peek();
+            return true;
+        }
+
+        unpairedTag = null;
+        return false;
     }
 }
