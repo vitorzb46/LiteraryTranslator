@@ -20,7 +20,7 @@
 | AD-014 | The open document's name lives in the app bar (`MainWindowViewModel.ShellTitle`); the OS title stays `LiteraryTranslator` | user request: one place for "project \| theme", no duplicated heading inside the editor | active | 2026-12-01 |
 | AD-015 | The editor is a three-column workbench (segments \| work area \| TM/dictionary/QA). Selecting a row and the prev/next commands share one path that flushes the autosave before switching | the single-segment view hid the chapter and forced context switching; the board also replaces the old separate "contexto" panel | active | 2026-12-01 |
 | AD-016 | TM/glossary/QA query support lives in Core (`TextSimilarity`, `GlossaryMatcher`, `SegmentQa`, `TmRepository.Search`, `GlossaryRepository.GetByProject`) and is covered by `WorkbenchQueryTests` | the panels must never show mock data; scoring rules from AD-006/AD-009 are now executable and testable | active | 2026-12-01 |
-| AD-017 | The TM threshold is a constant `0.70` in `EditorViewModel` until a per-project column exists | persisting it needs a schema column plus a migration for existing databases; doing it silently would break AD-009's contract | pending | 2026-12-01 |
+| AD-017 | The TM threshold is per project (`projects.tm_threshold`, 0.30–1.00, default 0.70), editable in the TM panel and migrated additively with `EnsureColumn` | criterion 8 (S3) requires it; the column + additive migration keeps existing databases working | active | 2026-12-03 |
 | AD-018 | The editor is a three-column workbench: ORIGINAL above TRADUÇÃO (not side-by-side), and the segment board replaces the separate context selector; supersedes S1-18/20/21 | user requested the workbench ("novo workbench") and asked to publish it; the board supplies chapter-wide context | active | 2026-12-01 |
 | AD-019 | Autosave: async flush retries 3 attempts with 2 s backoff; the synchronous flush (`FlushOnce`, close/leave) makes one attempt and never waits on backoff | commit `c8cf674` + local fix; keeps the pending save on failure without freezing the UI | active | 2026-12-03 |
 
@@ -77,10 +77,15 @@ Três commits do usuário, sem testes novos e sem alteração em `.specs`:
 - **Testes**: +11 (64 no total) para TM exato além do limite, fonte curta, datas trocadas/formatos
   equivalentes, milhar/hora, tags cruzadas, espaço antes de pontuação, rascunho e retry/flush-once.
 
+### Pendências resolvidas (2026-12-03)
+
+- **AD-017**: `projects.tm_threshold` (0.30–1.00, padrão 0.70) com migração `EnsureColumn` para bancos
+  antigos, seletor no painel TM, `ProjectSettingsService.TrySetThreshold` e testes (67 no total).
+
 ## Próximo passo
 
-1. S3: coluna `tm_threshold` por projeto + migração (AD-017); `source_normalized` para garantir o
-   **normalizado** (B4 residual); importar dicionário **e** TM; vínculo em vez de cópia (S1-10/11).
+1. S3: `source_normalized` para garantir o **normalizado** (B4 residual); importar dicionário **e** TM;
+   vínculo em vez de cópia (S1-10/11).
 2. S6: terminologia do target por limite de palavra (hoje `Contains`); QA por capítulo com grupos.
 3. Re-review do S1 com subagente novo antes de declarar S1 aceito.
 
@@ -101,7 +106,6 @@ Três commits do usuário, sem testes novos e sem alteração em `.specs`:
 | F6 | sem projeto de testes de UI | `LiteraryTranslator.Tests.csproj` |
 | B4 (S3) | match **normalizado** pode cair fora da FTS (o cru já é resolvido e testado) | `TmRepository.cs` |
 | B5 (S6) | terminologia do target por substring; QA por capítulo ainda não existe (datas/pontuação resolvidas e testadas) | `SegmentQa.cs` |
-| AD-017 | threshold da TM fixo 0.70; falta coluna + migração | `EditorViewModel.cs`, `AppDatabase.cs` |
 
 ## Não repetir
 

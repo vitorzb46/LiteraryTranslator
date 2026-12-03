@@ -9,10 +9,11 @@ namespace LiteraryTranslator.ViewModels;
 
 public sealed record StatusOption(SegmentStatus Value, string Label);
 
+public sealed record ThresholdOption(double Value, string Label);
+
 public partial class EditorViewModel : ObservableObject, IDisposable
 {
     // AD-009 default; the per-project override needs a schema column and is still pending.
-    private const double TmThreshold = 0.70;
 
     private readonly MainWindowViewModel _shell;
     private readonly Project _project;
@@ -86,6 +87,9 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private int _debounceMs;
 
+    [ObservableProperty]
+    private ThresholdOption? _selectedThresholdOption;
+
     public EditorViewModel(MainWindowViewModel shell, Project project)
     {
         _shell = shell;
@@ -93,6 +97,8 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         ProjectName = project.Name;
 
         _debounceMs = project.AutoSaveDebounceMs;
+        _selectedThresholdOption = TmThresholdOptions.FirstOrDefault(option => Math.Abs(option.Value - project.TmThreshold) < 0.001)
+            ?? TmThresholdOptions.First(option => Math.Abs(option.Value - ProjectSettingsService.DefaultTmThreshold) < 0.001);
         _autosave = new AutosaveCoordinator(project.AutoSaveDebounceMs, new ThreadingTimerAutosaveTimer());
         _autosave.StateChanged += (_, state) => SetSaveState(state);
 
@@ -112,6 +118,17 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     public ObservableCollection<QaIssueViewModel> QaIssues { get; } = new();
 
     public IReadOnlyList<int> DebounceOptions { get; } = new[] { 500, 1000, 1500, 2000 };
+
+    public IReadOnlyList<ThresholdOption> TmThresholdOptions { get; } = new[]
+    {
+        new ThresholdOption(0.30, "30%"),
+        new ThresholdOption(0.50, "50%"),
+        new ThresholdOption(0.60, "60%"),
+        new ThresholdOption(0.70, "70%"),
+        new ThresholdOption(0.80, "80%"),
+        new ThresholdOption(0.90, "90%"),
+        new ThresholdOption(1.00, "100%")
+    };
 
     public double ProgressValue => ProgressPercent;
 
@@ -232,6 +249,24 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         ScheduleSave();
         UpdateProgress();
         RefreshQa();
+    }
+
+    partial void OnSelectedThresholdOptionChanged(ThresholdOption? value)
+    {
+        if (_suppress || value is null)
+        {
+            return;
+        }
+
+        if (!new ProjectSettingsService(_shell.Projects).TrySetThreshold(_project.Id, value.Value))
+        {
+            ErrorMessage = "O threshold da TM deve estar entre 30% e 100%.";
+            return;
+        }
+
+        _project.TmThreshold = value.Value;
+        ErrorMessage = null;
+        RefreshTm();
     }
 
     partial void OnSelectedStatusOptionChanged(StatusOption? value)
@@ -383,7 +418,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         var candidates = _shell.TranslationMemory.Search(
             _project.Id,
             _segments[_currentIndex].Source,
-            TmThreshold);
+            _project.TmThreshold);
 
         foreach (var candidate in candidates)
         {

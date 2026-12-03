@@ -22,4 +22,23 @@ public sealed class ProjectSettingsService
         _projects.UpdatePreferences(projectId, debounceMilliseconds, theme);
         return true;
     }
+
+    public const double DefaultTmThreshold = 0.70;
+    public const double MinTmThreshold = 0.30;
+    public const double MaxTmThreshold = 1.00;
+
+    /// <summary>
+    /// Criteria 8 (S3): the TM threshold is per project, 0.30–1.00, default 0.70; a value outside the
+    /// range is rejected and the stored value is kept.
+    /// </summary>
+    public bool TrySetThreshold(long projectId, double threshold)
+    {
+        if (threshold < MinTmThreshold || threshold > MaxTmThreshold)
+        {
+            return false;
+        }
+
+        _projects.UpdateThreshold(projectId, threshold);
+        return true;
+    }
 }

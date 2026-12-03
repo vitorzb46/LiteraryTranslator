@@ -40,4 +40,20 @@ public class ProjectSettingsServiceTests : IDisposable
         var reloaded = projects.Get(project.Id);
         Assert.Equal(1500, reloaded!.AutoSaveDebounceMs);
     }
+
+    [Fact]
+    public void TmThreshold_IsPersistedAndValidated()
+    {
+        var projects = new ProjectRepository(_test.Db);
+        var project = new Project { Name = "A" };
+        projects.Create(project);
+
+        var service = new ProjectSettingsService(projects);
+        Assert.True(service.TrySetThreshold(project.Id, 0.85));
+        Assert.False(service.TrySetThreshold(project.Id, 0.29));
+        Assert.False(service.TrySetThreshold(project.Id, 1.01));
+
+        var reloaded = projects.Get(project.Id);
+        Assert.Equal(0.85, reloaded!.TmThreshold, 3);
+    }
 }

@@ -10,5 +10,6 @@ public sealed class Project
     public string FixedContext { get; set; } = string.Empty;
     public int AutoSaveDebounceMs { get; set; } = 1500;
     public string Theme { get; set; } = "System";
+    public double TmThreshold { get; set; } = 0.70;
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }

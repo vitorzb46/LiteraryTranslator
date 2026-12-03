@@ -190,7 +190,19 @@
         <StackPanel Spacing="10">
           <Grid ColumnDefinitions="*,Auto">
             <TextBlock Text="MEMÓRIA (TM)" Classes="section" />
-            <TextBlock Grid.Column="1" Text="{Binding TmSuggestions.Count}" Classes="caption" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+              <ComboBox ItemsSource="{Binding TmThresholdOptions}"
+                        SelectedItem="{Binding SelectedThresholdOption}"
+                        MinWidth="72"
+                        ToolTip.Tip="Sensibilidade da TM">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate>
+                    <TextBlock Text="{Binding Label}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+              <TextBlock Text="{Binding TmSuggestions.Count}" Classes="caption" VerticalAlignment="Center" />
+            </StackPanel>
           </Grid>
 
           <TextBlock Text="Nenhum trecho parecido na memória ainda." Classes="caption"

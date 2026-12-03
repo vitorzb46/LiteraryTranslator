@@ -57,6 +57,25 @@ public sealed class AppDatabase
         using var command = connection.CreateCommand();
         command.CommandText = Schema;
         command.ExecuteNonQuery();
+
+        // Additive migration for databases created before the column existed.
+        EnsureColumn(connection, "projects", "tm_threshold", "REAL NOT NULL DEFAULT 0.70");
+    }
+
+    private static void EnsureColumn(SqliteConnection connection, string table, string column, string definition)
+    {
+        using (var check = connection.CreateCommand())
+        {
+            check.CommandText = $"SELECT COUNT(*) FROM pragma_table_info('{table}') WHERE name = '{column}';";
+            if ((long)(check.ExecuteScalar() ?? 0L) > 0)
+            {
+                return;
+            }
+        }
+
+        using var alter = connection.CreateCommand();
+        alter.CommandText = $"ALTER TABLE {table} ADD COLUMN {column} {definition};";
+        alter.ExecuteNonQuery();
     }
 
     public const string Schema = """
@@ -69,6 +88,7 @@ public sealed class AppDatabase
             fixed_context TEXT NOT NULL DEFAULT '',
             autosave_debounce_ms INTEGER NOT NULL DEFAULT 1500,
             theme TEXT NOT NULL DEFAULT 'System',
+            tm_threshold REAL NOT NULL DEFAULT 0.70,
             created_at TEXT NOT NULL
         );
 
