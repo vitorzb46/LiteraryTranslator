@@ -47,6 +47,35 @@ public sealed class GlossaryHitViewModel
     public string ScoreLabel { get; }
 }
 
+public sealed class ChapterQaGroupViewModel
+{
+    public ChapterQaGroupViewModel(ChapterQaGroup group, Action<int> goTo)
+    {
+        Title = Label(group.Category);
+        Count = group.Findings.Count;
+        Issues = group.Findings
+            .Select(finding => new QaIssueViewModel(finding.Issue, finding.SegmentNumber, () => goTo(finding.SegmentNumber)))
+            .ToList();
+    }
+
+    public string Title { get; }
+
+    public int Count { get; }
+
+    public IReadOnlyList<QaIssueViewModel> Issues { get; }
+
+    private static string Label(QaCategory category) => category switch
+    {
+        QaCategory.EmptyTarget => "Vazio/não traduzido",
+        QaCategory.Numbers => "Números",
+        QaCategory.Tags => "Tags",
+        QaCategory.Punctuation => "Pontuação",
+        QaCategory.Terminology => "Terminologia",
+        QaCategory.Date => "Datas",
+        _ => category.ToString()
+    };
+}
+
 public sealed class QaIssueViewModel
 {
     public QaIssueViewModel(QaIssue issue, int segmentNumber, Action goTo)

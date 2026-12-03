@@ -84,11 +84,13 @@ Três commits do usuário, sem testes novos e sem alteração em `.specs`:
 - **B4**: `tm_units.source_normalized` + índice, migração com backfill (trigger `tm_units_au` suspenso
   durante o UPDATE), e busca exata **normalizada** antes da FTS; testes com >120 candidatos e fonte de
   2 chars (69 no total).
+- **B5**: `SegmentQa.CheckChapter` agrupa o capítulo por categoria, botão **Executar QA** no painel e
+  terminologia do target por **palavra inteira**; testes (72 no total).
 
 ## Próximo passo
 
-1. S3: importar dicionário **e** TM; vínculo em vez de cópia (S1-10/11).
-2. S6: terminologia do target por limite de palavra (hoje `Contains`); QA por capítulo com grupos.
+1. S1-8/9/10/11: importar dicionário **e** TM; recursos vazios explícitos; vínculo em vez de cópia.
+2. F6: testes de ViewModel/UI.
 3. Re-review do S1 com subagente novo antes de declarar S1 aceito.
 
 ## Build, run, test
@@ -106,7 +108,6 @@ Três commits do usuário, sem testes novos e sem alteração em `.specs`:
 | S1-8/9/10/11 | importa um arquivo; "vazio" = ausência de linhas; reuso copia, não vincula | `NewProjectWindow.axaml`, `ProjectService.cs` |
 | S1-18/20/21 | vertical + barra de segmentos (AD-018) | `EditorView.axaml`, `plan.md` |
 | F6 | sem projeto de testes de UI | `LiteraryTranslator.Tests.csproj` |
-| B5 (S6) | terminologia do target por substring; QA por capítulo ainda não existe (datas/pontuação resolvidas e testadas) | `SegmentQa.cs` |
 
 ## Não repetir
 

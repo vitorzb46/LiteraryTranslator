@@ -258,8 +258,11 @@
       <Border Grid.Row="2" Classes="card">
         <StackPanel Spacing="10">
           <Grid ColumnDefinitions="*,Auto">
-            <TextBlock Text="QA" Classes="section" />
-            <TextBlock Grid.Column="1" Text="{Binding QaSummary}" Classes="caption" />
+            <TextBlock Text="QA" Classes="section" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+              <Button Classes="link" Content="Executar QA" Command="{Binding RunChapterQaCommand}" />
+              <TextBlock Text="{Binding QaSummary}" Classes="caption" VerticalAlignment="Center" />
+            </StackPanel>
           </Grid>
 
           <TextBlock Text="Nenhum aviso neste segmento." Classes="caption"
@@ -282,6 +285,32 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+
+          <StackPanel Spacing="4" IsVisible="{Binding HasChapterQa}">
+            <TextBlock Text="{Binding ChapterQaSummary}" Classes="caption" />
+            <ItemsControl ItemsSource="{Binding ChapterQaGroups}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel Spacing="2" Margin="0,4,0,0">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <TextBlock Text="{Binding Title}" Classes="caption" />
+                      <TextBlock Text="{Binding Count}" Classes="caption" />
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding Issues}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <Button Classes="link" Command="{Binding GoToCommand}"
+                                  HorizontalContentAlignment="Left" Padding="0">
+                            <TextBlock Text="{Binding Message}" Classes="caption" TextWrapping="Wrap" />
+                          </Button>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
         </StackPanel>
       </Border>
       </Grid>

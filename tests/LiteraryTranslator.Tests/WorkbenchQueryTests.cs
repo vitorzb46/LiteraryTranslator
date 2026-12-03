@@ -276,6 +276,44 @@ public class WorkbenchQueryTests : IDisposable
     }
 
     [Fact]
+    public void Qa_TerminologyIsWholeWord()
+    {
+        var glossary = new List<GlossaryEntry> { new() { Source = "mar", Target = "mar" } };
+        var segment = new Segment { Source = "O mar é calmo.", Target = "Maravilha." };
+
+        var issues = SegmentQa.Check(segment, glossary);
+
+        Assert.Contains(issues, issue => issue.Category == QaCategory.Terminology);
+    }
+
+    [Fact]
+    public void Qa_TerminologyAcceptsWholeWordTarget()
+    {
+        var glossary = new List<GlossaryEntry> { new() { Source = "mar", Target = "mar" } };
+        var segment = new Segment { Source = "O mar é calmo.", Target = "O mar é calmo." };
+
+        var issues = SegmentQa.Check(segment, glossary);
+
+        Assert.DoesNotContain(issues, issue => issue.Category == QaCategory.Terminology);
+    }
+
+    [Fact]
+    public void CheckChapter_GroupsIssuesByCategory()
+    {
+        var glossary = new List<GlossaryEntry> { new() { Source = "village", Target = "aldeia" } };
+        var segments = new List<Segment>
+        {
+            new() { Source = "Hello.", Target = "" },
+            new() { Source = "01/02/2024", Target = "02/01/2024" }
+        };
+
+        var groups = SegmentQa.CheckChapter(segments, glossary);
+
+        Assert.Contains(groups, group => group.Category == QaCategory.EmptyTarget);
+        Assert.Contains(groups, group => group.Category == QaCategory.Date);
+    }
+
+    [Fact]
     public void Similarity_KeepsPrefixRewardInJaroWinkler()
     {
         Assert.True(TextSimilarity.JaroWinkler("translation", "translation") > 0.99);

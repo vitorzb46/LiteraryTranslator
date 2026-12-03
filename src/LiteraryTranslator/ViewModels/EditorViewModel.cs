@@ -73,6 +73,12 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     private bool _hasQaIssues;
 
     [ObservableProperty]
+    private bool _hasChapterQa;
+
+    [ObservableProperty]
+    private string _chapterQaSummary = "QA do capítulo ainda não executado";
+
+    [ObservableProperty]
     private string _qaSummary = "sem avisos";
 
     [ObservableProperty]
@@ -116,6 +122,8 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     public ObservableCollection<GlossaryHitViewModel> GlossaryHits { get; } = new();
 
     public ObservableCollection<QaIssueViewModel> QaIssues { get; } = new();
+
+    public ObservableCollection<ChapterQaGroupViewModel> ChapterQaGroups { get; } = new();
 
     public IReadOnlyList<int> DebounceOptions { get; } = new[] { 500, 1000, 1500, 2000 };
 
@@ -361,6 +369,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         // Criterion 25/26/28: never drop a pending write when the chapter changes.
         FlushNow();
         _segments = _shell.Segments.GetByChapter(chapter.Id).ToList();
+        ClearChapterQa();
         _currentIndex = 0;
         HasSegments = _segments.Count > 0;
         ErrorMessage = null;
@@ -471,6 +480,30 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         };
     }
 
+    [RelayCommand]
+    private void RunChapterQa()
+    {
+        ChapterQaGroups.Clear();
+        var groups = SegmentQa.CheckChapter(_segments, _glossary);
+        foreach (var group in groups)
+        {
+            ChapterQaGroups.Add(new ChapterQaGroupViewModel(group, GoToSegment));
+        }
+
+        HasChapterQa = groups.Count > 0;
+        var total = groups.Sum(group => group.Findings.Count);
+        ChapterQaSummary = groups.Count == 0
+            ? "sem avisos no capítulo"
+            : $"{total} aviso(s) em {groups.Count} categoria(s)";
+    }
+
+    private void ClearChapterQa()
+    {
+        ChapterQaGroups.Clear();
+        HasChapterQa = false;
+        ChapterQaSummary = "QA do capítulo ainda não executado";
+    }
+
     private void ApplySuggestion(string target)
     {
         if (_segments.Count == 0)
@@ -577,6 +610,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         HasGlossaryHits = false;
         HasQaIssues = false;
         QaSummary = "sem avisos";
+        ClearChapterQa();
 
         _suppress = true;
         SourceText = string.Empty;

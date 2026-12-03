@@ -103,7 +103,7 @@ Layout `272 | * | 344`, margem 20/16:
 - **Segmentos** (esquerda): `ListBox.segments` sobre `EditorViewModel.SegmentRows`; cada linha tem bolinha de status, original, tradução e número. `SelectedRow` é duas vias e cai no mesmo caminho de `Anterior/Próxima` (`FlushNow()` antes de trocar).
 - **Área de trabalho** (centro): cabeçalho do capítulo, card `ORIGINAL` (campo `muted`, somente leitura) e card `TRADUÇÃO` (`TextBox.editor` dentro de `field`, toolbar B/I/U que envolve a seleção em `<b>/<i>/<u>`), rodapé com contador, progresso, estado de salvamento e status.
 - **Apoio** (direita): `MEMÓRIA (TM)` com `ScoreLabel` + ação **Usar**, `DICIONÁRIO` com os termos que casam no segmento, `QA` com avisos clicáveis.
-- Dados: `TmRepository.Search` (match exato antes da FTS5 trigram → Jaccard/Levenshtein, threshold por projeto — padrão 0.70, editável no painel, AD-017), `GlossaryMatcher.Find` (Jaro-Winkler 0.85 / 0.90), `SegmentQa.Check` (alvo vazio/rascunho, número com milhar normalizado, datas normalizadas, tags cruzadas, espaço antes/depois de pontuação, termo não usado; QA por capítulo pendente).
+- Dados: `TmRepository.Search` (match exato antes da FTS5 trigram → Jaccard/Levenshtein, threshold por projeto — padrão 0.70, editável no painel, AD-017), `GlossaryMatcher.Find` (Jaro-Winkler 0.85 / 0.90), `SegmentQa.Check` (alvo vazio/rascunho, número com milhar normalizado, datas normalizadas, tags cruzadas, espaço antes/depois de pontuação, termo não usado por palavra inteira) e `SegmentQa.CheckChapter` (agrupa o capítulo por categoria no botão **Executar QA**).
 
 ## Pendências de design (não são bugs)
 

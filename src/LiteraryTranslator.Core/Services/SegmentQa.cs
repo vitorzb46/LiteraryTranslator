@@ -16,6 +16,10 @@ public enum QaCategory
 
 public sealed record QaIssue(QaCategory Category, string Message, bool IsBlocking);
 
+public sealed record ChapterQaFinding(int SegmentNumber, Segment Segment, QaIssue Issue);
+
+public sealed record ChapterQaGroup(QaCategory Category, IReadOnlyList<ChapterQaFinding> Findings);
+
 /// <summary>
 /// Fast, deterministic checks that can run on every segment without a round trip.
 /// Full chapter QA (S6) groups these per category across the chapter.
@@ -104,11 +108,12 @@ public static partial class SegmentQa
         if (sourceEnds && !targetEnds)
             issues.Add(new QaIssue(QaCategory.Punctuation, "Pontuação final ausente", false));
 
-        // S6-2: Terminology
+        // S6-2: Terminology, whole word only ("mar" must not match "maravilha").
+        var paddedTarget = " " + TextSimilarity.Normalize(target) + " ";
         foreach (var match in GlossaryMatcher.Find(glossary, sourceText))
         {
             var expected = TextSimilarity.Normalize(match.Entry.Target);
-            if (expected.Length > 0 && !TextSimilarity.Normalize(target).Contains(expected, StringComparison.Ordinal))
+            if (expected.Length > 0 && !paddedTarget.Contains(" " + expected + " ", StringComparison.Ordinal))
             {
                 issues.Add(new QaIssue(
                     QaCategory.Terminology,
@@ -118,6 +123,29 @@ public static partial class SegmentQa
         }
 
         return issues;
+    }
+
+    /// <summary>
+    /// S6-1: runs the per-segment checks across the whole chapter and groups the results by category.
+    /// </summary>
+    public static IReadOnlyList<ChapterQaGroup> CheckChapter(
+        IReadOnlyList<Segment> segments,
+        IReadOnlyList<GlossaryEntry> glossary)
+    {
+        var findings = new List<ChapterQaFinding>();
+        for (var index = 0; index < segments.Count; index++)
+        {
+            foreach (var issue in Check(segments[index], glossary))
+            {
+                findings.Add(new ChapterQaFinding(index + 1, segments[index], issue));
+            }
+        }
+
+        return findings
+            .GroupBy(finding => finding.Issue.Category)
+            .Select(group => new ChapterQaGroup(group.Key, group.ToList()))
+            .OrderBy(group => group.Category)
+            .ToList();
     }
 
     private static string NormalizeNumber(string num)
