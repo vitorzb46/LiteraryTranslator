@@ -73,6 +73,16 @@ public sealed class ProjectRepository
         command.ExecuteNonQuery();
     }
 
+    public void UpdateSegmentation(long id, SegmentationMode mode)
+    {
+        using var connection = _db.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE projects SET segmentation_mode = $mode WHERE id = $id;";
+        command.Parameters.AddWithValue("$mode", mode == SegmentationMode.Sentences ? "sentences" : "paragraphs");
+        command.Parameters.AddWithValue("$id", id);
+        command.ExecuteNonQuery();
+    }
+
     public void UpdateThreshold(long id, double threshold)
     {
         using var connection = _db.Open();

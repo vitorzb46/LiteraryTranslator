@@ -11,6 +11,8 @@ public sealed record StatusOption(SegmentStatus Value, string Label);
 
 public sealed record ThresholdOption(double Value, string Label);
 
+public sealed record SegmentationOption(SegmentationMode Mode, string Label);
+
 public partial class EditorViewModel : ObservableObject, IDisposable
 {
     // AD-009 default; the per-project override needs a schema column and is still pending.
@@ -96,6 +98,9 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private ThresholdOption? _selectedThresholdOption;
 
+    [ObservableProperty]
+    private SegmentationOption? _selectedSegmentationOption;
+
     public EditorViewModel(MainWindowViewModel shell, Project project)
     {
         _shell = shell;
@@ -105,6 +110,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         _debounceMs = project.AutoSaveDebounceMs;
         _selectedThresholdOption = TmThresholdOptions.FirstOrDefault(option => Math.Abs(option.Value - project.TmThreshold) < 0.001)
             ?? TmThresholdOptions.First(option => Math.Abs(option.Value - ProjectSettingsService.DefaultTmThreshold) < 0.001);
+        _selectedSegmentationOption = SegmentationOptions.First(option => option.Mode == project.Segmentation);
         _autosave = new AutosaveCoordinator(project.AutoSaveDebounceMs, new ThreadingTimerAutosaveTimer());
         _autosave.StateChanged += (_, state) => SetSaveState(state);
 
@@ -126,6 +132,12 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     public ObservableCollection<ChapterQaGroupViewModel> ChapterQaGroups { get; } = new();
 
     public IReadOnlyList<int> DebounceOptions { get; } = new[] { 500, 1000, 1500, 2000 };
+
+    public IReadOnlyList<SegmentationOption> SegmentationOptions { get; } = new[]
+    {
+        new SegmentationOption(SegmentationMode.Paragraphs, "Parágrafos"),
+        new SegmentationOption(SegmentationMode.Sentences, "Sentenças")
+    };
 
     public IReadOnlyList<ThresholdOption> TmThresholdOptions { get; } = new[]
     {
@@ -256,6 +268,17 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         ScheduleSave();
         UpdateProgress();
         RefreshQa();
+    }
+
+    partial void OnSelectedSegmentationOptionChanged(SegmentationOption? value)
+    {
+        if (_suppress || value is null)
+        {
+            return;
+        }
+
+        _project.Segmentation = value.Mode;
+        _shell.Projects.UpdateSegmentation(_project.Id, value.Mode);
     }
 
     partial void OnSelectedThresholdOptionChanged(ThresholdOption? value)

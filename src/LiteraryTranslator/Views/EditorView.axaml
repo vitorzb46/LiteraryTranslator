@@ -183,6 +183,17 @@
                     SelectedItem="{Binding DebounceMs}"
                     MinWidth="90"
                     ToolTip.Tip="Tempo de debounce do autosave (ms)" />
+          <TextBlock Text="SEGMENTAÇÃO" Classes="section" VerticalAlignment="Center" Margin="8,0,0,0" />
+          <ComboBox ItemsSource="{Binding SegmentationOptions}"
+                    SelectedItem="{Binding SelectedSegmentationOption}"
+                    MinWidth="120"
+                    ToolTip.Tip="Modo de segmentação para novos capítulos">
+            <ComboBox.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding Label}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
         </StackPanel>
       </Grid>
 

@@ -119,7 +119,7 @@ dicionário por projeto (0.80–0.90) e a revisão final do S1.
 - [x] **S2-2**: importação `.docx` via Open XML (bold/italic/underline → tags; formatação não suportada descartada; escape de `<`/`>`); 90 testes.
 - [x] **S2-3**: exportação `.txt` com validação de tags (bloqueia segmentos com tags não pareadas/cruzadas) e strip/unescape; 92 testes.
 - [x] **S2-4**: exportação `.docx` (runs formatados a partir das tags, unescape) e roundtrip DOCX→DOCX; 94 testes.
-- [ ] **S2-5**: edição da segmentação do projeto (critério 1 “edita um projeto”).
+- [x] **S2-5**: edição da segmentação do projeto (Parágrafos/Sentenças) no editor, persistida; novos capítulos usam o modo; 95 testes.
 
 ## Não repetir
 

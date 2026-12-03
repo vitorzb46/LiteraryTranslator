@@ -17,7 +17,7 @@ O estado exato e as pendências de aceitação ficam em [`.specs/STATE.md`](.spe
 - **Memória de tradução** em dois estágios: o match exato é buscado antes; a FTS5 `trigram` gera candidatos e o score final vem de N-Gram (Jaccard) com Levenshtein normalizado; cada sugestão mostra o percentual e a ação **Usar**, que preenche o destino pelo mesmo caminho de edição (autosave/undo). O threshold é por projeto (30%–100%, padrão 70%, AD-017).
 - **Dicionário**: casamento dos termos do glossário contra o original com Jaro-Winkler (`0,85`; `0,90` para termos de até 3 caracteres), exibindo original → equivalente.
 - **QA por segmento e do capítulo**: alvo vazio ou rascunho, número com milhar normalizado, datas normalizadas (`01/02/2024` ≠ `02/01/2024`), tags cruzadas, espaço antes/depois de pontuação (sem falso positivo em `1,000`/`10:30`) e termo de glossário não usado por palavra inteira. Cada aviso é clicável; o botão **Executar QA** roda o capítulo inteiro e agrupa os resultados por categoria.
-- **Formatação inline**: B/I/U envolvem a seleção em `<b>`, `<i>`, `<u>` (persistido como tag, conforme AD-001).
+- **Formatação inline**: B/I/U envolvem (ou alternam) a seleção em `<b>`, `<i>`, `<u>` (persistido como tag, conforme AD-001); importação e exportação `.txt`/`.docx` convertem e validam as tags.
 - Autosave: debounce configurável no editor (500, 1000, 1500 ou 2000 ms; padrão 1500) + flush ao navegar/fechar. O retry (3 tentativas, 2 s) é assíncrono; o flush síncrono ao fechar/sair é de uma tentativa e não bloqueia a UI. O hint mostra "Salvando…" enquanto há alteração pendente e "Salvo" após gravar.
 - Status de segmento (Vazio, Rascunho, Traduzido, Revisar, Aprovado), barra e percentual de progresso (arredondado para baixo).
 - Undo/redo em memória por segmento (Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z), convivendo com o autosave.
@@ -51,7 +51,7 @@ O banco fica em `%LocalAppData%\LiteraryTranslator\library.db` (criado automatic
 dotnet test tests/LiteraryTranslator.Tests
 ```
 
-79 testes: segmentação (parágrafos/sentenças, abreviações, decimais, `?!`), importação de `.txt`,
+95 testes: segmentação (parágrafos/sentenças, abreviações, decimais, `?!`), importação de `.txt`/`.docx`, exportação `.txt`/`.docx`, tags inline,
 autosave (debounce/flush/erro/hint "Salvando…"), undo/redo, repositórios/reabertura, transições de
 status, progresso (incluindo arredondamento para baixo), reuso e importação de TMX/TBX, tokenizador
 FTS5 `trigram`, e a camada de consulta da estação de trabalho (similaridade de texto, busca na TM com

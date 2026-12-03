@@ -78,6 +78,17 @@ public class EditorViewModelTests : IDisposable
     }
 
     [Fact]
+    public void SegmentationChange_IsPersisted()
+    {
+        using var editor = CreateEditor();
+
+        editor.SelectedSegmentationOption = editor.SegmentationOptions
+            .First(option => option.Mode == SegmentationMode.Sentences);
+
+        Assert.Equal(SegmentationMode.Sentences, _shell.Projects.Get(_project.Id)!.Segmentation);
+    }
+
+    [Fact]
     public void DebounceChange_IsPersisted()
     {
         using var editor = CreateEditor();
