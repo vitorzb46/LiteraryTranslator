@@ -11,7 +11,7 @@ O estado exato e as pendências de aceitação ficam em [`.specs/STATE.md`](.spe
 ### O que já funciona
 
 - Persistência em SQLite com `journal_mode=WAL`, `synchronous=NORMAL` e `busy_timeout=5000`; schema com FTS5 `trigram` (`tm_units_fts`, external content + triggers).
-- Projetos e capítulos: criação com idiomas, segmentação (parágrafos/sentenças) e contexto fixo da obra; reutilizar dicionário/TM de outro projeto; **importar dicionário/TM de arquivo (TMX/TBX)** na criação.
+- Projetos e capítulos: criação com idiomas, segmentação (parágrafos/sentenças) e contexto fixo da obra; **vincular** dicionário e/ou TM de outro projeto (recurso compartilhado); **importar vários arquivos** TMX/TBX na criação; cada projeto sempre tem dicionário/TM (vazios se nada for escolhido).
 - Importação de capítulo `.txt`: dividido em parágrafos (padrão) ou sentenças, abrindo o editor.
 - **Estação de trabalho em três colunas**: barra de segmentos (status, original e tradução) à esquerda, área de trabalho ao centro, apoio à direita. Selecionar uma linha, "Anterior" e "Próxima" usam o mesmo caminho, com flush do autosave antes de trocar de segmento.
 - **Memória de tradução** em dois estágios: o match exato é buscado antes; a FTS5 `trigram` gera candidatos e o score final vem de N-Gram (Jaccard) com Levenshtein normalizado; cada sugestão mostra o percentual e a ação **Usar**, que preenche o destino pelo mesmo caminho de edição (autosave/undo). O threshold é por projeto (30%–100%, padrão 70%, AD-017).

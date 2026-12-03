@@ -86,12 +86,14 @@ Três commits do usuário, sem testes novos e sem alteração em `.specs`:
   2 chars (69 no total).
 - **B5**: `SegmentQa.CheckChapter` agrupa o capítulo por categoria, botão **Executar QA** no painel e
   terminologia do target por **palavra inteira**; testes (72 no total).
+- **S1-8/9/10/11**: `project_resources(project_id, kind, owner_project_id)`; a criação grava
+  dicionário/TM vazios (owner = próprio) ou **vincula** ao projeto de origem; importação aceita
+  vários arquivos TMX/TBX; repositórios resolvem o owner; testes (74 no total).
 
 ## Próximo passo
 
-1. S1-8/9/10/11: importar dicionário **e** TM; recursos vazios explícitos; vínculo em vez de cópia.
-2. F6: testes de ViewModel/UI.
-3. Re-review do S1 com subagente novo antes de declarar S1 aceito.
+1. F6: testes de ViewModel/UI.
+2. Re-review do S1 com subagente novo antes de declarar S1 aceito.
 
 ## Build, run, test
 
@@ -105,7 +107,6 @@ Três commits do usuário, sem testes novos e sem alteração em `.specs`:
 
 | Item | O que falta | Evidência |
 | --- | --- | --- |
-| S1-8/9/10/11 | importa um arquivo; "vazio" = ausência de linhas; reuso copia, não vincula | `NewProjectWindow.axaml`, `ProjectService.cs` |
 | S1-18/20/21 | vertical + barra de segmentos (AD-018) | `EditorView.axaml`, `plan.md` |
 | F6 | sem projeto de testes de UI | `LiteraryTranslator.Tests.csproj` |
 

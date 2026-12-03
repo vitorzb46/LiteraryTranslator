@@ -105,4 +105,36 @@ public class AppDatabaseTests : IDisposable
         Assert.Equal(1.0, best.Score);
         Assert.Equal("Olá Mundo!", best.Target);
     }
+
+    [Fact]
+    public void EnsureCreated_BackfillsProjectResourcesForExistingProjects()
+    {
+        var database = new AppDatabase(_path);
+
+        using (var connection = database.Open())
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = """
+                CREATE TABLE projects (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL,
+                    source_lang TEXT NOT NULL DEFAULT '',
+                    target_lang TEXT NOT NULL DEFAULT '',
+                    segmentation_mode TEXT NOT NULL DEFAULT 'paragraphs',
+                    fixed_context TEXT NOT NULL DEFAULT '',
+                    autosave_debounce_ms INTEGER NOT NULL DEFAULT 1500,
+                    theme TEXT NOT NULL DEFAULT 'System',
+                    created_at TEXT NOT NULL
+                );
+                INSERT INTO projects (name, created_at) VALUES ('P', '2026-01-01T00:00:00Z');
+                """;
+            command.ExecuteNonQuery();
+        }
+
+        database.EnsureCreated();
+
+        var resources = new ProjectResourceRepository(database);
+        Assert.Equal(1, resources.GetOwner(1, ProjectResourceRepository.Glossary));
+        Assert.Equal(1, resources.GetOwner(1, ProjectResourceRepository.TranslationMemory));
+    }
 }

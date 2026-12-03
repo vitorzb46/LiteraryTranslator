@@ -8,5 +8,6 @@ public sealed record NewProjectResult(
     string TargetLanguage,
     SegmentationMode Segmentation,
     string FixedContext,
-    long? ReuseFromProjectId,
-    string? ImportFilePath = null);
+    long? ReuseGlossaryFromProjectId,
+    long? ReuseTmFromProjectId,
+    IReadOnlyList<string> ImportFiles);

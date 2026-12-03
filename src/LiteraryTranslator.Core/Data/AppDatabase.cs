@@ -70,6 +70,18 @@ public sealed class AppDatabase
         }
 
         BackfillNormalizedSource(connection);
+
+        // Every project owns (or links to) a dictionary and a translation memory (criteria 9/11).
+        using (var resources = connection.CreateCommand())
+        {
+            resources.CommandText = """
+                INSERT OR IGNORE INTO project_resources (project_id, kind, owner_project_id)
+                SELECT id, 'glossary', id FROM projects;
+                INSERT OR IGNORE INTO project_resources (project_id, kind, owner_project_id)
+                SELECT id, 'tm', id FROM projects;
+                """;
+            resources.ExecuteNonQuery();
+        }
     }
 
     private static void BackfillNormalizedSource(SqliteConnection connection)
@@ -214,6 +226,13 @@ public sealed class AppDatabase
         CREATE TABLE IF NOT EXISTS app_settings (
             key TEXT PRIMARY KEY,
             value TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS project_resources (
+            project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+            kind TEXT NOT NULL,
+            owner_project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+            PRIMARY KEY (project_id, kind)
         );
         """;
 }

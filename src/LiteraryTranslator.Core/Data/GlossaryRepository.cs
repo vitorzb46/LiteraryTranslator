@@ -11,6 +11,7 @@ public sealed class GlossaryRepository
 
     public long Create(GlossaryEntry entry)
     {
+        var owner = ResolveOwner(entry.ProjectId);
         using var connection = _db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
@@ -18,25 +19,28 @@ public sealed class GlossaryRepository
             VALUES ($project, $source, $target, $note);
             SELECT last_insert_rowid();
             """;
-        command.Parameters.AddWithValue("$project", entry.ProjectId);
+        command.Parameters.AddWithValue("$project", owner);
         command.Parameters.AddWithValue("$source", entry.Source);
         command.Parameters.AddWithValue("$target", entry.Target);
         command.Parameters.AddWithValue("$note", entry.Note);
         entry.Id = (long)(command.ExecuteScalar() ?? 0L);
+        entry.ProjectId = owner;
         return entry.Id;
     }
 
     public long CountByProject(long projectId)
     {
+        var owner = ResolveOwner(projectId);
         using var connection = _db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT COUNT(*) FROM glossary_entries WHERE project_id = $project;";
-        command.Parameters.AddWithValue("$project", projectId);
+        command.Parameters.AddWithValue("$project", owner);
         return (long)(command.ExecuteScalar() ?? 0L);
     }
 
     public IReadOnlyList<GlossaryEntry> GetByProject(long projectId)
     {
+        var owner = ResolveOwner(projectId);
         using var connection = _db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
@@ -44,7 +48,7 @@ public sealed class GlossaryRepository
             FROM glossary_entries WHERE project_id = $project
             ORDER BY source;
             """;
-        command.Parameters.AddWithValue("$project", projectId);
+        command.Parameters.AddWithValue("$project", owner);
         using var reader = command.ExecuteReader();
 
         var entries = new List<GlossaryEntry>();
@@ -65,14 +69,25 @@ public sealed class GlossaryRepository
 
     public void CloneFromProject(long sourceProjectId, long targetProjectId)
     {
+        var sourceOwner = ResolveOwner(sourceProjectId);
+        var targetOwner = ResolveOwner(targetProjectId);
         using var connection = _db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
             INSERT INTO glossary_entries (project_id, source, target, note)
             SELECT $target, source, target, note FROM glossary_entries WHERE project_id = $source;
             """;
-        command.Parameters.AddWithValue("$target", targetProjectId);
-        command.Parameters.AddWithValue("$source", sourceProjectId);
+        command.Parameters.AddWithValue("$target", targetOwner);
+        command.Parameters.AddWithValue("$source", sourceOwner);
         command.ExecuteNonQuery();
+    }
+
+    private long ResolveOwner(long projectId)
+    {
+        using var connection = _db.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT owner_project_id FROM project_resources WHERE project_id = $project AND kind = 'glossary';";
+        command.Parameters.AddWithValue("$project", projectId);
+        return command.ExecuteScalar() is long owner ? owner : projectId;
     }
 }

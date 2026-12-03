@@ -15,6 +15,7 @@ public sealed class TmRepository(AppDatabase db)
     /// </summary>
     public long Create(TmUnit unit)
     {
+        var owner = ResolveOwner(unit.ProjectId);
         using var connection = _db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
@@ -22,11 +23,12 @@ public sealed class TmRepository(AppDatabase db)
             VALUES ($project, $source, $target, $normalized);
             SELECT last_insert_rowid();
             """;
-        command.Parameters.AddWithValue("$project", unit.ProjectId);
+        command.Parameters.AddWithValue("$project", owner);
         command.Parameters.AddWithValue("$source", unit.Source);
         command.Parameters.AddWithValue("$target", unit.Target);
         command.Parameters.AddWithValue("$normalized", TextSimilarity.Normalize(unit.Source));
         unit.Id = (long)(command.ExecuteScalar() ?? 0L);
+        unit.ProjectId = owner;
         return unit.Id;
     }
 
@@ -35,10 +37,11 @@ public sealed class TmRepository(AppDatabase db)
     /// </summary>
     public long CountByProject(long projectId)
     {
+        var owner = ResolveOwner(projectId);
         using var connection = _db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT COUNT(*) FROM tm_units WHERE project_id = $project;";
-        command.Parameters.AddWithValue("$project", projectId);
+        command.Parameters.AddWithValue("$project", owner);
         return (long)(command.ExecuteScalar() ?? 0L);
     }
 
@@ -53,7 +56,7 @@ public sealed class TmRepository(AppDatabase db)
         var normalized = TextSimilarity.Normalize(source);
         if (normalized.Length == 0) return [];
 
-        var candidates = FetchCandidates(projectId, source, normalized);
+        var candidates = FetchCandidates(ResolveOwner(projectId), source, normalized);
         var scored = new List<TmCandidate>(candidates.Count);
         foreach (var (candidateSource, candidateTarget) in candidates)
         {
@@ -76,15 +79,26 @@ public sealed class TmRepository(AppDatabase db)
     /// </summary>
     public void CloneFromProject(long sourceProjectId, long targetProjectId)
     {
+        var sourceOwner = ResolveOwner(sourceProjectId);
+        var targetOwner = ResolveOwner(targetProjectId);
         using var connection = _db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            INSERT INTO tm_units (project_id, source, target)
-            SELECT $target, source, target FROM tm_units WHERE project_id = $source;
+            INSERT INTO tm_units (project_id, source, target, source_normalized)
+            SELECT $target, source, target, source_normalized FROM tm_units WHERE project_id = $source;
             """;
-        command.Parameters.AddWithValue("$target", targetProjectId);
-        command.Parameters.AddWithValue("$source", sourceProjectId);
+        command.Parameters.AddWithValue("$target", targetOwner);
+        command.Parameters.AddWithValue("$source", sourceOwner);
         command.ExecuteNonQuery();
+    }
+
+    private long ResolveOwner(long projectId)
+    {
+        using var connection = _db.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT owner_project_id FROM project_resources WHERE project_id = $project AND kind = 'tm';";
+        command.Parameters.AddWithValue("$project", projectId);
+        return command.ExecuteScalar() is long owner ? owner : projectId;
     }
 
     private List<(string Source, string Target)> FetchCandidates(long projectId, string source, string normalized)

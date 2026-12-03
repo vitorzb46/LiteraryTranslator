@@ -10,18 +10,26 @@ public partial class NewProjectWindow : Window
 {
     private sealed record ReuseTarget(long Id, string Name);
 
+    private readonly IReadOnlyList<Project> _otherProjects;
+    private readonly List<string> _importFiles = new();
+
     public NewProjectWindow() : this(Array.Empty<Project>())
     {
     }
 
     public NewProjectWindow(IReadOnlyList<Project> otherProjects)
     {
+        _otherProjects = otherProjects;
         InitializeComponent();
 
         var targets = new List<ReuseTarget> { new(0, "Nenhum") };
         targets.AddRange(otherProjects.Select(project => new ReuseTarget(project.Id, project.Name)));
-        ReuseCombo.ItemsSource = targets;
-        ReuseCombo.SelectedIndex = 0;
+
+        foreach (var combo in new[] { ReuseGlossaryCombo, ReuseTmCombo })
+        {
+            combo.ItemsSource = targets;
+            combo.SelectedIndex = 0;
+        }
     }
 
     private async void OnChooseImport(object? sender, RoutedEventArgs e)
@@ -29,17 +37,25 @@ public partial class NewProjectWindow : Window
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             Title = "Importar dicionário/TM",
-            AllowMultiple = false,
+            AllowMultiple = true,
             FileTypeFilter = new[]
             {
                 new FilePickerFileType("TMX/TBX") { Patterns = new[] { "*.tmx", "*.tbx" } }
             }
         });
 
-        if (files.Count > 0)
+        foreach (var file in files)
         {
-            ImportPathBox.Text = files[0].TryGetLocalPath() ?? string.Empty;
+            var path = file.TryGetLocalPath();
+            if (path is not null)
+            {
+                _importFiles.Add(path);
+            }
         }
+
+        ImportFilesText.Text = _importFiles.Count == 0
+            ? "Nenhum arquivo"
+            : string.Join(", ", _importFiles.Select(Path.GetFileName));
     }
 
     private void OnCreate(object? sender, RoutedEventArgs e)
@@ -56,23 +72,19 @@ public partial class NewProjectWindow : Window
             ? SegmentationMode.Sentences
             : SegmentationMode.Paragraphs;
 
-        long? reuseFrom = null;
-        if (ReuseCombo.SelectedItem is ReuseTarget { Id: > 0 } target)
-        {
-            reuseFrom = target.Id;
-        }
-
-        var importPath = string.IsNullOrWhiteSpace(ImportPathBox.Text) ? null : ImportPathBox.Text!.Trim();
-
         Close(new NewProjectResult(
             name,
             SourceLangBox.Text?.Trim() ?? string.Empty,
             TargetLangBox.Text?.Trim() ?? string.Empty,
             segmentation,
             ContextBox.Text?.Trim() ?? string.Empty,
-            reuseFrom,
-            importPath));
+            SelectedId(ReuseGlossaryCombo),
+            SelectedId(ReuseTmCombo),
+            _importFiles.ToList()));
     }
+
+    private static long? SelectedId(ComboBox combo)
+        => combo.SelectedItem is ReuseTarget { Id: > 0 } target ? target.Id : null;
 
     private void OnCancel(object? sender, RoutedEventArgs e) => Close(null);
 }

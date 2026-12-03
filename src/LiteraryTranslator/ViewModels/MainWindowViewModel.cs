@@ -37,6 +37,8 @@ public partial class MainWindowViewModel : ObservableObject
 
     public TmRepository TranslationMemory { get; }
 
+    public ProjectResourceRepository ProjectResources { get; }
+
     public AppSettingsRepository Settings { get; }
 
     public MainWindowViewModel()
@@ -49,6 +51,7 @@ public partial class MainWindowViewModel : ObservableObject
         Segments = new SegmentRepository(Database);
         Glossary = new GlossaryRepository(Database);
         TranslationMemory = new TmRepository(Database);
+        ProjectResources = new ProjectResourceRepository(Database);
         Settings = new AppSettingsRepository(Database);
 
         LoadTheme();

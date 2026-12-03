@@ -42,7 +42,7 @@ public partial class ProjectsViewModel : ObservableObject
 
     public void CreateProject(NewProjectResult result)
     {
-        var service = new ProjectService(_shell.Projects, _shell.Glossary, _shell.TranslationMemory);
+        var service = new ProjectService(_shell.Projects, _shell.ProjectResources);
         var project = service.Create(
             new Project
             {
@@ -53,16 +53,30 @@ public partial class ProjectsViewModel : ObservableObject
                 FixedContext = result.FixedContext,
                 AutoSaveDebounceMs = AutosaveSettings.DefaultDebounceMs
             },
-            result.ReuseFromProjectId);
+            result.ReuseGlossaryFromProjectId,
+            result.ReuseTmFromProjectId);
 
         Status = null;
-        if (!string.IsNullOrWhiteSpace(result.ImportFilePath))
+        if (result.ImportFiles.Count > 0)
         {
             var importer = new ResourceImportService(_shell.Glossary, _shell.TranslationMemory);
-            var import = importer.ImportAuto(project.Id, result.ImportFilePath, project.SourceLanguage, project.TargetLanguage);
-            Status = import.Success
-                ? $"Importado: {import.TmUnits} memórias e {import.GlossaryEntries} termos."
-                : import.Error;
+            var glossary = 0;
+            var tm = 0;
+            string? error = null;
+            foreach (var file in result.ImportFiles)
+            {
+                var import = importer.ImportAuto(project.Id, file, project.SourceLanguage, project.TargetLanguage);
+                if (!import.Success)
+                {
+                    error = import.Error;
+                    break;
+                }
+
+                glossary += import.GlossaryEntries;
+                tm += import.TmUnits;
+            }
+
+            Status = error ?? $"Importado: {tm} memórias e {glossary} termos.";
         }
 
         Reload();

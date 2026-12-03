@@ -136,22 +136,42 @@ public class RepositoryTests : IDisposable
     }
 
     [Fact]
-    public void ReuseResources_CopiesDictionaryAndTranslationMemory()
+    public void ReuseResources_LinksDictionaryAndTranslationMemory()
     {
         var projects = new ProjectRepository(_test.Db);
+        var resources = new ProjectResourceRepository(_test.Db);
         var glossary = new GlossaryRepository(_test.Db);
         var tm = new TmRepository(_test.Db);
-        var service = new ProjectService(projects, glossary, tm);
+        var service = new ProjectService(projects, resources);
 
-        var source = service.Create(new Project { Name = "Origem" }, null);
+        var source = service.Create(new Project { Name = "Origem" }, null, null);
         glossary.Create(new GlossaryEntry { ProjectId = source.Id, Source = "moor", Target = "charneco" });
         tm.Create(new TmUnit { ProjectId = source.Id, Source = "Hello world", Target = "Olá mundo" });
 
-        var reused = service.Create(new Project { Name = "Novo" }, source.Id);
+        var reused = service.Create(new Project { Name = "Novo" }, source.Id, source.Id);
 
         Assert.Equal(1, glossary.CountByProject(reused.Id));
         Assert.Equal(1, tm.CountByProject(reused.Id));
         Assert.Equal(1, glossary.CountByProject(source.Id));
+
+        // A write through the linked project lands on the shared owner resource.
+        glossary.Create(new GlossaryEntry { ProjectId = reused.Id, Source = "lord", Target = "senhor" });
+        Assert.Equal(2, glossary.CountByProject(source.Id));
+    }
+
+    [Fact]
+    public void CreateProject_CreatesExplicitEmptyResources()
+    {
+        var projects = new ProjectRepository(_test.Db);
+        var resources = new ProjectResourceRepository(_test.Db);
+        var service = new ProjectService(projects, resources);
+
+        var project = service.Create(new Project { Name = "A" }, null, null);
+
+        Assert.Equal(project.Id, resources.GetOwner(project.Id, ProjectResourceRepository.Glossary));
+        Assert.Equal(project.Id, resources.GetOwner(project.Id, ProjectResourceRepository.TranslationMemory));
+        Assert.Equal(0, new GlossaryRepository(_test.Db).CountByProject(project.Id));
+        Assert.Equal(0, new TmRepository(_test.Db).CountByProject(project.Id));
     }
 
     [Fact]
