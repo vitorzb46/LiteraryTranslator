@@ -89,11 +89,14 @@ Três commits do usuário, sem testes novos e sem alteração em `.specs`:
 - **S1-8/9/10/11**: `project_resources(project_id, kind, owner_project_id)`; a criação grava
   dicionário/TM vazios (owner = próprio) ou **vincula** ao projeto de origem; importação aceita
   vários arquivos TMX/TBX; repositórios resolvem o owner; testes (74 no total).
+- **F6**: `EditorViewModelTests` cobre navegação com flush, transição empty→draft, QA do capítulo e
+  persistência do debounce; `MainWindowViewModel(AppDatabase)` permite banco temporário e o projeto de
+  testes referencia a UI sem iniciar Avalonia (79 no total).
 
 ## Próximo passo
 
-1. F6: testes de ViewModel/UI.
-2. Re-review do S1 com subagente novo antes de declarar S1 aceito.
+1. Re-review do S1 com subagente novo antes de declarar S1 aceito.
+2. Seguir o plano para S2, S4, S5, S7 e S8; dicionário com threshold por projeto (0.80–0.90).
 
 ## Build, run, test
 
@@ -105,9 +108,9 @@ Três commits do usuário, sem testes novos e sem alteração em `.specs`:
 
 ## Pendências conhecidas (além de S2–S8)
 
-| Item | O que falta | Evidência |
-| --- | --- | --- |
-| S1-18/20/21 | vertical + barra de segmentos (AD-018) | `EditorView.axaml`, `plan.md` |
+Nenhuma pendência local: B4, B5, AD-017, AD-019, S1-8/9/10/11 e F6 foram resolvidos e testados;
+S1-18/20/21 estão superseded por AD-018. Restam os slices S2, S4, S5, S7 e S8 do plano, o threshold do
+dicionário por projeto (0.80–0.90) e a revisão final do S1.
 | F6 | sem projeto de testes de UI | `LiteraryTranslator.Tests.csproj` |
 
 ## Não repetir

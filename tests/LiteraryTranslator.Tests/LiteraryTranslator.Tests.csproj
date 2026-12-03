@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\LiteraryTranslator.Core\LiteraryTranslator.Core.csproj" />
+    <ProjectReference Include="..\..\src\LiteraryTranslator\LiteraryTranslator.csproj" />
   </ItemGroup>
 
 </Project>

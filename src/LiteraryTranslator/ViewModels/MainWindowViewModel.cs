@@ -41,9 +41,13 @@ public partial class MainWindowViewModel : ObservableObject
 
     public AppSettingsRepository Settings { get; }
 
-    public MainWindowViewModel()
+    public MainWindowViewModel() : this(new AppDatabase(AppPaths.DatabasePath))
     {
-        Database = new AppDatabase(AppPaths.DatabasePath);
+    }
+
+    public MainWindowViewModel(AppDatabase database)
+    {
+        Database = database;
         Database.EnsureCreated();
 
         Projects = new ProjectRepository(Database);

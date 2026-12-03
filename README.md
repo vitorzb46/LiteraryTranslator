@@ -51,11 +51,11 @@ O banco fica em `%LocalAppData%\LiteraryTranslator\library.db` (criado automatic
 dotnet test tests/LiteraryTranslator.Tests
 ```
 
-64 testes: segmentação (parágrafos/sentenças, abreviações, decimais, `?!`), importação de `.txt`,
+79 testes: segmentação (parágrafos/sentenças, abreviações, decimais, `?!`), importação de `.txt`,
 autosave (debounce/flush/erro/hint "Salvando…"), undo/redo, repositórios/reabertura, transições de
 status, progresso (incluindo arredondamento para baixo), reuso e importação de TMX/TBX, tokenizador
 FTS5 `trigram`, e a camada de consulta da estação de trabalho (similaridade de texto, busca na TM com
-threshold, casamento de glossário e regras de QA).
+threshold, casamento de glossário e regras de QA) e testes de ViewModel (navegação com flush, status, QA do capítulo e debounce).
 
 ## Estrutura
 
