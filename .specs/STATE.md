@@ -116,7 +116,7 @@ dicionário por projeto (0.80–0.90) e a revisão final do S1.
 ## S2 — sub-tasks (um commit por contexto)
 
 - [x] **S2-1**: `InlineTags` (wrap/toggle, escape/unescape, validate, strip) e a toolbar B/I/U usa o serviço; 87 testes.
-- [ ] **S2-2**: importação `.docx` (bold/italic/underline → tags; formatação não suportada descartada; escape).
+- [x] **S2-2**: importação `.docx` via Open XML (bold/italic/underline → tags; formatação não suportada descartada; escape de `<`/`>`); 90 testes.
 - [ ] **S2-3**: exportação `.txt` (validação de tags, strip/unescape).
 - [ ] **S2-4**: exportação `.docx` (runs formatados; roundtrip).
 - [ ] **S2-5**: edição da segmentação do projeto (critério 1 “edita um projeto”).

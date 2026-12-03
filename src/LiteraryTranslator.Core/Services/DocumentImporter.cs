@@ -9,6 +9,17 @@ public sealed record ImportResult(bool Success, string? Text, string? Error)
 
 public static class DocumentImporter
 {
+    /// <summary>Dispatches by extension: .txt is plain text, .docx converts runs to inline tags.</summary>
+    public static ImportResult Read(string path)
+    {
+        return Path.GetExtension(path).ToLowerInvariant() switch
+        {
+            ".txt" => ReadTxt(path),
+            ".docx" => DocxImporter.ReadDocx(path),
+            _ => ImportResult.Fail("Formato não suportado. Use .txt ou .docx.")
+        };
+    }
+
     public static ImportResult ReadTxt(string path)
     {
         if (!File.Exists(path))

@@ -46,11 +46,11 @@ public partial class EditorView : UserControl
 
         var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Importar capítulo (.txt)",
+            Title = "Importar capítulo (.txt, .docx)",
             AllowMultiple = false,
             FileTypeFilter = new[]
             {
-                new FilePickerFileType("Texto") { Patterns = new[] { "*.txt" } }
+                new FilePickerFileType("Texto e Word") { Patterns = new[] { "*.txt", "*.docx" } }
             }
         });
 
@@ -65,7 +65,7 @@ public partial class EditorView : UserControl
             return;
         }
 
-        var result = DocumentImporter.ReadTxt(localPath);
+        var result = DocumentImporter.Read(localPath);
         if (!result.Success)
         {
             viewModel.ErrorMessage = result.Error;
