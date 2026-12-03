@@ -113,6 +113,14 @@ S1-18/20/21 estão superseded por AD-018. Restam os slices S2, S4, S5, S7 e S8 d
 dicionário por projeto (0.80–0.90) e a revisão final do S1.
 | F6 | sem projeto de testes de UI | `LiteraryTranslator.Tests.csproj` |
 
+## S2 — sub-tasks (um commit por contexto)
+
+- [x] **S2-1**: `InlineTags` (wrap/toggle, escape/unescape, validate, strip) e a toolbar B/I/U usa o serviço; 87 testes.
+- [ ] **S2-2**: importação `.docx` (bold/italic/underline → tags; formatação não suportada descartada; escape).
+- [ ] **S2-3**: exportação `.txt` (validação de tags, strip/unescape).
+- [ ] **S2-4**: exportação `.docx` (runs formatados; roundtrip).
+- [ ] **S2-5**: edição da segmentação do projeto (critério 1 “edita um projeto”).
+
 ## Não repetir
 
 - `Get-Content | Set-Content` em arquivo acentuado (`LESSONS.md` §2).

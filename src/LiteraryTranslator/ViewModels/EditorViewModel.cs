@@ -194,7 +194,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
 
     public void Dispose() => _autosave.Dispose();
 
-    /// <summary>Wraps the current selection in an inline tag (AD-001) and returns the new caret index.</summary>
+    /// <summary>Wraps (or toggles off) the current selection in an inline tag (AD-001) and returns the caret.</summary>
     public int WrapSelection(string tag, int selectionStart, int selectionLength)
     {
         if (_segments.Count == 0)
@@ -202,14 +202,9 @@ public partial class EditorViewModel : ObservableObject, IDisposable
             return selectionStart;
         }
 
-        var text = TargetText;
-        var start = Math.Clamp(selectionStart, 0, text.Length);
-        var length = Math.Clamp(selectionLength, 0, text.Length - start);
-        var selected = text.Substring(start, length);
-        var replacement = $"<{tag}>{selected}</{tag}>";
-
-        TargetText = string.Concat(text.AsSpan(0, start), replacement, text.AsSpan(start + length));
-        return start + tag.Length + 2 + selected.Length;
+        var result = InlineTags.Wrap(TargetText, selectionStart, selectionLength, tag);
+        TargetText = result.Text;
+        return result.Caret;
     }
 
     partial void OnSelectedChapterChanged(Chapter? value)
