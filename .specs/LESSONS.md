@@ -24,6 +24,10 @@ dotnet test .\tests\LiteraryTranslator.Tests\LiteraryTranslator.Tests.csproj -v 
 compilar de fato. Não use isso como evidência; rode `-t:Rebuild` (ou edite um `.cs`) e compile com
 `danger-full-access`.
 
+**Testhost abortando:** `dotnet test` pode falhar em `Process.set_EnableRaisingEvents` com
+`Win32Exception (5): Acesso negado` (o testhost não abre o handle do processo pai). Não é falha de
+teste; o build continua válido.
+
 **O que NÃO resolve:** só `-p:UseSharedCompilation=false`; só `DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER=1`;
 `dotnet msbuild` em vez de `dotnet build`. Todos continuam batendo no pipe.
 

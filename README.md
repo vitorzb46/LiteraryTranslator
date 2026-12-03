@@ -14,11 +14,11 @@ O estado exato e as pendências de aceitação ficam em [`.specs/STATE.md`](.spe
 - Projetos e capítulos: criação com idiomas, segmentação (parágrafos/sentenças) e contexto fixo da obra; reutilizar dicionário/TM de outro projeto; **importar dicionário/TM de arquivo (TMX/TBX)** na criação.
 - Importação de capítulo `.txt`: dividido em parágrafos (padrão) ou sentenças, abrindo o editor.
 - **Estação de trabalho em três colunas**: barra de segmentos (status, original e tradução) à esquerda, área de trabalho ao centro, apoio à direita. Selecionar uma linha, "Anterior" e "Próxima" usam o mesmo caminho, com flush do autosave antes de trocar de segmento.
-- **Memória de tradução** em dois estágios: FTS5 `trigram` gera candidatos e o score final vem de N-Gram (Jaccard) com Levenshtein normalizado; cada sugestão mostra o percentual e a ação **Usar**, que preenche o destino pelo mesmo caminho de edição (autosave/undo).
+- **Memória de tradução** em dois estágios: o match exato é buscado antes; a FTS5 `trigram` gera candidatos e o score final vem de N-Gram (Jaccard) com Levenshtein normalizado; cada sugestão mostra o percentual e a ação **Usar**, que preenche o destino pelo mesmo caminho de edição (autosave/undo).
 - **Dicionário**: casamento dos termos do glossário contra o original com Jaro-Winkler (`0,85`; `0,90` para termos de até 3 caracteres), exibindo original → equivalente.
-- **QA por segmento (fatia)**: alvo vazio, número literal ausente, contagem de tags `<b>/<i>/<u>`, espaço duplo e termo de glossário não usado. Cada aviso é clicável e leva ao segmento. Datas, tags cruzadas e espaçamento ao redor de pontuação ficam para o S6.
+- **QA por segmento (fatia)**: alvo vazio ou rascunho, número com milhar normalizado, datas, tags cruzadas, espaço antes/depois de pontuação e termo de glossário não usado. Cada aviso é clicável e leva ao segmento. Ainda pendentes: `dd/MM` vs `MM/dd` ambíguas e falso positivo em `1,000`/`10:30`.
 - **Formatação inline**: B/I/U envolvem a seleção em `<b>`, `<i>`, `<u>` (persistido como tag, conforme AD-001).
-- Autosave: debounce configurável no editor (500, 1000, 1500 ou 2000 ms; padrão 1500) + flush ao navegar/fechar. O hint mostra "Salvando…" enquanto há alteração pendente e "Salvo" após gravar.
+- Autosave: debounce configurável no editor (500, 1000, 1500 ou 2000 ms; padrão 1500) + flush ao navegar/fechar, com retry (3 tentativas, 2 s) em falha. O hint mostra "Salvando…" enquanto há alteração pendente e "Salvo" após gravar.
 - Status de segmento (Vazio, Rascunho, Traduzido, Revisar, Aprovado), barra e percentual de progresso (arredondado para baixo).
 - Undo/redo em memória por segmento (Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z), convivendo com o autosave.
 - **Design system em tokens** (superfícies, tinta, acento, hairlines, tipografia, espaçamento 4pt, raio) com variantes clara/escura; o Fluent segue o tema e o acento do produto. O nome do projeto aberto aparece na barra, junto do estado do tema.
@@ -89,3 +89,4 @@ tests/
   usam named pipes que o sandbox bloqueia; em uma máquina normal os comandos acima rodam sem ajustes.
   Ver `.specs/LESSONS.md`.
 - As capturas de tela usadas para revisar o visual ficam fora do versionamento (`.dsh/`).
+- Os commits remotos de 2026-12-03 (TM exato, retry do autosave, QA avançado) não adicionaram testes; a suíte não rodou neste sandbox (ver `.specs/STATE.md`).

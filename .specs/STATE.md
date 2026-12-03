@@ -22,6 +22,7 @@
 | AD-016 | TM/glossary/QA query support lives in Core (`TextSimilarity`, `GlossaryMatcher`, `SegmentQa`, `TmRepository.Search`, `GlossaryRepository.GetByProject`) and is covered by `WorkbenchQueryTests` | the panels must never show mock data; scoring rules from AD-006/AD-009 are now executable and testable | active | 2026-12-01 |
 | AD-017 | The TM threshold is a constant `0.70` in `EditorViewModel` until a per-project column exists | persisting it needs a schema column plus a migration for existing databases; doing it silently would break AD-009's contract | pending | 2026-12-01 |
 | AD-018 | The editor is a three-column workbench: ORIGINAL above TRADUÇÃO (not side-by-side), and the segment board replaces the separate context selector; supersedes S1-18/20/21 | user requested the workbench ("novo workbench") and asked to publish it; the board supplies chapter-wide context | active | 2026-12-01 |
+| AD-019 | Autosave retries a failed write 3 times (4 executions) with 2 s backoff and keeps the pending save; `FlushNow()` inherits the delay | commit `c8cf674`; avoids silent loss, but the synchronous flush can block the UI up to ~6 s on repeated failure — revisit before shipping | active | 2026-12-03 |
 
 ## References
 
@@ -32,25 +33,53 @@
 
 ## Estado atual
 
-Atualizado: 2026-12-01.
+Atualizado: 2026-12-03.
 
-- Branch `master`. Commits: `5b124b7` (S1 básico) e `003ec58` (fix pass do review S1).
-- **WIP não commitado:** workbench + docs novos; `git status` é a fonte até o commit.
-- **S1 (commitado):** criar/gerenciar projeto, importar `.txt`, editar, autosave (debounce na UI), status, progresso, undo/redo, tema, import TMX/TBX. Ressalvas: 8/9/10/11 parciais; 18/20/21 substituídos por AD-018; F6 (sem testes de UI) aberto.
-- **Workbench (WIP → commit):** layout `272|*|344`; tokens/tipografia/controles/ícones; barra de segmentos; painéis TM/dicionário/QA; B/I/U; "Importar capítulo" permanente; flush ao sair para "Projetos"; debounce no rodapé.
-- **Review:** `review.md` julga `5b124b7` (REPROVADO). O fix pass fechou F3/F4/F5/N1/N2; F1 é parcial (um arquivo TMX ou TBX por criação); F2 fechado (UI de debounce); F6 aberto.
+- Branch `master`, em dia com `origin/master`. Commits: `5b124b7` (S1), `003ec58` (fix S1),
+  `2485a53` (workbench + docs) e, do remoto, `91b33b8` (TM exato/bm25), `c8cf674` (retry do autosave),
+  `7ecd657` (QA avançado).
+- **WIP:** limpo (nada não commitado).
+- **S1 (commitado):** criar/gerenciar projeto, importar `.txt`, editar, autosave (debounce na UI + retry),
+  status, progresso, undo/redo, tema, import TMX/TBX. Ressalvas: 8/9/10/11 parciais; 18/20/21 substituídos
+  por AD-018; F6 (sem testes de UI) aberto.
+- **Workbench + fatia S3/S6 (commitado):** layout `272|*|344`; tokens/tipografia/controles/ícones;
+  barra de segmentos; painéis TM/dicionário/QA; B/I/U; import permanente; flush ao sair; debounce no rodapé;
+  QA com datas/tags cruzadas/espaçamento; TM com match exato antes da FTS.
+- **Review:** `review.md` julga `5b124b7` (REPROVADO). O fix pass fechou F3/F4/F5/N1/N2; F1 é parcial
+  (um arquivo TMX ou TBX por criação); F2 fechado (UI de debounce); F6 aberto.
+
+## Últimas mudanças do remoto (2026-12-03)
+
+Três commits do usuário, sem testes novos e sem alteração em `.specs`:
+
+- `91b33b8` **TM**: `FetchExact` (match cru `source = $source`) antes da FTS e `ORDER BY bm25` no
+  `LIMIT 120`. Bom: o match cru não cai mais no limite. Resta: igualdade **normalizada** (caixa/pontuação)
+  sem igualdade crua ainda depende da FTS; faltam testes com >120 candidatos e fonte de 2 chars.
+- `c8cf674` **Autosave**: retry de 3 tentativas (4 execuções) com 2 s; mantém `_pendingSave` após a falha
+  final. Bom: não descarta mais a escrita. Resta: `FlushNow()` (síncrono, UI) herda as esperas e pode
+  **congelar a UI até ~6 s**; off-by-one (4 tentativas); `Flush_ReportsErrorWhenSaveThrows` agora leva ~6 s;
+  sem teste de retry-sucesso nem de pending preservado.
+- `7ecd657` **QA**: `draft` bloqueante, número com milhar normalizado, datas, pilha de tags (cruzadas),
+  espaço antes/depois de pontuação. Bom: cobre S6-3/4/5/7/8. Resta: `dd/MM` vs `MM/dd` com dia≤12 dão o
+  **mesmo conjunto** (troca não detectada); `[,;:!?]` seguido de dígito gera **falso positivo** em
+  `1,000` e `10:30`; termo do glossário no target ainda é `Contains` (substring); sem testes.
+- **Suíte não executada nesta sessão:** o testhost aborta com `Win32Exception (5) Access denied` em
+  `Process.set_EnableRaisingEvents` (sandbox). Não é falha de teste; o build está limpo. Ver `LESSONS.md` §1.
 
 ## Próximo passo
 
-1. Commitar o WIP (workbench + docs).
-2. S3: coluna `tm_threshold` por projeto + migração (AD-017); `source_normalized` + `ORDER BY bm25` para garantir o match exato com TM grande (B4); importar dicionário **e** TM; vínculo em vez de cópia (S1-10/11).
-3. S6: datas, tags cruzadas, espaçamento ao redor de pontuação e QA por capítulo (B5).
+1. S3: coluna `tm_threshold` por projeto + migração (AD-017); `source_normalized` para garantir o
+   **normalizado** (B4 residual); importar dicionário **e** TM; vínculo em vez de cópia (S1-10/11).
+2. S6: corrigir a ambiguidade de data, os falsos positivos de pontuação numérica (`1,000`, `10:30`) e o
+   `Contains` de terminologia; QA por capítulo com grupos; testes para cada regra (B5 residual).
+3. Autosave: tornar o flush síncrono não-bloqueante (ou limitar o retry no `FlushNow`) e testar o retry (AD-019).
 4. Re-review do S1 com subagente novo antes de declarar S1 aceito.
 
 ## Build, run, test
 
 - Build: `dotnet build .\LiteraryTranslator.slnx --no-restore -p:UseSharedCompilation=false -nodeReuse:false -maxcpucount:1`. Em `workspace-write` só passa incremental; `-t:Rebuild` falha com `MSB3883` (`\\.\pipe\LOCAL\dotnet_…`); precisa de `danger-full-access`.
 - Test: `dotnet test .\tests\LiteraryTranslator.Tests\... --no-build -p:UseSharedCompilation=false`; o testhost também precisa de `danger-full-access`.
+- **Testhost neste sandbox:** a suíte pode abortar em `Process.set_EnableRaisingEvents` (`Win32Exception (5): Acesso negado`), mesmo com `danger-full-access`; não é falha de teste. Ver `LESSONS.md` §1.
 - Run: `dotnet run --project src/LiteraryTranslator.Desktop`; banco em `%LocalAppData%\LiteraryTranslator\library.db`.
 - **Falso verde:** build incremental sem compilar retorna 0; confira com `-t:Rebuild` ou após editar um `.cs` (`LESSONS.md` §1).
 
@@ -61,11 +90,10 @@ Atualizado: 2026-12-01.
 | S1-8/9/10/11 | importa um arquivo; "vazio" = ausência de linhas; reuso copia, não vincula | `NewProjectWindow.axaml`, `ProjectService.cs` |
 | S1-18/20/21 | vertical + barra de segmentos (AD-018) | `EditorView.axaml`, `plan.md` |
 | F6 | sem projeto de testes de UI | `LiteraryTranslator.Tests.csproj` |
-| B4 (S3) | match exato pode cair fora do `LIMIT 120`/200 recentes | `TmRepository.Search` |
-| B5 (S6) | QA sem datas, tags cruzadas, espaçamento de pontuação, draft | `SegmentQa.cs` |
-| N5 | bolinha de status não reage a troca de tema ao vivo | `StatusToBrushConverter.cs` |
-| N7 | falha de autosave não retenta | `AutosaveCoordinator.cs` |
+| B4 (S3) | match **normalizado** pode cair fora da FTS (o cru já é resolvido); sem testes | `TmRepository.cs` |
+| B5 (S6) | data `dd/MM` vs `MM/dd` não detectada; falso positivo em `1,000`/`10:30`; terminologia por substring; sem testes | `SegmentQa.cs` |
 | AD-017 | threshold da TM fixo 0.70; falta coluna + migração | `EditorViewModel.cs`, `AppDatabase.cs` |
+| AD-019 | retry do autosave bloqueia `FlushNow` (UI) até ~6 s | `AutosaveCoordinator.cs` |
 
 ## Não repetir
 

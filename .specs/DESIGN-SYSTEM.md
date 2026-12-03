@@ -103,7 +103,7 @@ Layout `272 | * | 344`, margem 20/16:
 - **Segmentos** (esquerda): `ListBox.segments` sobre `EditorViewModel.SegmentRows`; cada linha tem bolinha de status, original, tradução e número. `SelectedRow` é duas vias e cai no mesmo caminho de `Anterior/Próxima` (`FlushNow()` antes de trocar).
 - **Área de trabalho** (centro): cabeçalho do capítulo, card `ORIGINAL` (campo `muted`, somente leitura) e card `TRADUÇÃO` (`TextBox.editor` dentro de `field`, toolbar B/I/U que envolve a seleção em `<b>/<i>/<u>`), rodapé com contador, progresso, estado de salvamento e status.
 - **Apoio** (direita): `MEMÓRIA (TM)` com `ScoreLabel` + ação **Usar**, `DICIONÁRIO` com os termos que casam no segmento, `QA` com avisos clicáveis.
-- Dados: `TmRepository.Search` (FTS5 trigram → Jaccard/Levenshtein, threshold 0.70 — constante temporária, ver AD-017), `GlossaryMatcher.Find` (Jaro-Winkler 0.85 / 0.90), `SegmentQa.Check` (alvo vazio, número literal ausente, contagem de tags, espaço duplo, termo não usado; datas, tags cruzadas e espaçamento de pontuação pendentes no S6).
+- Dados: `TmRepository.Search` (match exato antes da FTS5 trigram → Jaccard/Levenshtein, threshold 0.70 — constante temporária, ver AD-017), `GlossaryMatcher.Find` (Jaro-Winkler 0.85 / 0.90), `SegmentQa.Check` (alvo vazio/rascunho, número com milhar normalizado, datas, tags cruzadas, espaço antes/depois de pontuação, termo não usado; ressalvas: `dd/MM` vs `MM/dd` ambíguas e falso positivo em `1,000`/`10:30`; QA por capítulo pendente).
 
 ## Pendências de design (não são bugs)
 
