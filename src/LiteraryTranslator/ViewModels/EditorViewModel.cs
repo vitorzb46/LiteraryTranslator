@@ -197,6 +197,8 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>Wraps (or toggles off) the current selection in an inline tag (AD-001) and returns the caret.</summary>
     public ExportResult ExportTxt(string path) => TxtExporter.Export(_segments, path);
 
+    public ExportResult ExportDocx(string path) => DocxExporter.Export(_segments, path);
+
     public int WrapSelection(string tag, int selectionStart, int selectionLength)
     {
         if (_segments.Count == 0)

@@ -78,6 +78,10 @@
                   AutomationProperties.Name="Exportar capítulo .txt">
             <TextBlock Text="Exportar .txt" />
           </Button>
+          <Button Classes="ghost" Click="OnExportDocx" ToolTip.Tip="Exportar capítulo (.docx)"
+                  AutomationProperties.Name="Exportar capítulo .docx">
+            <TextBlock Text="Exportar .docx" />
+          </Button>
         </StackPanel>
 
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">

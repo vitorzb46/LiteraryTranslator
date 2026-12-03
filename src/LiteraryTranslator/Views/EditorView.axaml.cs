@@ -108,4 +108,37 @@ public partial class EditorView : UserControl
         var result = viewModel.ExportTxt(path);
         viewModel.ErrorMessage = result.Success ? null : result.Error;
     }
+
+    private async void OnExportDocx(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not EditorViewModel viewModel)
+        {
+            return;
+        }
+
+        var topLevel = TopLevel.GetTopLevel(this);
+        if (topLevel is null)
+        {
+            return;
+        }
+
+        var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Exportar capítulo (.docx)",
+            DefaultExtension = "docx",
+            FileTypeChoices = new[]
+            {
+                new FilePickerFileType("Word") { Patterns = new[] { "*.docx" } }
+            }
+        });
+
+        var path = file?.TryGetLocalPath();
+        if (path is null)
+        {
+            return;
+        }
+
+        var result = viewModel.ExportDocx(path);
+        viewModel.ErrorMessage = result.Success ? null : result.Error;
+    }
 }

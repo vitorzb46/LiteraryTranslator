@@ -6,6 +6,8 @@ public sealed record InlineTagError(int Position, string Tag, string Reason);
 
 public sealed record InlineTagWrapResult(string Text, int Caret);
 
+public sealed record InlineRun(string Text, bool Bold, bool Italic, bool Underline);
+
 /// <summary>
 /// The inline formatting tags of AD-001: <c>&lt;b&gt;</c>, <c>&lt;i&gt;</c>, <c>&lt;u&gt;</c>.
 /// Literal angle brackets in text are stored as <c>&amp;lt;</c>/<c>&amp;gt;</c>, so validation and
@@ -110,6 +112,69 @@ public static class InlineTags
     }
 
     public static bool IsValid(string? text) => Validate(text).Count == 0;
+
+    /// <summary>Splits tagged text into formatted runs (for DOCX export).</summary>
+    public static IReadOnlyList<InlineRun> ToRuns(string? text)
+    {
+        var runs = new List<InlineRun>();
+        var source = text ?? string.Empty;
+        var builder = new StringBuilder();
+        var bold = 0;
+        var italic = 0;
+        var underline = 0;
+        var index = 0;
+
+        void Flush()
+        {
+            if (builder.Length == 0)
+            {
+                return;
+            }
+
+            runs.Add(new InlineRun(builder.ToString(), bold > 0, italic > 0, underline > 0));
+            builder.Clear();
+        }
+
+        while (index < source.Length)
+        {
+            if (source[index] == '<')
+            {
+                var close = source.IndexOf('>', index + 1);
+                if (close > 0)
+                {
+                    var token = source[(index + 1)..close];
+                    var closing = token.StartsWith('/');
+                    var name = (closing ? token[1..] : token).Trim().ToLowerInvariant();
+                    if (name is Bold or Italic or Underline)
+                    {
+                        Flush();
+                        var delta = closing ? -1 : 1;
+                        if (name == Bold)
+                        {
+                            bold += delta;
+                        }
+                        else if (name == Italic)
+                        {
+                            italic += delta;
+                        }
+                        else
+                        {
+                            underline += delta;
+                        }
+
+                        index = close + 1;
+                        continue;
+                    }
+                }
+            }
+
+            builder.Append(source[index]);
+            index++;
+        }
+
+        Flush();
+        return runs;
+    }
 
     /// <summary>Removes the known tags and unescapes literal angle brackets (plain-text export).</summary>
     public static string Strip(string? text)
