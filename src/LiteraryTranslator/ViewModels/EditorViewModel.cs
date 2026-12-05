@@ -219,6 +219,18 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     public void Dispose() => _autosave.Dispose();
 
     /// <summary>Wraps (or toggles off) the current selection in an inline tag (AD-001) and returns the caret.</summary>
+    public MainWindowViewModel Shell => _shell;
+
+    public long ProjectId => _project.Id;
+
+    /// <summary>Called after the glossary manager closes so the panel reflects the new terms.</summary>
+    public void ReloadGlossary()
+    {
+        _glossary = _shell.Glossary.GetByProject(_project.Id);
+        RefreshGlossary();
+        RefreshQa();
+    }
+
     public ExportResult ExportTxt(string path) => TxtExporter.Export(_segments, path);
 
     public ExportResult ExportDocx(string path) => DocxExporter.Export(_segments, path);

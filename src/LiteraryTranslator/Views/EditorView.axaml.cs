@@ -36,6 +36,24 @@ public partial class EditorView : UserControl
         }
     }
 
+    private async void OnManageGlossary(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not EditorViewModel viewModel)
+        {
+            return;
+        }
+
+        var owner = TopLevel.GetTopLevel(this) as Window;
+        if (owner is null)
+        {
+            return;
+        }
+
+        var window = new GlossaryWindow(viewModel.Shell.Glossary, viewModel.ProjectId);
+        await window.ShowDialog(owner);
+        viewModel.ReloadGlossary();
+    }
+
     private void OnBold(object? sender, RoutedEventArgs e) => Wrap("b");
 
     private void OnItalic(object? sender, RoutedEventArgs e) => Wrap("i");
