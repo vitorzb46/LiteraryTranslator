@@ -28,6 +28,27 @@ public sealed class GlossaryRepository
         return entry.Id;
     }
 
+    public void Update(GlossaryEntry entry)
+    {
+        using var connection = _db.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE glossary_entries SET source = $source, target = $target, note = $note WHERE id = $id;";
+        command.Parameters.AddWithValue("$source", entry.Source);
+        command.Parameters.AddWithValue("$target", entry.Target);
+        command.Parameters.AddWithValue("$note", entry.Note);
+        command.Parameters.AddWithValue("$id", entry.Id);
+        command.ExecuteNonQuery();
+    }
+
+    public void Delete(long id)
+    {
+        using var connection = _db.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "DELETE FROM glossary_entries WHERE id = $id;";
+        command.Parameters.AddWithValue("$id", id);
+        command.ExecuteNonQuery();
+    }
+
     public long CountByProject(long projectId)
     {
         var owner = ResolveOwner(projectId);

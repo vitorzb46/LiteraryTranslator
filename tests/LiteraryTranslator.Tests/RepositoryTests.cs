@@ -160,6 +160,25 @@ public class RepositoryTests : IDisposable
     }
 
     [Fact]
+    public void Glossary_UpdateAndDelete()
+    {
+        var projects = new ProjectRepository(_test.Db);
+        var glossary = new GlossaryRepository(_test.Db);
+        var project = new Project { Name = "A" };
+        projects.Create(project);
+
+        var entry = new GlossaryEntry { ProjectId = project.Id, Source = "moor", Target = "charneco" };
+        glossary.Create(entry);
+
+        entry.Target = "mouro";
+        glossary.Update(entry);
+        Assert.Equal("mouro", glossary.GetByProject(project.Id).Single().Target);
+
+        glossary.Delete(entry.Id);
+        Assert.Empty(glossary.GetByProject(project.Id));
+    }
+
+    [Fact]
     public void ChainedReuse_ResolvesToTheRootResource()
     {
         var projects = new ProjectRepository(_test.Db);
