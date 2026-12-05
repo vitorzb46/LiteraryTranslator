@@ -13,23 +13,31 @@
     </Grid>
 
     <Border Grid.Row="1" Classes="card" Padding="0">
-      <ListBox ItemsSource="{Binding Entries}"
-               SelectedItem="{Binding SelectedEntry, Mode=TwoWay}"
-               Margin="6"
-               Background="Transparent"
-               BorderThickness="0">
-        <ListBox.ItemTemplate>
-          <DataTemplate>
-            <Grid ColumnDefinitions="*,*,Auto" Margin="0,4">
-              <TextBlock Text="{Binding Source}" Classes="body" TextTrimming="CharacterEllipsis" />
-              <TextBlock Grid.Column="1" Text="{Binding Target}" Classes="body"
-                         TextTrimming="CharacterEllipsis" Margin="8,0,0,0" />
-              <TextBlock Grid.Column="2" Text="{Binding Note}" Classes="caption"
-                         TextTrimming="CharacterEllipsis" Margin="8,0,0,0" />
-            </Grid>
-          </DataTemplate>
-        </ListBox.ItemTemplate>
-      </ListBox>
+      <Grid>
+        <ListBox ItemsSource="{Binding Entries}"
+                 SelectedItem="{Binding SelectedEntry, Mode=TwoWay}"
+                 IsEnabled="{Binding IsListEnabled}"
+                 Margin="6"
+                 Background="Transparent"
+                 BorderThickness="0">
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <Grid ColumnDefinitions="*,*,Auto" Margin="0,4">
+                <TextBlock Text="{Binding Source}" Classes="body" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="1" Text="{Binding Target}" Classes="body"
+                           TextTrimming="CharacterEllipsis" Margin="8,0,0,0" />
+                <TextBlock Grid.Column="2" Text="{Binding Note}" Classes="caption"
+                           TextTrimming="CharacterEllipsis" Margin="8,0,0,0" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+
+        <TextBlock Text="Nenhum termo ainda. Use “Novo termo” para começar."
+                   Classes="caption" TextWrapping="Wrap"
+                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                   Margin="16" IsVisible="{Binding !HasEntries}" />
+      </Grid>
     </Border>
 
     <StackPanel Grid.Row="2" Spacing="10">
@@ -57,7 +65,7 @@
 
       <Border Classes="card sunken" IsVisible="{Binding IsConfirmingDelete}">
         <StackPanel Spacing="8">
-          <TextBlock Text="Excluir este termo?" Classes="body" />
+          <TextBlock Text="{Binding DeletePrompt}" Classes="body" TextWrapping="Wrap" />
           <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
             <Button Classes="ghost" Content="Cancelar" Command="{Binding CancelDeleteCommand}" />
             <Button Classes="primary" Content="Excluir" Command="{Binding ConfirmDeleteCommand}" />

@@ -68,6 +68,48 @@ public class GlossaryViewModelTests : IDisposable
     }
 
     [Fact]
+    public void Edit_ChangingSelectionDuringEdit_UpdatesTheCapturedTerm()
+    {
+        AddTerm("moor", "charneco");
+        AddTerm("lord", "senhor");
+
+        _vm.SelectedEntry = _vm.Entries.First(entry => entry.Source == "moor");
+        _vm.EditCommand.Execute(null);
+        _vm.Target = "MOURO";
+        _vm.SelectedEntry = _vm.Entries.First(entry => entry.Source == "lord");
+        _vm.SaveCommand.Execute(null);
+
+        var entries = _glossary.GetByProject(_project.Id);
+        Assert.Equal("MOURO", entries.Single(entry => entry.Source == "moor").Target);
+        Assert.Equal("senhor", entries.Single(entry => entry.Source == "lord").Target);
+    }
+
+    [Fact]
+    public void Delete_ChangingSelectionAfterRequest_DeletesTheRequestedTerm()
+    {
+        AddTerm("moor", "charneco");
+        AddTerm("lord", "senhor");
+        _vm.SelectedEntry = _vm.Entries.First(entry => entry.Source == "moor");
+
+        _vm.RequestDeleteCommand.Execute(null);
+        Assert.Contains("moor", _vm.DeletePrompt);
+        _vm.SelectedEntry = _vm.Entries.First(entry => entry.Source == "lord");
+        _vm.ConfirmDeleteCommand.Execute(null);
+
+        var entries = _glossary.GetByProject(_project.Id);
+        Assert.DoesNotContain(entries, entry => entry.Source == "moor");
+        Assert.Contains(entries, entry => entry.Source == "lord");
+    }
+
+    private void AddTerm(string source, string target)
+    {
+        _vm.NewCommand.Execute(null);
+        _vm.Source = source;
+        _vm.Target = target;
+        _vm.SaveCommand.Execute(null);
+    }
+
+    [Fact]
     public void Delete_RequiresConfirmation()
     {
         _vm.NewCommand.Execute(null);

@@ -10,6 +10,8 @@ public partial class GlossaryViewModel : ObservableObject
 {
     private readonly GlossaryRepository _glossary;
     private readonly long _projectId;
+    private GlossaryEntry? _editingEntry;
+    private GlossaryEntry? _pendingDelete;
 
     [ObservableProperty]
     private GlossaryEntry? _selectedEntry;
@@ -30,6 +32,9 @@ public partial class GlossaryViewModel : ObservableObject
     private bool _isConfirmingDelete;
 
     [ObservableProperty]
+    private string _deletePrompt = string.Empty;
+
+    [ObservableProperty]
     private string? _errorMessage;
 
     [ObservableProperty]
@@ -44,6 +49,10 @@ public partial class GlossaryViewModel : ObservableObject
 
     public ObservableCollection<GlossaryEntry> Entries { get; } = new();
 
+    public bool HasEntries => Entries.Count > 0;
+
+    public bool IsListEnabled => !IsEditing && !IsConfirmingDelete;
+
     public void Reload()
     {
         Entries.Clear();
@@ -51,11 +60,14 @@ public partial class GlossaryViewModel : ObservableObject
         {
             Entries.Add(entry);
         }
+
+        OnPropertyChanged(nameof(HasEntries));
     }
 
     [RelayCommand]
     private void New()
     {
+        _editingEntry = null;
         SelectedEntry = null;
         Source = string.Empty;
         Target = string.Empty;
@@ -73,9 +85,11 @@ public partial class GlossaryViewModel : ObservableObject
             return;
         }
 
-        Source = SelectedEntry.Source;
-        Target = SelectedEntry.Target;
-        Note = SelectedEntry.Note;
+        // Capture the entry being edited: changing the list selection mid-edit must not retarget Save.
+        _editingEntry = SelectedEntry;
+        Source = _editingEntry.Source;
+        Target = _editingEntry.Target;
+        Note = _editingEntry.Note;
         IsEditing = true;
         IsConfirmingDelete = false;
         ErrorMessage = null;
@@ -84,6 +98,7 @@ public partial class GlossaryViewModel : ObservableObject
     [RelayCommand]
     private void CancelEdit()
     {
+        _editingEntry = null;
         IsEditing = false;
         ErrorMessage = null;
     }
@@ -97,7 +112,7 @@ public partial class GlossaryViewModel : ObservableObject
             return;
         }
 
-        if (SelectedEntry is null)
+        if (_editingEntry is null)
         {
             _glossary.Create(new GlossaryEntry
             {
@@ -109,13 +124,15 @@ public partial class GlossaryViewModel : ObservableObject
         }
         else
         {
-            SelectedEntry.Source = Source.Trim();
-            SelectedEntry.Target = Target.Trim();
-            SelectedEntry.Note = Note.Trim();
-            _glossary.Update(SelectedEntry);
+            _editingEntry.Source = Source.Trim();
+            _editingEntry.Target = Target.Trim();
+            _editingEntry.Note = Note.Trim();
+            _glossary.Update(_editingEntry);
+            _editingEntry = null;
         }
 
         IsEditing = false;
+        SelectedEntry = null;
         ErrorMessage = null;
         Reload();
     }
@@ -128,25 +145,38 @@ public partial class GlossaryViewModel : ObservableObject
             return;
         }
 
+        // Capture the target now: the confirmation card must delete the term it names.
+        _pendingDelete = SelectedEntry;
+        DeletePrompt = $"Excluir “{_pendingDelete.Source}” → “{_pendingDelete.Target}”?";
         IsConfirmingDelete = true;
     }
 
     [RelayCommand]
     private void ConfirmDelete()
     {
-        if (SelectedEntry is null)
+        if (_pendingDelete is null)
         {
+            IsConfirmingDelete = false;
             return;
         }
 
-        _glossary.Delete(SelectedEntry.Id);
+        _glossary.Delete(_pendingDelete.Id);
+        _pendingDelete = null;
         SelectedEntry = null;
         IsConfirmingDelete = false;
         Reload();
     }
 
     [RelayCommand]
-    private void CancelDelete() => IsConfirmingDelete = false;
+    private void CancelDelete()
+    {
+        _pendingDelete = null;
+        IsConfirmingDelete = false;
+    }
 
     partial void OnErrorMessageChanged(string? value) => HasError = !string.IsNullOrEmpty(value);
+
+    partial void OnIsEditingChanged(bool value) => OnPropertyChanged(nameof(IsListEnabled));
+
+    partial void OnIsConfirmingDeleteChanged(bool value) => OnPropertyChanged(nameof(IsListEnabled));
 }
