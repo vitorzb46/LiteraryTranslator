@@ -42,6 +42,7 @@ public static class DocumentImporter
             return ImportResult.Fail("O arquivo está vazio.");
         }
 
-        return ImportResult.Ok(text);
+        // A .txt is plain text: literal angle brackets must not become tags downstream.
+        return ImportResult.Ok(InlineTags.Escape(text));
     }
 }

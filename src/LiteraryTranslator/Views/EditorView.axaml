@@ -197,6 +197,7 @@
               <TextBox x:Name="TargetBox"
                        Classes="editor"
                        Text="{Binding TargetText, Mode=TwoWay}"
+                       TextInput="OnTargetTextInput"
                        AcceptsReturn="True"
                        IsUndoEnabled="False"
                        TextWrapping="Wrap"

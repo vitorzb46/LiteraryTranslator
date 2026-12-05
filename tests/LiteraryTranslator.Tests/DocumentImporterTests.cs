@@ -24,6 +24,24 @@ public class DocumentImporterTests
     }
 
     [Fact]
+    public void ReadTxt_EscapesLiteralAngleBrackets()
+    {
+        var path = System.IO.Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(path, "1 < 2 > 0");
+            var result = DocumentImporter.ReadTxt(path);
+
+            Assert.True(result.Success);
+            Assert.Equal("1 &lt; 2 &gt; 0", result.Text);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void ReadTxt_EmptyFileFails()
     {
         var path = System.IO.Path.GetTempFileName();
