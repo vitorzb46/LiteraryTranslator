@@ -12,6 +12,10 @@ namespace LiteraryTranslator.Views.Controls;
 /// </summary>
 public sealed class EscapingTextBox : TextBox
 {
+    // Without this, Avalonia styles the subclass by its own type and the Fluent TextBox
+    // template (text presenter, caret, focus) is never applied.
+    protected override Type StyleKeyOverride => typeof(TextBox);
+
     public EscapingTextBox()
     {
         PastingFromClipboard += OnPastingFromClipboard;

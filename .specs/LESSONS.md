@@ -180,6 +180,10 @@ minimizada (`rect = −32000,−32000`) ou `PrintWindow` falhando — use `ShowW
 - `ProgressBar` do Fluent aplica **largura mínima** (~200px) mesmo com `Width` menor; para uma barra
   estreita declare `Width="120"` **e** `MinWidth="0"`. Foi o que destravou o rodapé (a barra empurrava
   o grupo do STATUS e o texto se sobrepunha).
+- Subclasse de um controle temado (ex.: `TextBox`) precisa de
+  `protected override Type StyleKeyOverride => typeof(TextBox);`. Sem isso o Fluent não encontra o
+  template: o controle renderiza vazio, não mostra o texto e não recebe foco (foi o que quebrou a
+  caixa de TRADUÇÃO do `EscapingTextBox`).
 - `x:CompileBindings="False"` segue em todas as views. Ligar binding compilado é refatoração à parte:
   exige `x:DataType` em cada view e em cada `DataTemplate`.
 - `Application.TryGetResource(key, variant, out var value)` é o jeito certo de buscar brush no
