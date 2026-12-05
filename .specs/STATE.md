@@ -26,7 +26,7 @@
 | AD-020 | Workspace chrome follows command frequency: state stays in the footer (counter, progress, save), occasional chapter commands live behind `⋯` in the chapter header (with `Ctrl+O`/`Ctrl+E`/`Ctrl+Shift+E`), and project preferences (debounce, segmentation, TM threshold) live behind `⚙` in a flyout — not in the status bar | the header overflowed at 1240px ("Próxima" clipped) and the footer mixed state with configuration; menu/status-bar placement was chosen over a global "Arquivo" menu because import/export act on the open chapter, not the app | active | 2026-12-04 |
 | AD-021 | Export writes `Segment.EffectiveText` (target, or source when the target is empty), so a formatted DOCX imported and exported without editing roundtrips | S2-24; exporting an empty target produced an empty document | active | 2026-12-05 |
 | AD-022 | The sentence splitter closes and reopens open inline tags at a sentence boundary | S2-3: splitting inside `<i>sim.</i>` produced unbalanced segments | active | 2026-12-05 |
-| AD-023 | `<`/`>` entered as plain text (TXT import or target typing) are stored as `&lt;`/`&gt;`; the toolbar is the only way to insert real tags | S2-13; the escape existed only on the DOCX path | active | 2026-12-05 |
+| AD-023 | `<`/`>` entered as plain text (TXT import, target typing or paste) are stored as `&lt;`/`&gt;`; the toolbar is the only way to insert real tags | S2-13; the escape existed only on the DOCX path | active | 2026-12-05 |
 | AD-024 | Project resource links resolve to the root owner, and creation stores that root, so chains stay flat | S1-9/11: A←B←C left C with an empty dictionary/TM | active | 2026-12-05 |
 
 ## Regras de UI (AD-020)
@@ -65,7 +65,8 @@ Atualizado: 2026-12-05.
   segmentos; painéis TM/dicionário/QA; B/I/U com toggle; import/export `.txt`/`.docx`; segmentação
   editável; QA do capítulo; TM com match exato normalizado e threshold por projeto.
 - **Review:** `review-s1.md` e `review-s2.md` (2026-12-05) reprovaram S1/S2; o fix pass fechou os
-  bloqueantes (B1/B2/B3 do S1; B1–B4 do S2) e os achados não bloqueantes ficaram registrados.
+  bloqueantes. Re-review: S1 **APROVADO**; S2 **APROVADO** após o B5 (`58783d5`, endurecido em
+  `ab83cd3`). Os achados não bloqueantes dos dois reviews ficaram registrados.
 
 ## Últimas mudanças do remoto (2026-12-03)
 
@@ -124,11 +125,14 @@ Três commits do usuário, sem testes novos e sem alteração em `.specs`:
 - **S2-B2** (`85d91b7`): `Segment.EffectiveText` exporta o original quando o target está vazio; roundtrip
   DOCX→DOCX sem edição preservado.
 - **Cobertura** (`ddf423c`): itálico/sublinhado no DOCX; 104 testes.
+- **S2-B5** (`58783d5`): `EscapingTextBox` (override de `OnTextInput` + `PastingFromClipboard`) escapa
+  `<`/`>` digitados/colados; toolbar, undo/redo e TM "Usar" mantêm as tags reais.
+- **Endurecimento** (`ab83cd3`): `try/catch` na colagem, entrada multi-caractere (IME) e
+  `SetCurrentValue` no lugar de `Text =`.
 
 ## Próximo passo
 
-1. Re-review do S1/S2 com os mesmos revisores (`reviewer-s1`, `reviewer-s2`) para confirmar os fixes.
-2. S4 (LLM/MyMemory/cache), S5 (TMX/TBX completo + backup `.ltrproj`), S7 (busca/notas/estatísticas) e
+1. S4 (LLM/MyMemory/cache), S5 (TMX/TBX completo + backup `.ltrproj`), S7 (busca/notas/estatísticas) e
    S8 (ortografia/atalhos); dicionário com threshold por projeto (0.80–0.90).
 
 ## Build, run, test
@@ -141,7 +145,8 @@ Três commits do usuário, sem testes novos e sem alteração em `.specs`:
 
 ## Pendências conhecidas (além de S4–S8)
 
-Os bloqueantes de S1/S2 foram corrigidos no fix pass de 2026-12-05. Restam os parciais S1-10 (a UI de
+Os bloqueantes de S1/S2 foram corrigidos e o re-review aprovou os dois slices (S1 e S2). Restam os
+parciais S1-10 (a UI de
 reuso lista projetos, não recursos) e S1-41 (com 0 segmentos o progresso não aparece), os achados não
 bloqueantes dos reviews (abreviações no fim de frase, títulos em modo sentença, formatação herdada de
 estilo DOCX, entidades `&lt;` no texto, export só com o ordinal) e os slices S4, S5, S7 e S8.
@@ -154,7 +159,8 @@ estilo DOCX, entidades `&lt;` no texto, export só com o ordinal) e os slices S4
 - [x] **S2-4**: exportação `.docx` (runs formatados a partir das tags, unescape) e roundtrip DOCX→DOCX; 94 testes.
 - [x] **S2-5**: edição da segmentação do projeto (Parágrafos/Sentenças) no editor, persistida; novos capítulos usam o modo; 95 testes.
 - **Review S2 (2026-12-05):** REPROVADO por B1–B4; o fix pass adicionou `79639d3`, `9f04a11`, `273f45a`,
-  `85d91b7` e `ddf423c` (104 testes).
+  `85d91b7` e `ddf423c`. O re-review encontrou B5 (escape de digitação/colagem), corrigido em `58783d5`
+  e endurecido em `ab83cd3`; **APROVADO**.
 
 ## Não repetir
 

@@ -96,7 +96,7 @@ anterior, `#7B7263`, dava ~4.0:1 e reprovava em texto pequeno). `AccentBrush` so
 5. `AutomationProperties.Name` em botão só de ícone.
 6. `dotnet build` limpo, depois captura clara + escura.
 
-## Estação de trabalho do editor (AD-015)
+## Estação de trabalho do editor (AD-018)
 
 Layout `272 | * | 344`, margem 20/16:
 
@@ -146,4 +146,3 @@ editor; o texto no `MenuItem.InputGesture` é só exibição.
 - Barra de título nativa do sistema (AD-013) — white/cream não conversa com o canvas no tema claro.
 - Placeholders do Fluent mantêm o cinza padrão (contraste baixo).
 - Painel de "contexto" (vizinhos do segmento) foi absorvido pela barra de segmentos.
-- QA do capítulo é agrupado por categoria em `SegmentQa.CheckChapter` (**Executar QA**); o painel lateral mostra apenas os avisos do segmento atual.

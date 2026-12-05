@@ -240,3 +240,201 @@ a boundary-of-selection defect, not a broken validator.
 - **Pre-existing, still true:** `NewProjectWindow.axaml:53` uses `Foreground="#C0392B"`, while
   DESIGN-SYSTEM.md:82 forbids hex in views. Not introduced by S2, but it contradicts the same
   document the uncommitted diff updates.
+
+---
+
+## Re-review (2026-12-05)
+
+**Scope.** HEAD `60312d9`, clean working tree at the start of this pass. Fix commits `79639d3` (B1),
+`9f04a11` (B3), `273f45a` (B4), `85d91b7` (B2), `ddf423c` (i/u coverage), plus `bd4edb5` (AD-020),
+`2001fa0`/`ef78828` (S1) and `60312d9` (docs). The original review above is unchanged. No source
+edit was made in this pass; the only file touched is this review.
+
+**VEREDITO: REPROVADO.** B2, B3 and B4 are closed in code and have tests. B1 is only partially
+closed: `.txt` import is escaped, but the target-typing handler added in `79639d3` is unreachable
+under Avalonia's routed-event order, and paste/programmatic target writes bypass it. A new blocking
+finding **B5** records this: S2-13 still fails for the primary target-editing path.
+
+### Per-finding status at `60312d9`
+
+| Finding | Status | Evidence |
+| --- | --- | --- |
+| B1 — literal `<`/`>` escaped outside DOCX (S2-13) | **parcial** | TXT fixed at `DocumentImporter.cs:46`, test `DocumentImporterTests.cs:26-42`. Target typing is not fixed: handler `EditorView.axaml.cs:39-54` is attached at `EditorView.axaml:200` but never runs; see B5. Paste/programmatic writes bypass it. No target-input test. |
+| B2 — DOCX→DOCX roundtrip (S2-24) | **corrigido** | `Segment.EffectiveText` (`Segment.cs:14`); exporters use it (`TxtExporter.cs:21,32`, `DocxExporter.cs:17,36`); tests `ExporterTests.cs:102-121` and `:124-156` (the latter goes DOCX→`ChapterImportService`→`DocxExporter`→`DocxImporter`). |
+| B3 — sentence split inside tags (S2-3) | **corrigido** | `Segmenter.cs:82,90-149`; tests `SegmenterTests.cs:88-107`. Nested/`?!` edges untested (N-B4). |
+| B4 — toggle with inner selection (S2-17) | **corrigido** | `InlineTags.cs:43-50`; test `InlineTagsTests.cs:17-25`. Whitespace/partial inner selections still wrap (N-B5). |
+
+Affected S2 criteria: S2-3 `parcial`→`atendido` (valid tags), S2-12 `parcial`→`atendido` (TXT now
+escaped, with the N-B2 caveat), S2-13 `não`→`parcial`, S2-17 `parcial`→`atendido`, S2-24
+`parcial`→`atendido`. Everything else is unchanged from the table above.
+
+### B5 — the target-typing escape is dead code; S2-13 still fails when the user types `<`/`>` (blocking)
+
+**Symptom.** Typing `<` or `>` in TRADUÇÃO still stores the raw character. The new XAML handler is
+never invoked: Avalonia raises `TextInput` as a `Tunnel | Bubble` routed event, `InputElement`
+registers `OnTextInput` as a class handler, and the class-handler marker is added to the route
+*before* instance handlers. `TextBox.OnTextInput` (`TextBox.cs:1195-1202`) inserts the text and sets
+`e.Handled = true`; the instance handler is registered with the default `handledEventsToo: false`,
+so it is skipped. Independently, paste (`TextBox.PasteCoreAsync` → `HandleTextInput`) and
+programmatic writes (`EditorViewModel.ApplySuggestion` at `EditorViewModel.cs:529-537`) do not raise
+`TextInput` at all, so the view-level approach cannot cover them even if it ran.
+
+**Repro.**
+- Type `a <b> c` in TRADUÇÃO; wait for autosave; `segments.target` contains `a <b> c` (raw). Export
+  `.txt` → blocked with “Tags não pareadas…” even though the user typed literal text.
+- Paste the same string into TRADUÇÃO → same raw storage.
+- Type `1 < 2` → stored `1 < 2`, not `1 &lt; 2`.
+
+**Evidence.** `EditorView.axaml:200`; `EditorView.axaml.cs:39-54`; raw assignment at
+`EditorViewModel.cs:254-262`; raw persistence at `SegmentRepository.cs:81-91`. Framework order:
+`InputElement` class handler, `TextBox.OnTextInput` and `EventRoute`/`Interactive.BuildEventRoute`
+(Avalonia 12.2.0 sources: [InputElement.cs](https://github.com/AvaloniaUI/Avalonia/blob/12.2.0/src/Avalonia.Base/Input/InputElement.cs),
+[TextBox.cs#L1195-L1202](https://github.com/AvaloniaUI/Avalonia/blob/12.2.0/src/Avalonia.Controls/TextBox.cs#L1195-L1202),
+[Interactive.cs](https://github.com/AvaloniaUI/Avalonia/blob/12.2.0/src/Avalonia.Base/Interactivity/Interactive.cs),
+[EventRoute.cs](https://github.com/AvaloniaUI/Avalonia/blob/12.2.0/src/Avalonia.Base/Interactivity/EventRoute.cs)).
+The only `InlineTags.Escape` callers are `DocumentImporter.cs:46` and `DocxImporter.cs:65`.
+
+**Criterion.** S2-13 (`parcial`; target path `não`). The `.txt` half of B1 is fixed; the UI half is
+not. A fix must escape on the user-input path (typing *and* paste) without escaping the real tags
+inserted by `WrapSelection`, or move the distinction into a small input service; a blanket escape
+in `OnTargetTextChanged` would turn toolbar tags into `&lt;b&gt;`.
+
+### New non-blocking findings
+
+- **N-B1 — Tests do not reach the target input.** `EditorViewModelTests` sets `TargetText` directly;
+  there is no test for typing/pasting `<`. This is why 104/104 can be green with B5 present.
+- **N-B2 — `&lt;` is not double-escaped, but the encoding is not injective.** `InlineTags.Escape`
+  replaces only `<`/`>` and leaves `&` alone (`InlineTags.cs:57-58`). A `.txt` containing the five
+  characters `&lt;` is stored as `&lt;` and later `Strip`/`Unescape` exports it as `<`; no double
+  escape, but plain-text fidelity for entity-like input is lost. The new test only covers
+  `1 < 2 > 0`.
+- **N-B3 — `EffectiveText` mixes languages in an export.** Untranslated segments now export the
+  source (AD-021), so a partially translated chapter produces a mixed-language file; documented in
+  `README.md:21`/`STATE.md:27`, but the plan does not say this. A whitespace-only target is treated
+  as text (`IsNullOrEmpty`) and exported instead of the source, and a legacy TXT source containing
+  a tag-like `<b>` now blocks export because it is the effective text.
+- **N-B4 — B3 edge cases untested.** Nested `<b><i>…</i></b>` across a boundary and a `?!` whose
+  `!` sits after a closing tag (`<i>O quê?</i>!` → `!` becomes its own segment) are not covered;
+  the tested cases pass by inspection.
+- **N-B5 — B4 still wraps whitespace/partial inner selections.** `<b> mundo </b>` with `mundo`
+  selected, or a substring of the bold text, still wraps a new pair instead of toggling.
+- **N-B6 — Docs overclaim the target fix.** STATE.md:29 (AD-023) and STATE.md:121 say `<`/`>` typed
+  in the target are escaped; with B5 they are not. STATE.md:67-68 and :144 say the B1–B4 blockers
+  are closed; B1 is not.
+- **N-B7 — i/u coverage uses a translated target.** `ExporterTests.cs:60-80` sets `Target`; the
+  end-to-end test is bold-only, and combined bold+italic+underline is untested.
+- **N-B8 — Original N1/N3/N4/N5/N7/N8/N10 remain** (abbreviation at sentence end, headings in
+  sentence mode, style-inherited DOCX formatting, entity-like text, empty-project segmentation,
+  error granularity, focus-scoped shortcuts). N6/N9 and doc drift D1–D4/D6/D8/D9 are fixed at HEAD.
+
+### Verification at HEAD
+
+- **Git.** `HEAD 60312d9`; `git status` clean at the start. `git log --oneline ce0d9f2..HEAD` =
+  `60312d9`, `ddf423c`, `85d91b7`, `273f45a`, `9f04a11`, `79639d3`, `ef78828`, `2001fa0`, `bd4edb5`.
+  `git show` read for each fix; no source files were modified in this pass.
+- **Build.** The prescribed command **failed in this sandbox** at
+  `Microsoft.CSharp.Core.targets(97,5): MSB3883 … Access to the path '\\.\pipe\LOCAL\dotnet_…' is
+  denied` (exit 1). This is the known named-pipe confinement (STATE.md:117), not a compiler error in
+  the code. The checked-out binaries were built after the newest source: `LiteraryTranslator.Core.dll`
+  10:45:43, `LiteraryTranslator.Tests.dll` 10:45:51, newest source 10:45:15; the lead reports a clean
+  0/0 build.
+- **Tests.** `dotnet test … --no-build` **did not run**: the testhost aborted with
+  `System.UnauthorizedAccessException: Access to the path '\\.\pipe\LOCAL\dotnet_…' is denied`
+  before any test executed. The host rejected `danger-full-access` earlier and approvals are
+  disabled in this session; there is no in-process runner in the repo. Static count at HEAD:
+  **104 `[Fact]`, 0 `[Theory]`, 0 `Skip`** (matches `README.md:54`/`STATE.md:126`). The lead's local result is
+  104/104; I could not reproduce it here, so this review does not claim an observed pass.
+- **Not run.** No desktop app/GUI interaction; B5 is a framework-routing finding backed by the
+  Avalonia 12.2.0 sources above, not a screenshot.
+
+### Re-review doc drift
+
+- STATE.md:29 (AD-023), STATE.md:121 and STATE.md:67-68/144 overclaim B1 (target typing) as fixed.
+- README.md:21 now documents source export for untranslated segments and README.md:54 has 104 tests;
+  both match the code/static count.
+- Original doc drift D2 (Ctrl+B/I/U), D3 (date), D4 (AD-017), D6 (README .txt) and D9 (hex) are
+  fixed at HEAD; D1 “WIP limpo” is true (clean tree); D5/N6 is fixed (`EditorView.axaml:369-371`);
+  D7 is only partially fixed (B4 closes the inner-selection case, whitespace/partial selections
+  still wrap). The original review's last bullet is kept as history and is now resolved.
+
+---
+
+## Re-review B5 (2026-12-05)
+
+**Scope.** HEAD `58783d5` (`fix(s2): escape angle brackets on typing and paste (B5)`). The commit
+adds `src/LiteraryTranslator/Views/Controls/EscapingTextBox.cs`, switches
+`EditorView.axaml:198-210` to the subclass and removes the dead `OnTargetTextInput` from
+`EditorView.axaml.cs`. Working tree at the start: only the two reviewer files modified; no source
+edit in this pass. This section supersedes the B5 finding in the previous re-review.
+
+**VEREDITO: APROVADO (B5 corrigido; S2 sem bloqueantes).** By event-path inspection, typing and
+paste now insert `&lt;`/`&gt;`, while toolbar/load/undo/TM writes bypass the control and keep real
+`<b>`/`<i>`/`<u>` tags. The GUI could not be driven in this sandbox; this is a code-path
+verification against Avalonia 12.2.0, not a manual typing test.
+
+### Per-path status
+
+| Path | Status | Evidence |
+| --- | --- | --- |
+| Typing `<`/`>` | **corrigido** | `EscapingTextBox.OnTextInput` (`EscapingTextBox.cs:20-30`) is the virtual method the `InputElement` class handler calls first; for exactly `<`/`>`, it calls `Insert(InlineTags.Escape(...))` and sets `e.Handled = true`, so `base.OnTextInput` never inserts the raw character and no other instance handler runs. |
+| Paste | **corrigido** | The constructor subscribes `PastingFromClipboard` (`EscapingTextBox.cs:15-18`); the handler (`:32-45`) casts to `PastingFromClipboardEventArgs`, sets `e.Handled = true` before the first await, reads `Clipboard.TryGetTextAsync()` and inserts `InlineTags.Escape(text)`. `TextBox.PasteCoreAsync` raises the event, then sees `Handled` and returns, so the base does not paste the raw text. |
+| Toolbar B/I/U | **preservado** | `WrapSelection` writes `TargetText` (`EditorViewModel.cs:214-224`), a programmatic source update; `EscapingTextBox` only overrides `OnTextInput`/paste, so `<b>` stays a tag. |
+| Load / navigation | **preservado** | `LoadCurrent` writes `TargetText` (`EditorViewModel.cs:422-438`); no `TextInput` event, no escape. |
+| Undo / redo | **preservado** | `ApplyHistory` writes `TargetText` (`EditorViewModel.cs:560-580`); same. |
+| TM “Usar” | **preservado** | `ApplySuggestion` writes `TargetText` (`EditorViewModel.cs:529-537`); same, and TM data is assumed to be in the tag convention (N-C5). |
+| Double-escaping | **none observed** | Only typed/pasted characters pass through `Escape`; the toolbar and programmatic writes do not. `Escape` touches only `<`/`>`, so an existing `&lt;` is not double-encoded — but it is still exported as `<` (entity ambiguity, N-C4). |
+| TXT / DOCX | **unchanged** | `DocumentImporter.cs:46` and `DocxImporter.cs:65` remain the import escapes; exporters unchanged since the previous pass. |
+
+### New non-blocking findings
+
+- **N-C1 — The paste handler is `async void` with no `try/catch`.** `TryGetTextAsync` can throw
+  (the base `TextBox.PasteCoreAsync` deliberately catches `ClipboardHelper.IsExpectedClipboardException`
+  around the same call), and an exception from an `async void` event handler can crash the app.
+  Wrap the clipboard read/insert in a catch that logs, like the base control does.
+- **N-C2 — No automated test reaches `EscapingTextBox`.** The count stays at 104 facts; the suite
+  does not instantiate the control or raise `TextInput`/paste. The fix was verified here by reading
+  Avalonia's routing/paste sources, not by a test; a manual GUI keystroke and paste check, or a
+  small control-level test, is still needed before calling it proven.
+- **N-C3 — `Insert` writes `Text = ...` directly** (`EscapingTextBox.cs:47-54`) instead of
+  `SetCurrentValue(TextProperty, ...)`, which is what `TextBox` uses internally for edits. The
+  TwoWay binding still receives the change (target `PropertyChanged` writes the source), but the
+  direct set bypasses `SanitizeInputText` (the invalid-character filter and, when `AcceptsReturn`
+  is false, the first-line truncation) and the control's internal mutation bookkeeping. Pasting a
+  string containing `\u007f` is the visible edge; use `SetCurrentValue` and sanitize the pasted
+  text.
+- **N-C4 — Entity-like text remains ambiguous.** `Escape` does not encode `&`, so a pasted or typed
+  literal `&lt;` is stored as `&lt;` and exports as `<`; no double-escaping, but the encoding is not
+  injective. Same edge as the previous N-B2.
+- **N-C5 — Programmatic TM targets can still carry a raw `<`.** The control deliberately does not
+  escape `ApplySuggestion`; a `TmUnit.target` with a literal `<` (not the tag convention) would be
+  inserted raw and later blocked by the exporter. TMX import is outside S2; note it as a data
+  contract assumption.
+- **N-C6 — Only exact single-character `TextInput` is escaped.** An IME or multi-character
+  `TextInput` (for example a composed string containing `<`) bypasses the
+  `e.Text is "<" or ">"` branch and reaches `base.OnTextInput`, which inserts the raw character.
+  This is an edge input path, but it is the same S2-13 rule.
+
+### Verification at HEAD
+
+- **Git.** `HEAD 58783d5`; `git log --oneline -3` shows `58783d5`, `60312d9`, `ddf423c`. `git show
+  58783d5` was read in full (3 files, +60/−22). The checked-out binaries were built after the fix:
+  `LiteraryTranslator.dll` 10:57:49, `LiteraryTranslator.Tests.dll` 10:57:53, newest source
+  `EscapingTextBox.cs` 10:57:39.
+- **Build.** The prescribed command **failed in this sandbox** again at
+  `Microsoft.CSharp.Core.targets(97,5): MSB3883 … Access to the path '\\.\pipe\LOCAL\dotnet_…' is
+  denied` (exit 1). This is the known named-pipe confinement, not a code error; the lead reports a
+  clean 0/0 build, consistent with the 10:57 binaries.
+- **Tests.** `dotnet test … --no-build` **did not run**: the testhost aborted with
+  `System.UnauthorizedAccessException` on the named pipe before any test executed. Static count is
+  **104 `[Fact]`, 0 `[Theory]`, 0 `Skip`**; no test was added by `58783d5`. The lead's local 104/104
+  is therefore a build/regression signal only for S2 — it cannot prove the new control runtime
+  behaviour.
+- **GUI.** Not driven in this sandbox. The typing path is justified by `InputElement` registering
+  `OnTextInput` as a class handler and the subclass override running before any XAML instance
+  handler; the paste path by `TextBox.PasteCoreAsync` raising `PastingFromClipboard` and checking
+  `Handled` before calling `HandleTextInput`. See the Avalonia 12.2.0 sources linked in the previous
+  B5 finding plus `ClipboardExtensions.TryGetTextAsync`.
+- **Docs.** `STATE.md:29` (AD-023), `STATE.md:121` and `STATE.md:67-68/144` are now accurate for the
+  target typing path; the previous N-B6 doc drift is resolved. `README.md:54`/`STATE.md:126` still
+  match the 104-fact count. The previous B5 section in this file is historical and superseded by
+  this one.

@@ -254,3 +254,93 @@ leitura de código, não teste.
 11. **README.md:91** — diz que a suíte aborta em `Process.set_EnableRaisingEvents`; aqui o aborto é
     `UnauthorizedAccessException` na criação do pipe ao lançar o `testhost` (a nota do LESSONS §1
     cobre os dois; a frase do README é mais estreita que o sintoma real).
+
+## Re-review (2026-12-05)
+
+**VEREDITO: APROVADO** — os três bloqueantes do review anterior foram corrigidos e verificados;
+restam apenas os parciais já registrados (S1-10, S1-41) e os critérios que dependem do S4 (S1-26/27),
+que não bloqueiam a fatia.
+
+**Escopo.** `HEAD = 60312d9`, `git log --oneline ce0d9f2..HEAD` = 9 commits: os de S1 são `bd4edb5`
+(AD-020), `2001fa0` (S1-B3) e `ef78828` (S1-B1/B2); os demais são o fix pass do S2 e a reconciliação
+de docs (`60312d9`). Working tree limpo (`git status --short` vazio). O diff de `bd4edb5` é idêntico
+ao WIP que o review original julgou (8 arquivos, 195+/58-), então nada mudou por baixo dele.
+
+### Estado de cada achado bloqueante
+
+| Achado | Status | Evidência |
+| --- | --- | --- |
+| **B1** — S1-40: percentual de progresso ausente | **corrigido** | `ef78828` recoloca `<TextBlock Text="{Binding ProgressLabel}" …>` no rodapé (`EditorView.axaml:220`, ao lado da barra em `:219`). Binding estático + probe no ViewModel: 1 de 2 segmentos como `Translated` ⇒ `ProgressLabel="Progresso: 50%"` e `ProgressValue=50.0`; `Approved` mantém 50%. |
+| **B2** — S1-14: erro de import invisível no estado vazio | **corrigido** | `ef78828` adiciona, dentro do estado vazio, `TextBlock` ligado a `ErrorMessage`/`HasError` (`EditorView.axaml:370-371`); o estado vazio é `IsVisible="{Binding !HasSegments}"` (`:365`) e o grid central (`:57`) é `HasSegments`, então as visibilidades são complementares e o erro nunca duplica. Probe: `hasSegments=false hasError=true error="O arquivo está vazio."` — o binding visível existe nesse mesmo estado. Copy do estado vazio passou a citar `.docx` (`:369`). |
+| **B3** — S1-11: vínculo encadeado de recurso | **corrigido** | `2001fa0`: `ProjectResourceRepository.GetOwner` segue a cadeia com guarda de 32 níveis (`ProjectResourceRepository.cs:35-49`); `ProjectService.Create` grava o owner raiz (`ProjectService.cs:25-35`); `GlossaryRepository.ResolveOwner` (`:85-86`) e `TmRepository.ResolveOwner` (`:95-96`) delegam a ele. Teste novo `RepositoryTests.ChainedReuse_ResolvesToTheRootResource` (A←B←C enxerga A **e** escreve em A). Probe: `CHAIN glossary count: A=1 B=1 C=1` (antes `C=0`). |
+
+### Regressões nos caminhos tocados
+
+Nenhuma bloqueante:
+
+- **Rodapé / estado vazio.** A linha nova cabe no rodapé em 1240 px (grupo esquerdo ~310 px + grupo
+  do STATUS ~198 px dentro dos ~560 px da coluna central). O erro aparece em exatamente um dos dois
+  lugares, porque `HasSegments` e `!HasSegments` são complementares.
+- **Criação com reuso encadeado.** Além do teste novo, o caminho direto
+  (`ReuseResources_LinksDictionaryAndTranslationMemory`) segue verde; `GetOwner` devolve o próprio
+  projeto para banco legado sem linha em `project_resources` (`QueryOwner` → `null`); um C criado
+  **antes** do fix (linha C→B, B→A) passa a resolver para A na leitura, sem migração.
+- **Import após o escape (`79639d3`).** `ReadTxt` escapa **depois** do teste de vazio
+  (`DocumentImporter.cs:40-47`). Probe: `"A < B\n\nC > D"` ⇒ `text="A &lt; B\n\nC &gt; D"` e
+  `Segmenter.Split(…, Paragraphs)` ⇒ 2 segmentos; `"   \n \n"` continua falhando com
+  `"O arquivo está vazio."`. `SplitParagraphs` não foi tocado — `9f04a11` mexe só em
+  `SplitSentences` (S2), então S1-15/16/17 não mudam.
+- **Modelo/exportadores (S2).** `EffectiveText` é um getter novo (`Segment.cs`); `Target`/`Status`
+  intactos, então S1-39/40 não mudam.
+
+### Novos achados
+
+Nenhum novo bloqueante. Non-blocking:
+
+- **N12 (novo).** `README.md:91` ainda diz "A suíte (95 testes)" enquanto `README.md:54` já diz 104
+  (e `STATE.md:126` também) — contagem inconsistente no mesmo documento. `STATE.md:155` (sub-task
+  S2-5 "95 testes") é histórico, mas vale o mesmo cuidado.
+- **N13 (resto dos itens #7/#8/#9 do review original).** `DESIGN-SYSTEM.md:99` continua intitulada
+  "(AD-015)" embora descreva o layout de **AD-018**; `DESIGN-SYSTEM.md:149` mantém o QA do capítulo
+  (já entregue) sob "Pendências de design (não são bugs)"; `LESSONS.md:7` segue
+  "Última atualização: 2026-12-01" apesar do conteúdo de 2026-12-05.
+- **N4–N11 do review original** seguem abertos, e o STATE os reconhece como "achados não bloqueantes
+  … registrados": `⚙` só com capítulo aberto; slot único do coordenador quando a escrita falha
+  durante a navegação; seleção após criar projeto; corrida do "Salvo" postado; `CloneFromProject`/
+  `UpdateStatus` e dois ícones mortos; `projects.theme` morta; import de criação não atômico; e a
+  cobertura de pragmas/tema/status/undo ainda dependente de probe, não da suíte.
+
+### Critérios S1 re-julgados
+
+- **S1-14** → atendido (erro visível no estado vazio; o capítulo continua não sendo criado).
+- **S1-40** → atendido (barra **e** percentual; piso preservado).
+- **S1-11** → atendido (vínculo direto e encadeado, com teste e probe).
+- **S1-10** → parcial (permanece: a UI de reuso lista projetos, não recursos; agora registrado no STATE).
+- **S1-41** → parcial (permanece: com 0 segmentos o workbench dá lugar ao estado vazio e o "0%" não
+  aparece; registrado no STATE).
+- **S1-26/27** → dependem do S4 (inalterado).
+
+### Verificação executada
+
+- `git log --oneline ce0d9f2..HEAD` (9 commits) e `git show` de `bd4edb5`, `2001fa0`, `ef78828` e
+  `60312d9`; `git status --short` vazio.
+- **Build.** `dotnet build … --no-restore -p:UseSharedCompilation=false -nodeReuse:false
+  -maxcpucount:1 -v:m` **falhou** neste sandbox: `MSB3883 … Access to the path '\\.\pipe\LOCAL\dotnet_…'
+  is denied` (Csc). Diferente da sessão anterior, desta vez o build tentou compilar de fato e o
+  bloqueio apareceu. O fonte mais novo é `NewProjectWindow.axaml` (10:45:15) e os binários são de
+  10:45:46 (`LiteraryTranslator.dll`) e 10:45:51 (`LiteraryTranslator.Tests.dll`), então o build de
+  10:45 do lead compilou o conteúdo atual; eu não o recompilei. O 0/0 local não é reproduzível aqui.
+- **Testes.** `dotnet test … --no-build` **continua bloqueado** (`UnauthorizedAccessException` ao
+  criar o pipe do `testhost`). Execução in-process do assembly compilado (`dotnet fsi`, sem testhost):
+  **`Discovered 104 facts. Passed: 104/104`**, 4,1 s — igual ao 104/104 local do lead.
+- **Probes.** B1 (`Progresso: 50%`), B2 (estado vazio com `hasError=true`), B3
+  (`A=1 B=1 C=1`), import escapado + 2 segmentos + vazio rejeitado, e sem regressão em
+  pragmas/autosave/undo/tema (`wal/1/5000`; undo/redo; tema persistido).
+
+### Veredito final
+
+**APROVADO (com ressalvas registradas).** S1 pode ser aceito: os três bloqueantes do review de
+`ce0d9f2` estão corrigidos — B3 com teste e probe, B1 com probe de ViewModel, B2 com o estado do
+ViewModel no probe mais o binding no estado vazio conferido no XAML (a tela não foi dirigida, como no
+review original) — e não há regressão nos caminhos tocados. As ressalvas que restam (S1-10, S1-41)
+já estão no `.specs/STATE.md` como parciais conhecidas; S1-26/27 só podem ser julgados junto com o S4.
