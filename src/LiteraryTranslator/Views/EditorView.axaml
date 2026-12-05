@@ -216,6 +216,7 @@
         <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
           <TextBlock Text="{Binding SegmentLabel}" Classes="body" VerticalAlignment="Center" />
           <ProgressBar Width="120" MinWidth="0" Minimum="0" Maximum="100" Value="{Binding ProgressValue}" />
+          <TextBlock Text="{Binding ProgressLabel}" Classes="caption" VerticalAlignment="Center" />
           <TextBlock Text="{Binding SaveState}" Classes="caption" VerticalAlignment="Center" />
         </StackPanel>
 
@@ -364,7 +365,9 @@
       <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8" MaxWidth="420">
         <TextBlock Text="Nenhum segmento neste capítulo" Classes="h3" HorizontalAlignment="Center" />
         <TextBlock Classes="caption" TextAlignment="Center" TextWrapping="Wrap"
-                   Text="Importe um arquivo .txt para dividir o capítulo em segmentos e começar a traduzir." />
+                   Text="Importe um arquivo .txt ou .docx para dividir o capítulo em segmentos e começar a traduzir." />
+        <TextBlock Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}"
+                   Classes="caption danger" TextAlignment="Center" TextWrapping="Wrap" />
         <Button Classes="primary" Click="OnImportClick"
                 HorizontalAlignment="Center" Margin="0,8,0,0">
           <StackPanel Orientation="Horizontal" Spacing="6">
