@@ -19,9 +19,10 @@ public sealed class EscapingTextBox : TextBox
 
     protected override void OnTextInput(TextInputEventArgs e)
     {
-        if (e.Text is "<" or ">")
+        // Also covers multi-character input from an IME, not just a single keystroke.
+        if (e.Text is { } input && (input.Contains('<') || input.Contains('>')))
         {
-            Insert(InlineTags.Escape(e.Text));
+            Insert(InlineTags.Escape(input));
             e.Handled = true;
             return;
         }
@@ -37,10 +38,17 @@ public sealed class EscapingTextBox : TextBox
         }
 
         e.Handled = true;
-        var text = await clipboard.TryGetTextAsync();
-        if (!string.IsNullOrEmpty(text))
+        try
         {
-            Insert(InlineTags.Escape(text));
+            var text = await clipboard.TryGetTextAsync();
+            if (!string.IsNullOrEmpty(text))
+            {
+                Insert(InlineTags.Escape(text));
+            }
+        }
+        catch
+        {
+            // The clipboard can be unavailable; the base paste would do nothing either.
         }
     }
 
@@ -49,7 +57,7 @@ public sealed class EscapingTextBox : TextBox
         var text = Text ?? string.Empty;
         var start = Math.Clamp(SelectionStart, 0, text.Length);
         var end = Math.Clamp(SelectionEnd, start, text.Length);
-        Text = text[..start] + value + text[end..];
+        SetCurrentValue(TextProperty, text[..start] + value + text[end..]);
         CaretIndex = start + value.Length;
     }
 }
