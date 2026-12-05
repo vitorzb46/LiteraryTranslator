@@ -148,7 +148,10 @@ public sealed class TmRepository(AppDatabase db)
 
         if (trigrams.Count == 0) return;
 
-        var query = string.Join(" OR ", trigrams.Select(gram => "\"" + gram.Replace("\"", "\"\"") + "\""));
+        // S3-5's stage 1 runs over TmUnit.source only; a target-only hit must not take a candidate slot.
+        var query = string.Join(
+            " OR ",
+            trigrams.Select(gram => "source : \"" + gram.Replace("\"", "\"\"") + "\""));
 
         using var connection = _db.Open();
         using var command = connection.CreateCommand();
