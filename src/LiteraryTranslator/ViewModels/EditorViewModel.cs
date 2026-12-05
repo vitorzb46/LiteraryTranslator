@@ -15,7 +15,7 @@ public sealed record SegmentationOption(SegmentationMode Mode, string Label);
 
 public partial class EditorViewModel : ObservableObject, IDisposable
 {
-    // AD-009 default; the per-project override needs a schema column and is still pending.
+    // AD-009 default; the per-project value comes from projects.tm_threshold (AD-017) and is edited in the ⚙ flyout.
 
     private readonly MainWindowViewModel _shell;
     private readonly Project _project;

@@ -4,7 +4,7 @@ Contrato visual da aplicação. Qualquer tela nova ou refatoração de XAML segu
 algo deste documento não servir, a mudança vem primeiro para cá (e para uma decisão em `STATE.md`),
 depois para as views.
 
-Última atualização: 2026-12-01 (introdução dos tokens em AD-010 e da estação de trabalho em AD-015).
+Última atualização: 2026-12-05 (tokens em AD-010, estação de trabalho em AD-015 e chrome de comandos em AD-020).
 
 ## Onde cada coisa vive
 
@@ -137,7 +137,9 @@ Motivo: o cabeçalho quebrava em 1240px e o rodapé misturava estado com configu
 | `Ctrl+E` | Exportar capítulo `.txt` |
 | `Ctrl+Shift+E` | Exportar capítulo `.docx` |
 | `Ctrl+Z` / `Ctrl+Y` / `Ctrl+Shift+Z` | Undo / redo do segmento |
-| `Ctrl+B` / `Ctrl+I` / `Ctrl+U` | (toolbar B/I/U) envolve a seleção em `<b>`/`<i>`/`<u>` |
+
+B/I/U são **botões** da toolbar (sem atalho). `Ctrl+O`/`Ctrl+E`/`Ctrl+Shift+E` funcionam com foco no
+editor; o texto no `MenuItem.InputGesture` é só exibição.
 
 ## Pendências de design (não são bugs)
 

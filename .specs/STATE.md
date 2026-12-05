@@ -20,10 +20,14 @@
 | AD-014 | The open document's name lives in the app bar (`MainWindowViewModel.ShellTitle`); the OS title stays `LiteraryTranslator` | user request: one place for "project \| theme", no duplicated heading inside the editor | active | 2026-12-01 |
 | AD-015 | The editor is a three-column workbench (segments \| work area \| TM/dictionary/QA). Selecting a row and the prev/next commands share one path that flushes the autosave before switching | the single-segment view hid the chapter and forced context switching; the board also replaces the old separate "contexto" panel | active | 2026-12-01 |
 | AD-016 | TM/glossary/QA query support lives in Core (`TextSimilarity`, `GlossaryMatcher`, `SegmentQa`, `TmRepository.Search`, `GlossaryRepository.GetByProject`) and is covered by `WorkbenchQueryTests` | the panels must never show mock data; scoring rules from AD-006/AD-009 are now executable and testable | active | 2026-12-01 |
-| AD-017 | The TM threshold is per project (`projects.tm_threshold`, 0.30–1.00, default 0.70), editable in the TM panel and migrated additively with `EnsureColumn` | criterion 8 (S3) requires it; the column + additive migration keeps existing databases working | active | 2026-12-03 |
+| AD-017 | The TM threshold is per project (`projects.tm_threshold`, 0.30–1.00, default 0.70), editable in the project `⚙` flyout and migrated additively with `EnsureColumn` | criterion 8 (S3) requires it; the column + additive migration keeps existing databases working | active | 2026-12-03 |
 | AD-018 | The editor is a three-column workbench: ORIGINAL above TRADUÇÃO (not side-by-side), and the segment board replaces the separate context selector; supersedes S1-18/20/21 | user requested the workbench ("novo workbench") and asked to publish it; the board supplies chapter-wide context | active | 2026-12-01 |
 | AD-019 | Autosave: async flush retries 3 attempts with 2 s backoff; the synchronous flush (`FlushOnce`, close/leave) makes one attempt and never waits on backoff | commit `c8cf674` + local fix; keeps the pending save on failure without freezing the UI | active | 2026-12-03 |
 | AD-020 | Workspace chrome follows command frequency: state stays in the footer (counter, progress, save), occasional chapter commands live behind `⋯` in the chapter header (with `Ctrl+O`/`Ctrl+E`/`Ctrl+Shift+E`), and project preferences (debounce, segmentation, TM threshold) live behind `⚙` in a flyout — not in the status bar | the header overflowed at 1240px ("Próxima" clipped) and the footer mixed state with configuration; menu/status-bar placement was chosen over a global "Arquivo" menu because import/export act on the open chapter, not the app | active | 2026-12-04 |
+| AD-021 | Export writes `Segment.EffectiveText` (target, or source when the target is empty), so a formatted DOCX imported and exported without editing roundtrips | S2-24; exporting an empty target produced an empty document | active | 2026-12-05 |
+| AD-022 | The sentence splitter closes and reopens open inline tags at a sentence boundary | S2-3: splitting inside `<i>sim.</i>` produced unbalanced segments | active | 2026-12-05 |
+| AD-023 | `<`/`>` entered as plain text (TXT import or target typing) are stored as `&lt;`/`&gt;`; the toolbar is the only way to insert real tags | S2-13; the escape existed only on the DOCX path | active | 2026-12-05 |
+| AD-024 | Project resource links resolve to the root owner, and creation stores that root, so chains stay flat | S1-9/11: A←B←C left C with an empty dictionary/TM | active | 2026-12-05 |
 
 ## Regras de UI (AD-020)
 
@@ -43,24 +47,25 @@
 
 ## Estado atual
 
-Atualizado: 2026-12-04.
+Atualizado: 2026-12-05.
 
 - **UI (2026-12-04):** barra do capítulo com menu `⋯` (importar / exportar `.txt` / `.docx`, atalhos
   `Ctrl+O`, `Ctrl+E`, `Ctrl+Shift+E`) e `⚙` com as preferências do projeto (debounce, segmentação,
-  threshold da TM) em flyout; rodapé reduzido a estado; 95 testes verdes.
+  threshold da TM) em flyout; rodapé só com estado (contador, barra + percentual, "Salvo", STATUS).
 
-- Branch `master`, em dia com `origin/master`. Commits: `5b124b7` (S1), `003ec58` (fix S1),
-  `2485a53` (workbench + docs), do remoto `91b33b8` (TM exato/bm25), `c8cf674` (retry do autosave),
-  `7ecd657` (QA avançado), e o fix local de 2026-12-03 (residuais de TM/autosave/QA + 11 testes).
-- **WIP:** limpo (nada não commitado).
-- **S1 (commitado):** criar/gerenciar projeto, importar `.txt`, editar, autosave (debounce na UI + retry),
-  status, progresso, undo/redo, tema, import TMX/TBX. Ressalvas: 8/9/10/11 parciais; 18/20/21 substituídos
-  por AD-018; F6 (sem testes de UI) aberto.
-- **Workbench + fatia S3/S6 (commitado):** layout `272|*|344`; tokens/tipografia/controles/ícones;
-  barra de segmentos; painéis TM/dicionário/QA; B/I/U; import permanente; flush ao sair; debounce no rodapé;
-  QA com datas/tags cruzadas/espaçamento; TM com match exato antes da FTS.
-- **Review:** `review.md` julga `5b124b7` (REPROVADO). O fix pass fechou F3/F4/F5/N1/N2; F1 é parcial
-  (um arquivo TMX ou TBX por criação); F2 fechado (UI de debounce); F6 aberto.
+- Branch `master`. Commits recentes: `bd4edb5` (UI AD-020), `2001fa0`..`ddf423c` (fix pass S1/S2),
+  `375e23f`..`ce0d9f2` (S2), `b93ebeb`..`7cdf757` (S1/F6), `ffa278c`..`e91cbec` (pendências S3/S6),
+  `b036612` (fix 2026-12-03), `5b124b7`..`2485a53` (S1/workbench).
+- **WIP:** limpo.
+- **S1:** criar/gerenciar projeto, importar `.txt`/`.docx`, editar, autosave (debounce + retry + flush),
+  status, progresso (com percentual), undo/redo, tema, import TMX/TBX, recursos vinculados/importados.
+  S1-8/9/10/11 e F6 resolvidos; 18/20/21 superseded por AD-018. Parciais conhecidos: S1-10 lista
+  projetos (não recursos), S1-41 esconde o progresso com 0 segmentos; S1-26/27 dependem do S4.
+- **Workbench + fatias S2/S3/S6:** layout `272|*|344`; tokens/tipografia/controles/ícones; barra de
+  segmentos; painéis TM/dicionário/QA; B/I/U com toggle; import/export `.txt`/`.docx`; segmentação
+  editável; QA do capítulo; TM com match exato normalizado e threshold por projeto.
+- **Review:** `review-s1.md` e `review-s2.md` (2026-12-05) reprovaram S1/S2; o fix pass fechou os
+  bloqueantes (B1/B2/B3 do S1; B1–B4 do S2) e os achados não bloqueantes ficaram registrados.
 
 ## Últimas mudanças do remoto (2026-12-03)
 
@@ -107,10 +112,24 @@ Três commits do usuário, sem testes novos e sem alteração em `.specs`:
   persistência do debounce; `MainWindowViewModel(AppDatabase)` permite banco temporário e o projeto de
   testes referencia a UI sem iniciar Avalonia (79 no total).
 
+## Fix pass (2026-12-05)
+
+- **S1-B3** (`2001fa0`): `ProjectResourceRepository.GetOwner` segue a cadeia; `ProjectService` grava o
+  owner raiz, então A←B←C enxerga o mesmo dicionário/TM.
+- **S1-B1/B2** (`ef78828`): `ProgressLabel` de volta ao rodapé; o estado vazio mostra o erro de importação
+  (e aceita `.docx`).
+- **S2-B1** (`79639d3`): `.txt` importado e `<`/`>` digitados no target são escapados (`&lt;`/`&gt;`).
+- **S2-B3** (`9f04a11`): o split de sentenças fecha/abre tags nas fronteiras; segmentos ficam válidos.
+- **S2-B4** (`273f45a`): toggle funciona selecionando só o texto interno.
+- **S2-B2** (`85d91b7`): `Segment.EffectiveText` exporta o original quando o target está vazio; roundtrip
+  DOCX→DOCX sem edição preservado.
+- **Cobertura** (`ddf423c`): itálico/sublinhado no DOCX; 104 testes.
+
 ## Próximo passo
 
-1. Re-review do S1 com subagente novo antes de declarar S1 aceito.
-2. Seguir o plano para S2, S4, S5, S7 e S8; dicionário com threshold por projeto (0.80–0.90).
+1. Re-review do S1/S2 com os mesmos revisores (`reviewer-s1`, `reviewer-s2`) para confirmar os fixes.
+2. S4 (LLM/MyMemory/cache), S5 (TMX/TBX completo + backup `.ltrproj`), S7 (busca/notas/estatísticas) e
+   S8 (ortografia/atalhos); dicionário com threshold por projeto (0.80–0.90).
 
 ## Build, run, test
 
@@ -120,12 +139,12 @@ Três commits do usuário, sem testes novos e sem alteração em `.specs`:
 - Run: `dotnet run --project src/LiteraryTranslator.Desktop`; banco em `%LocalAppData%\LiteraryTranslator\library.db`.
 - **Falso verde:** build incremental sem compilar retorna 0; confira com `-t:Rebuild` ou após editar um `.cs` (`LESSONS.md` §1).
 
-## Pendências conhecidas (além de S2–S8)
+## Pendências conhecidas (além de S4–S8)
 
-Nenhuma pendência local: B4, B5, AD-017, AD-019, S1-8/9/10/11 e F6 foram resolvidos e testados;
-S1-18/20/21 estão superseded por AD-018. Restam os slices S2, S4, S5, S7 e S8 do plano, o threshold do
-dicionário por projeto (0.80–0.90) e a revisão final do S1.
-| F6 | sem projeto de testes de UI | `LiteraryTranslator.Tests.csproj` |
+Os bloqueantes de S1/S2 foram corrigidos no fix pass de 2026-12-05. Restam os parciais S1-10 (a UI de
+reuso lista projetos, não recursos) e S1-41 (com 0 segmentos o progresso não aparece), os achados não
+bloqueantes dos reviews (abreviações no fim de frase, títulos em modo sentença, formatação herdada de
+estilo DOCX, entidades `&lt;` no texto, export só com o ordinal) e os slices S4, S5, S7 e S8.
 
 ## S2 — sub-tasks (um commit por contexto)
 
@@ -134,6 +153,8 @@ dicionário por projeto (0.80–0.90) e a revisão final do S1.
 - [x] **S2-3**: exportação `.txt` com validação de tags (bloqueia segmentos com tags não pareadas/cruzadas) e strip/unescape; 92 testes.
 - [x] **S2-4**: exportação `.docx` (runs formatados a partir das tags, unescape) e roundtrip DOCX→DOCX; 94 testes.
 - [x] **S2-5**: edição da segmentação do projeto (Parágrafos/Sentenças) no editor, persistida; novos capítulos usam o modo; 95 testes.
+- **Review S2 (2026-12-05):** REPROVADO por B1–B4; o fix pass adicionou `79639d3`, `9f04a11`, `273f45a`,
+  `85d91b7` e `ddf423c` (104 testes).
 
 ## Não repetir
 
