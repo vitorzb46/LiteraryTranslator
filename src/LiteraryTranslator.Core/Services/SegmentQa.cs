@@ -53,7 +53,10 @@ public static partial class SegmentQa
     [GeneratedRegex(@"(?<!\d)\.(?!\s|$|\d)")]
     private static partial Regex MissingSpaceAfterDotPattern();
 
-    public static IReadOnlyList<QaIssue> Check(Segment segment, IReadOnlyList<GlossaryEntry> glossary)
+    public static IReadOnlyList<QaIssue> Check(
+        Segment segment,
+        IReadOnlyList<GlossaryEntry> glossary,
+        double glossaryThreshold = GlossaryMatcher.Threshold)
     {
         var issues = new List<QaIssue>();
         var target = segment.Target ?? string.Empty;
@@ -110,7 +113,7 @@ public static partial class SegmentQa
 
         // S6-2: Terminology, whole word only ("mar" must not match "maravilha").
         var paddedTarget = " " + TextSimilarity.Normalize(target) + " ";
-        foreach (var match in GlossaryMatcher.Find(glossary, sourceText))
+        foreach (var match in GlossaryMatcher.Find(glossary, sourceText, glossaryThreshold))
         {
             var expected = TextSimilarity.Normalize(match.Entry.Target);
             if (expected.Length > 0 && !paddedTarget.Contains(" " + expected + " ", StringComparison.Ordinal))
@@ -130,12 +133,13 @@ public static partial class SegmentQa
     /// </summary>
     public static IReadOnlyList<ChapterQaGroup> CheckChapter(
         IReadOnlyList<Segment> segments,
-        IReadOnlyList<GlossaryEntry> glossary)
+        IReadOnlyList<GlossaryEntry> glossary,
+        double glossaryThreshold = GlossaryMatcher.Threshold)
     {
         var findings = new List<ChapterQaFinding>();
         for (var index = 0; index < segments.Count; index++)
         {
-            foreach (var issue in Check(segments[index], glossary))
+            foreach (var issue in Check(segments[index], glossary, glossaryThreshold))
             {
                 findings.Add(new ChapterQaFinding(index + 1, segments[index], issue));
             }

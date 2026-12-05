@@ -99,6 +99,9 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     private ThresholdOption? _selectedThresholdOption;
 
     [ObservableProperty]
+    private ThresholdOption? _selectedGlossaryThresholdOption;
+
+    [ObservableProperty]
     private SegmentationOption? _selectedSegmentationOption;
 
     public EditorViewModel(MainWindowViewModel shell, Project project)
@@ -111,6 +114,8 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         _selectedThresholdOption = TmThresholdOptions.FirstOrDefault(option => Math.Abs(option.Value - project.TmThreshold) < 0.001)
             ?? TmThresholdOptions.First(option => Math.Abs(option.Value - ProjectSettingsService.DefaultTmThreshold) < 0.001);
         _selectedSegmentationOption = SegmentationOptions.First(option => option.Mode == project.Segmentation);
+        _selectedGlossaryThresholdOption = GlossaryThresholdOptions.FirstOrDefault(option => Math.Abs(option.Value - project.GlossaryThreshold) < 0.001)
+            ?? GlossaryThresholdOptions.First(option => Math.Abs(option.Value - ProjectSettingsService.DefaultGlossaryThreshold) < 0.001);
         _autosave = new AutosaveCoordinator(project.AutoSaveDebounceMs, new ThreadingTimerAutosaveTimer());
         _autosave.StateChanged += (_, state) => SetSaveState(state);
 
@@ -137,6 +142,13 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     {
         new SegmentationOption(SegmentationMode.Paragraphs, "Parágrafos"),
         new SegmentationOption(SegmentationMode.Sentences, "Sentenças")
+    };
+
+    public IReadOnlyList<ThresholdOption> GlossaryThresholdOptions { get; } = new[]
+    {
+        new ThresholdOption(0.80, "80%"),
+        new ThresholdOption(0.85, "85%"),
+        new ThresholdOption(0.90, "90%")
     };
 
     public IReadOnlyList<ThresholdOption> TmThresholdOptions { get; } = new[]
@@ -297,6 +309,25 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         _project.TmThreshold = value.Value;
         ErrorMessage = null;
         RefreshTm();
+    }
+
+    partial void OnSelectedGlossaryThresholdOptionChanged(ThresholdOption? value)
+    {
+        if (_suppress || value is null)
+        {
+            return;
+        }
+
+        if (!new ProjectSettingsService(_shell.Projects).TrySetGlossaryThreshold(_project.Id, value.Value))
+        {
+            ErrorMessage = "O threshold do dicionário deve estar entre 80% e 90%.";
+            return;
+        }
+
+        _project.GlossaryThreshold = value.Value;
+        ErrorMessage = null;
+        RefreshGlossary();
+        RefreshQa();
     }
 
     partial void OnSelectedStatusOptionChanged(StatusOption? value)
@@ -468,7 +499,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
-        foreach (var match in GlossaryMatcher.Find(_glossary, _segments[_currentIndex].Source))
+        foreach (var match in GlossaryMatcher.Find(_glossary, _segments[_currentIndex].Source, _project.GlossaryThreshold))
         {
             GlossaryHits.Add(new GlossaryHitViewModel(match));
         }
@@ -487,7 +518,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         var segment = _segments[_currentIndex];
-        var issues = SegmentQa.Check(segment, _glossary);
+        var issues = SegmentQa.Check(segment, _glossary, _project.GlossaryThreshold);
         foreach (var issue in issues)
         {
             QaIssues.Add(new QaIssueViewModel(issue, CurrentSegmentNumber, () => GoToSegment(CurrentSegmentNumber)));
@@ -506,7 +537,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     private void RunChapterQa()
     {
         ChapterQaGroups.Clear();
-        var groups = SegmentQa.CheckChapter(_segments, _glossary);
+        var groups = SegmentQa.CheckChapter(_segments, _glossary, _project.GlossaryThreshold);
         foreach (var group in groups)
         {
             ChapterQaGroups.Add(new ChapterQaGroupViewModel(group, GoToSegment));

@@ -62,6 +62,7 @@ public class AppDatabaseTests : IDisposable
 
         Assert.NotNull(loaded);
         Assert.Equal(0.70, loaded!.TmThreshold, 3);
+        Assert.Equal(0.85, loaded.GlossaryThreshold, 3);
     }
 
     [Fact]

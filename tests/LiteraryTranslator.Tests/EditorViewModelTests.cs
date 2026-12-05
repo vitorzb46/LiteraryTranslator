@@ -78,6 +78,17 @@ public class EditorViewModelTests : IDisposable
     }
 
     [Fact]
+    public void GlossaryThresholdChange_IsPersisted()
+    {
+        using var editor = CreateEditor();
+
+        editor.SelectedGlossaryThresholdOption = editor.GlossaryThresholdOptions
+            .First(option => Math.Abs(option.Value - 0.80) < 0.001);
+
+        Assert.Equal(0.80, _shell.Projects.Get(_project.Id)!.GlossaryThreshold, 3);
+    }
+
+    [Fact]
     public void SegmentationChange_IsPersisted()
     {
         using var editor = CreateEditor();

@@ -6,7 +6,7 @@ namespace LiteraryTranslator.Core.Data;
 public sealed class ProjectRepository
 {
     private const string SelectColumns =
-        "id, name, source_lang, target_lang, segmentation_mode, fixed_context, autosave_debounce_ms, theme, tm_threshold, created_at";
+        "id, name, source_lang, target_lang, segmentation_mode, fixed_context, autosave_debounce_ms, theme, tm_threshold, glossary_threshold, created_at";
 
     private readonly AppDatabase _db;
 
@@ -17,8 +17,8 @@ public sealed class ProjectRepository
         using var connection = _db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            INSERT INTO projects (name, source_lang, target_lang, segmentation_mode, fixed_context, autosave_debounce_ms, theme, tm_threshold, created_at)
-            VALUES ($name, $src, $tgt, $seg, $ctx, $deb, $theme, $threshold, $created);
+            INSERT INTO projects (name, source_lang, target_lang, segmentation_mode, fixed_context, autosave_debounce_ms, theme, tm_threshold, glossary_threshold, created_at)
+            VALUES ($name, $src, $tgt, $seg, $ctx, $deb, $theme, $threshold, $glossaryThreshold, $created);
             SELECT last_insert_rowid();
             """;
         command.Parameters.AddWithValue("$name", project.Name);
@@ -29,6 +29,7 @@ public sealed class ProjectRepository
         command.Parameters.AddWithValue("$deb", project.AutoSaveDebounceMs);
         command.Parameters.AddWithValue("$theme", project.Theme);
         command.Parameters.AddWithValue("$threshold", project.TmThreshold);
+        command.Parameters.AddWithValue("$glossaryThreshold", project.GlossaryThreshold);
         command.Parameters.AddWithValue("$created", project.CreatedAt.ToString("O"));
 
         project.Id = (long)(command.ExecuteScalar() ?? 0L);
@@ -83,6 +84,16 @@ public sealed class ProjectRepository
         command.ExecuteNonQuery();
     }
 
+    public void UpdateGlossaryThreshold(long id, double threshold)
+    {
+        using var connection = _db.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE projects SET glossary_threshold = $threshold WHERE id = $id;";
+        command.Parameters.AddWithValue("$threshold", threshold);
+        command.Parameters.AddWithValue("$id", id);
+        command.ExecuteNonQuery();
+    }
+
     public void UpdateThreshold(long id, double threshold)
     {
         using var connection = _db.Open();
@@ -104,6 +115,7 @@ public sealed class ProjectRepository
         AutoSaveDebounceMs = reader.GetInt32(6),
         Theme = reader.GetString(7),
         TmThreshold = reader.GetDouble(8),
-        CreatedAt = DateTimeOffset.Parse(reader.GetString(9))
+        GlossaryThreshold = reader.GetDouble(9),
+        CreatedAt = DateTimeOffset.Parse(reader.GetString(10))
     };
 }

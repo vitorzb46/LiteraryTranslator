@@ -11,5 +11,6 @@ public sealed class Project
     public int AutoSaveDebounceMs { get; set; } = 1500;
     public string Theme { get; set; } = "System";
     public double TmThreshold { get; set; } = 0.70;
+    public double GlossaryThreshold { get; set; } = 0.85;
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }

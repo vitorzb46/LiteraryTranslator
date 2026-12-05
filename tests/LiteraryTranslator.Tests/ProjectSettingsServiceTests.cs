@@ -56,4 +56,20 @@ public class ProjectSettingsServiceTests : IDisposable
         var reloaded = projects.Get(project.Id);
         Assert.Equal(0.85, reloaded!.TmThreshold, 3);
     }
+
+    [Fact]
+    public void GlossaryThreshold_IsPersistedAndValidated()
+    {
+        var projects = new ProjectRepository(_test.Db);
+        var project = new Project { Name = "A" };
+        projects.Create(project);
+
+        var service = new ProjectSettingsService(projects);
+        Assert.True(service.TrySetGlossaryThreshold(project.Id, 0.80));
+        Assert.False(service.TrySetGlossaryThreshold(project.Id, 0.79));
+        Assert.False(service.TrySetGlossaryThreshold(project.Id, 0.91));
+
+        var reloaded = projects.Get(project.Id);
+        Assert.Equal(0.80, reloaded!.GlossaryThreshold, 3);
+    }
 }

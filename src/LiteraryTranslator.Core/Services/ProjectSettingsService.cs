@@ -41,4 +41,23 @@ public sealed class ProjectSettingsService
         _projects.UpdateThreshold(projectId, threshold);
         return true;
     }
+
+    public const double DefaultGlossaryThreshold = 0.85;
+    public const double MinGlossaryThreshold = 0.80;
+    public const double MaxGlossaryThreshold = 0.90;
+
+    /// <summary>
+    /// Criteria 3 (S3): the dictionary Jaro-Winkler threshold is per project, 0.80–0.90, default 0.85;
+    /// a value outside the range is rejected and the stored value is kept.
+    /// </summary>
+    public bool TrySetGlossaryThreshold(long projectId, double threshold)
+    {
+        if (threshold < MinGlossaryThreshold || threshold > MaxGlossaryThreshold)
+        {
+            return false;
+        }
+
+        _projects.UpdateGlossaryThreshold(projectId, threshold);
+        return true;
+    }
 }

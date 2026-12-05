@@ -13,7 +13,10 @@ public static class GlossaryMatcher
     public const double Threshold = 0.85;
     public const double ShortTermThreshold = 0.90;
 
-    public static IReadOnlyList<GlossaryMatch> Find(IReadOnlyList<GlossaryEntry> entries, string? sourceText)
+    public static IReadOnlyList<GlossaryMatch> Find(
+        IReadOnlyList<GlossaryEntry> entries,
+        string? sourceText,
+        double threshold = Threshold)
     {
         if (entries.Count == 0)
         {
@@ -47,7 +50,7 @@ public static class GlossaryMatcher
 
             var window = term.Count(c => c == ' ') + 1;
             var best = 0.0;
-            var bestRequired = Threshold;
+            var bestRequired = threshold;
             for (var i = 0; i + window <= tokens.Length; i++)
             {
                 var candidate = string.Join(' ', tokens.Skip(i).Take(window));
@@ -56,7 +59,7 @@ public static class GlossaryMatcher
                 {
                     best = score;
                     // Criterion 4: the term OR the compared span shorter than 4 chars is stricter.
-                    bestRequired = Math.Min(term.Length, candidate.Length) <= 3 ? ShortTermThreshold : Threshold;
+                    bestRequired = Math.Min(term.Length, candidate.Length) <= 3 ? ShortTermThreshold : threshold;
                 }
             }
 

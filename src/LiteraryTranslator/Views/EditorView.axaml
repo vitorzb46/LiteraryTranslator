@@ -131,6 +131,20 @@
                         </ComboBox.ItemTemplate>
                       </ComboBox>
                     </StackPanel>
+
+                    <StackPanel Spacing="6">
+                      <TextBlock Text="Sensibilidade do dicionário" Classes="caption" />
+                      <ComboBox ItemsSource="{Binding GlossaryThresholdOptions}"
+                                SelectedItem="{Binding SelectedGlossaryThresholdOption}"
+                                MinWidth="110"
+                                ToolTip.Tip="Score mínimo do Jaro-Winkler para sugerir um termo">
+                        <ComboBox.ItemTemplate>
+                          <DataTemplate>
+                            <TextBlock Text="{Binding Label}" />
+                          </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                      </ComboBox>
+                    </StackPanel>
                   </StackPanel>
                 </Border>
               </Flyout>

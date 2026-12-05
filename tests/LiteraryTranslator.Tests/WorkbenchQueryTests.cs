@@ -298,6 +298,21 @@ public class WorkbenchQueryTests : IDisposable
     }
 
     [Fact]
+    public void GlossaryThreshold_IsConfigurable()
+    {
+        var score = TextSimilarity.JaroWinkler("casa", "caza");
+        Assert.InRange(score, 0.80, 0.89);
+
+        var entries = new List<GlossaryEntry> { new() { Source = "casa", Target = "house" } };
+
+        var included = GlossaryMatcher.Find(entries, "caza", Math.Max(0.80, score - 0.001));
+        var excluded = GlossaryMatcher.Find(entries, "caza", Math.Min(0.90, score + 0.001));
+
+        Assert.Single(included);
+        Assert.Empty(excluded);
+    }
+
+    [Fact]
     public void CheckChapter_GroupsIssuesByCategory()
     {
         var glossary = new List<GlossaryEntry> { new() { Source = "village", Target = "aldeia" } };

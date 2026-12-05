@@ -160,6 +160,18 @@ public class RepositoryTests : IDisposable
     }
 
     [Fact]
+    public void CreateProject_PersistsGlossaryThreshold()
+    {
+        var projects = new ProjectRepository(_test.Db);
+        var project = new Project { Name = "A", GlossaryThreshold = 0.80 };
+        projects.Create(project);
+
+        var loaded = projects.Get(project.Id);
+
+        Assert.Equal(0.80, loaded!.GlossaryThreshold, 3);
+    }
+
+    [Fact]
     public void Glossary_UpdateAndDelete()
     {
         var projects = new ProjectRepository(_test.Db);
