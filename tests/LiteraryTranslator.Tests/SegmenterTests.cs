@@ -84,4 +84,25 @@ public class SegmenterTests
         Assert.Single(parts);
         Assert.Equal("Fim do texto", parts[0]);
     }
+
+    [Fact]
+    public void Sentences_KeepInlineTagsBalanced()
+    {
+        var parts = Segmenter.Split("Ela disse <i>sim.</i> Depois saiu.", SegmentationMode.Sentences);
+
+        Assert.Equal(2, parts.Count);
+        Assert.All(parts, part => Assert.True(InlineTags.IsValid(part)));
+        Assert.Equal("Ela disse <i>sim.</i>", parts[0]);
+    }
+
+    [Fact]
+    public void Sentences_KeepWhollyItalicSentencesBalanced()
+    {
+        var parts = Segmenter.Split("<i>Frase um. Frase dois.</i>", SegmentationMode.Sentences);
+
+        Assert.Equal(2, parts.Count);
+        Assert.All(parts, part => Assert.True(InlineTags.IsValid(part)));
+        Assert.Equal("<i>Frase um.</i>", parts[0]);
+        Assert.Equal("<i>Frase dois.</i>", parts[1]);
+    }
 }

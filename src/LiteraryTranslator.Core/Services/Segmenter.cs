@@ -79,7 +79,115 @@ public static class Segmenter
             sentences.Add(tail);
         }
 
-        return sentences;
+        return RebalanceTags(sentences);
+    }
+
+    /// <summary>
+    /// A sentence may end inside an inline tag (<c>&lt;i&gt;sim.&lt;/i&gt;</c>). Rebalance the split
+    /// pieces so each segment keeps its tags paired: close the open tags at the end of one piece and
+    /// reopen them at the start of the next.
+    /// </summary>
+    private static IReadOnlyList<string> RebalanceTags(List<string> pieces)
+    {
+        for (var i = 0; i < pieces.Count - 1; i++)
+        {
+            var current = pieces[i];
+            var opens = OpenTags(current);
+            if (opens.Count == 0)
+            {
+                continue;
+            }
+
+            var next = pieces[i + 1];
+            var consumed = 0;
+
+            // Prefer moving the closing tags that the split left at the start of the next piece.
+            while (opens.Count > 0)
+            {
+                var rest = next[consumed..].TrimStart();
+                if (!rest.StartsWith("</", StringComparison.Ordinal))
+                {
+                    break;
+                }
+
+                var close = rest.IndexOf('>');
+                if (close < 0)
+                {
+                    break;
+                }
+
+                var name = rest[2..close].Trim().ToLowerInvariant();
+                if (opens[^1] != name)
+                {
+                    break;
+                }
+
+                var leading = next.Length - consumed - rest.Length;
+                consumed += leading + close + 1;
+                current += $"</{name}>";
+                opens.RemoveAt(opens.Count - 1);
+            }
+
+            if (opens.Count > 0)
+            {
+                current += string.Concat(opens.AsEnumerable().Reverse().Select(tag => $"</{tag}>"));
+                next = string.Concat(opens.Select(tag => $"<{tag}>")) + next[consumed..];
+            }
+            else
+            {
+                next = next[consumed..];
+            }
+
+            pieces[i] = current;
+            pieces[i + 1] = next;
+        }
+
+        return pieces
+            .Select(piece => piece.Trim())
+            .Where(piece => piece.Length > 0)
+            .ToList();
+    }
+
+    private static List<string> OpenTags(string text)
+    {
+        var stack = new List<string>();
+        var index = 0;
+        while (index < text.Length)
+        {
+            if (text[index] != '<')
+            {
+                index++;
+                continue;
+            }
+
+            var close = text.IndexOf('>', index + 1);
+            if (close < 0)
+            {
+                break;
+            }
+
+            var token = text[(index + 1)..close];
+            var closing = token.StartsWith('/');
+            var name = (closing ? token[1..] : token).Trim().ToLowerInvariant();
+            if (name is "b" or "i" or "u")
+            {
+                if (closing)
+                {
+                    if (stack.Count > 0 && stack[^1] == name)
+                    {
+                        stack.RemoveAt(stack.Count - 1);
+                    }
+                }
+                else
+                {
+                    stack.Add(name);
+                }
+            }
+
+            index = close + 1;
+        }
+
+        return stack;
     }
 
     private static bool IsSentenceBoundary(string text, int index)
