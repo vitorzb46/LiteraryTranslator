@@ -28,14 +28,34 @@ public sealed class ProjectResourceRepository
         command.ExecuteNonQuery();
     }
 
-    /// <summary>Returns the resource owner, falling back to the project itself for legacy rows.</summary>
+    /// <summary>
+    /// Returns the resource owner, following links (A←B←C resolves to A) and falling back to the
+    /// project itself for legacy rows.
+    /// </summary>
     public long GetOwner(long projectId, string kind)
+    {
+        var current = projectId;
+        for (var depth = 0; depth < 32; depth++)
+        {
+            var owner = QueryOwner(current, kind);
+            if (owner is null || owner.Value == current)
+            {
+                return current;
+            }
+
+            current = owner.Value;
+        }
+
+        return current;
+    }
+
+    private long? QueryOwner(long projectId, string kind)
     {
         using var connection = _db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT owner_project_id FROM project_resources WHERE project_id = $project AND kind = $kind;";
         command.Parameters.AddWithValue("$project", projectId);
         command.Parameters.AddWithValue("$kind", kind);
-        return command.ExecuteScalar() is long owner ? owner : projectId;
+        return command.ExecuteScalar() is long owner ? owner : null;
     }
 }

@@ -83,11 +83,5 @@ public sealed class GlossaryRepository
     }
 
     private long ResolveOwner(long projectId)
-    {
-        using var connection = _db.Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = "SELECT owner_project_id FROM project_resources WHERE project_id = $project AND kind = 'glossary';";
-        command.Parameters.AddWithValue("$project", projectId);
-        return command.ExecuteScalar() is long owner ? owner : projectId;
-    }
+        => new ProjectResourceRepository(_db).GetOwner(projectId, ProjectResourceRepository.Glossary);
 }

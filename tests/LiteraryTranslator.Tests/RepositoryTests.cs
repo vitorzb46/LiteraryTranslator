@@ -160,6 +160,29 @@ public class RepositoryTests : IDisposable
     }
 
     [Fact]
+    public void ChainedReuse_ResolvesToTheRootResource()
+    {
+        var projects = new ProjectRepository(_test.Db);
+        var resources = new ProjectResourceRepository(_test.Db);
+        var glossary = new GlossaryRepository(_test.Db);
+        var tm = new TmRepository(_test.Db);
+        var service = new ProjectService(projects, resources);
+
+        var a = service.Create(new Project { Name = "A" }, null, null);
+        glossary.Create(new GlossaryEntry { ProjectId = a.Id, Source = "moor", Target = "charneco" });
+        tm.Create(new TmUnit { ProjectId = a.Id, Source = "Hello world", Target = "Olá mundo" });
+
+        var b = service.Create(new Project { Name = "B" }, a.Id, a.Id);
+        var c = service.Create(new Project { Name = "C" }, b.Id, b.Id);
+
+        Assert.Equal(1, glossary.CountByProject(c.Id));
+        Assert.Equal(1, tm.CountByProject(c.Id));
+
+        glossary.Create(new GlossaryEntry { ProjectId = c.Id, Source = "lord", Target = "senhor" });
+        Assert.Equal(2, glossary.CountByProject(a.Id));
+    }
+
+    [Fact]
     public void CreateProject_CreatesExplicitEmptyResources()
     {
         var projects = new ProjectRepository(_test.Db);

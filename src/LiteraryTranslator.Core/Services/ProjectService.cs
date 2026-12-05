@@ -22,8 +22,16 @@ public sealed class ProjectService
     {
         _projects.Create(project);
 
-        _resources.Ensure(project.Id, ProjectResourceRepository.Glossary, reuseGlossaryFromProjectId ?? project.Id);
-        _resources.Ensure(project.Id, ProjectResourceRepository.TranslationMemory, reuseTmFromProjectId ?? project.Id);
+        // Store the resolved root owner so a chain (A←B←C) stays flat instead of nesting one level.
+        var glossaryOwner = reuseGlossaryFromProjectId is { } glossarySource
+            ? _resources.GetOwner(glossarySource, ProjectResourceRepository.Glossary)
+            : project.Id;
+        var tmOwner = reuseTmFromProjectId is { } tmSource
+            ? _resources.GetOwner(tmSource, ProjectResourceRepository.TranslationMemory)
+            : project.Id;
+
+        _resources.Ensure(project.Id, ProjectResourceRepository.Glossary, glossaryOwner);
+        _resources.Ensure(project.Id, ProjectResourceRepository.TranslationMemory, tmOwner);
 
         return project;
     }

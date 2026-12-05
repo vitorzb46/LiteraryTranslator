@@ -93,13 +93,7 @@ public sealed class TmRepository(AppDatabase db)
     }
 
     private long ResolveOwner(long projectId)
-    {
-        using var connection = _db.Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = "SELECT owner_project_id FROM project_resources WHERE project_id = $project AND kind = 'tm';";
-        command.Parameters.AddWithValue("$project", projectId);
-        return command.ExecuteScalar() is long owner ? owner : projectId;
-    }
+        => new ProjectResourceRepository(_db).GetOwner(projectId, ProjectResourceRepository.TranslationMemory);
 
     private List<(string Source, string Target)> FetchCandidates(long projectId, string source, string normalized)
     {
