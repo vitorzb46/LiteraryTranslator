@@ -66,7 +66,7 @@ Atualizado: 2026-12-05.
 - **Workbench + fatias S2/S3/S6:** layout `272|*|344`; tokens/tipografia/controles/ícones; barra de
   segmentos; painéis TM/dicionário/QA; B/I/U com toggle; import/export `.txt`/`.docx`; segmentação
   editável; QA do capítulo; TM com match exato normalizado e threshold por projeto; dicionário com
-  **Gerenciar** (janela de termos) e threshold por projeto.
+  **Gerenciar** (janela de termos) e threshold por projeto; importação TMX/TBX no `⋯` do editor.
 - **Review:** `review-s1.md` e `review-s2.md` (2026-12-05) reprovaram S1/S2; o fix pass fechou os
   bloqueantes. Re-review: S1 **APROVADO**; S2 **APROVADO** após o B5 (`58783d5`, endurecido em
   `ab83cd3`). Os achados não bloqueantes dos dois reviews ficaram registrados.
@@ -174,6 +174,9 @@ estilo DOCX, entidades `&lt;` no texto, export só com o ordinal) e os slices S4
 - [x] **S3-3** (`bdbba4f`): `GlossaryWindow` + `GlossaryViewModel` (listar/criar/editar/excluir com
   confirmação) e **Gerenciar** no card do dicionário; testes (113).
 - [x] **S3-4** (`8e4f66a`): ordenação por score e match exato acima do threshold; testes (115).
+- **Review S3 (2026-12-05):** REPROVADO por B1/B2 (edição/exclusão do termo errado), B3 (sem
+  importação TMX/TBX no projeto aberto) e S3-5 parcial (FTS em `source`+`target`); o fix pass adicionou
+  `eb9d6bb`, `751fa30` e `0c5f02e` (118 testes).
 
 ## Não repetir
 
