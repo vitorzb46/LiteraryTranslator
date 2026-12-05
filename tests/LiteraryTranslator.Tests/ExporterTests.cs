@@ -58,6 +58,28 @@ public class ExporterTests
     }
 
     [Fact]
+    public void DocxExport_KeepsItalicAndUnderline()
+    {
+        var segments = new List<Segment> { new() { Ordinal = 0, Target = "a<i>b</i><u>c</u>" } };
+
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".docx");
+        try
+        {
+            var result = DocxExporter.Export(segments, path);
+            Assert.True(result.Success);
+
+            var imported = DocxImporter.ReadDocx(path);
+            Assert.True(imported.Success);
+            Assert.Contains("<i>b</i>", imported.Text);
+            Assert.Contains("<u>c</u>", imported.Text);
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void DocxExport_BlocksUnpairedTags()
     {
         var segments = new List<Segment> { new() { Ordinal = 0, Target = "<b>Olá" } };

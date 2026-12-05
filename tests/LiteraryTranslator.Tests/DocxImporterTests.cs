@@ -30,6 +30,27 @@ public class DocxImporterTests
     }
 
     [Fact]
+    public void ReadDocx_ConvertsItalicAndUnderline()
+    {
+        var path = WriteDocx(
+            ("a", false, false, false, false),
+            ("b", false, true, false, false),
+            ("c", false, false, true, false));
+
+        try
+        {
+            var result = DocxImporter.ReadDocx(path);
+
+            Assert.True(result.Success);
+            Assert.Equal("a<i>b</i><u>c</u>", result.Text);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void ReadDocx_DropsUnsupportedFormattingButKeepsText()
     {
         var path = WriteDocx(("gone", false, false, false, true));
