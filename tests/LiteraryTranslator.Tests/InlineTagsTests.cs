@@ -15,6 +15,15 @@ public class InlineTagsTests
     }
 
     [Fact]
+    public void Wrap_OnInnerSelectionRemovesTheEnclosingTags()
+    {
+        var result = InlineTags.Wrap("a <b>mundo</b> c", 5, 5, InlineTags.Bold);
+
+        Assert.Equal("a mundo c", result.Text);
+        Assert.Equal(2, result.Caret);
+    }
+
+    [Fact]
     public void Wrap_OnAnAlreadyWrappedSelectionRemovesTheTags()
     {
         var result = InlineTags.Wrap("a <i>b</i> c", 2, 8, InlineTags.Italic);

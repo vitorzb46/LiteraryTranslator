@@ -40,6 +40,15 @@ public static class InlineTags
             return new InlineTagWrapResult(unwrapped, start + inner.Length);
         }
 
+        // Selecting only the inner text of an existing pair (the natural case) toggles it off too.
+        if (start >= open.Length &&
+            source[..start].EndsWith(open, StringComparison.Ordinal) &&
+            source[(start + length)..].StartsWith(close, StringComparison.Ordinal))
+        {
+            var unwrapped = source[..(start - open.Length)] + selected + source[(start + length + close.Length)..];
+            return new InlineTagWrapResult(unwrapped, start - open.Length);
+        }
+
         var wrapped = source[..start] + open + selected + close + source[(start + length)..];
         return new InlineTagWrapResult(wrapped, start + open.Length + selected.Length);
     }
