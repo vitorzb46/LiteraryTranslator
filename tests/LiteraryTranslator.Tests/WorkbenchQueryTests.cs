@@ -45,6 +45,38 @@ public class WorkbenchQueryTests : IDisposable
     }
 
     [Fact]
+    public void TmSearch_ExactMatchBypassesTheThreshold()
+    {
+        var projectId = CreateProject();
+        var tm = new TmRepository(_test.Db);
+        tm.Create(new TmUnit { ProjectId = projectId, Source = "Tie Zhu sat by the road.", Target = "Tie Zhu sentou-se à beira da estrada." });
+
+        var exact = tm.Search(projectId, "Tie Zhu sat by the road.", 1.00);
+        Assert.Single(exact);
+        Assert.Equal(1.0, exact[0].Score);
+
+        Assert.Empty(tm.Search(projectId, "Tie Zhu sat by the roads.", 1.00));
+    }
+
+    [Fact]
+    public void TmSearch_OrdersByScoreDescending()
+    {
+        var projectId = CreateProject();
+        var tm = new TmRepository(_test.Db);
+        tm.Create(new TmUnit { ProjectId = projectId, Source = "The Wang family owned shops.", Target = "A família Wang possuía lojas." });
+        tm.Create(new TmUnit { ProjectId = projectId, Source = "The Wang family owned houses.", Target = "A família Wang possuía casas." });
+
+        var candidates = tm.Search(projectId, "The Wang family owned shops.", 0.30);
+
+        Assert.True(candidates.Count >= 2);
+        Assert.Equal(1.0, candidates[0].Score);
+        for (var index = 1; index < candidates.Count; index++)
+        {
+            Assert.True(candidates[index - 1].Score >= candidates[index].Score);
+        }
+    }
+
+    [Fact]
     public void TmSearch_IgnoresOtherProjects()
     {
         var mine = CreateProject("A");
