@@ -18,7 +18,7 @@ public static class TxtExporter
     public static ExportResult Export(IReadOnlyList<Segment> segments, string path)
     {
         var invalid = segments
-            .Where(segment => !InlineTags.IsValid(segment.Target))
+            .Where(segment => !InlineTags.IsValid(segment.EffectiveText))
             .Select(segment => segment.Ordinal + 1)
             .ToList();
 
@@ -29,7 +29,7 @@ public static class TxtExporter
 
         try
         {
-            var text = string.Join("\n\n", segments.Select(segment => InlineTags.Strip(segment.Target)));
+            var text = string.Join("\n\n", segments.Select(segment => InlineTags.Strip(segment.EffectiveText)));
             File.WriteAllText(path, text);
             return ExportResult.Ok();
         }

@@ -9,4 +9,7 @@ public sealed class Segment
     public string Target { get; set; } = string.Empty;
     public SegmentStatus Status { get; set; } = SegmentStatus.Empty;
     public DateTimeOffset? UpdatedAt { get; set; }
+
+    /// <summary>Untranslated segments export the original (S2-24: import→export without editing).</summary>
+    public string EffectiveText => string.IsNullOrEmpty(Target) ? Source : Target;
 }

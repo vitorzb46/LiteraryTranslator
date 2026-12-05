@@ -14,7 +14,7 @@ public static class DocxExporter
     public static ExportResult Export(IReadOnlyList<Segment> segments, string path)
     {
         var invalid = segments
-            .Where(segment => !InlineTags.IsValid(segment.Target))
+            .Where(segment => !InlineTags.IsValid(segment.EffectiveText))
             .Select(segment => segment.Ordinal + 1)
             .ToList();
 
@@ -33,7 +33,7 @@ public static class DocxExporter
             foreach (var segment in segments)
             {
                 var paragraph = new Paragraph();
-                foreach (var run in InlineTags.ToRuns(segment.Target))
+                foreach (var run in InlineTags.ToRuns(segment.EffectiveText))
                 {
                     var properties = new RunProperties();
                     if (run.Bold)
