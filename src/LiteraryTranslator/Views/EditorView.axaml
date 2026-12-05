@@ -78,6 +78,7 @@
             <Button.Flyout>
               <MenuFlyout Placement="BottomEdgeAlignedRight">
                 <MenuItem Header="Importar capítulo…" InputGesture="Ctrl+O" Click="OnImportClick" />
+                <MenuItem Header="Importar dicionário/TM (TMX/TBX)…" Click="OnImportResources" />
                 <Separator />
                 <MenuItem Header="Exportar como .txt" InputGesture="Ctrl+E" Click="OnExportTxt" />
                 <MenuItem Header="Exportar como .docx" InputGesture="Ctrl+Shift+E" Click="OnExportDocx" />

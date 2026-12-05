@@ -78,6 +78,34 @@ public class EditorViewModelTests : IDisposable
     }
 
     [Fact]
+    public void ImportResources_AddsTheTmxUnits()
+    {
+        using var editor = CreateEditor();
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".tmx");
+        File.WriteAllText(path, """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <tmx version="1.4">
+              <header creationtool="t" creationtoolversion="1" datatype="plaintext" segtype="sentence" adminlang="en" srclang="en" o-tmf="x"/>
+              <body>
+                <tu><tuv xml:lang="en"><seg>Hello</seg></tuv><tuv xml:lang="pt-BR"><seg>Olá</seg></tuv></tu>
+              </body>
+            </tmx>
+            """);
+
+        try
+        {
+            var result = editor.ImportResources(path);
+
+            Assert.True(result.Success);
+            Assert.Equal(1, _shell.TranslationMemory.CountByProject(_project.Id));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void GlossaryThresholdChange_IsPersisted()
     {
         using var editor = CreateEditor();

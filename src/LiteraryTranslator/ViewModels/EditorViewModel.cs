@@ -214,6 +214,20 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         LoadChapter(selected);
     }
 
+    /// <summary>S3-10: imports a TMX/TBX into the open project's dictionary/TM.</summary>
+    public ResourceImportResult ImportResources(string path)
+    {
+        var importer = new ResourceImportService(_shell.Glossary, _shell.TranslationMemory);
+        var result = importer.ImportAuto(_project.Id, path, _project.SourceLanguage, _project.TargetLanguage);
+        if (result.Success)
+        {
+            ReloadGlossary();
+            RefreshTm();
+        }
+
+        return result;
+    }
+
     public void FlushNow() => _autosave.FlushOnce();
 
     public void Dispose() => _autosave.Dispose();

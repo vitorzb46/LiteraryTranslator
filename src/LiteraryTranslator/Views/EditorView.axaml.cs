@@ -120,6 +120,48 @@ public partial class EditorView : UserControl
         viewModel.ImportChapter(title, result.Text!);
     }
 
+    private async void OnImportResources(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not EditorViewModel viewModel)
+        {
+            return;
+        }
+
+        var topLevel = TopLevel.GetTopLevel(this);
+        if (topLevel is null)
+        {
+            return;
+        }
+
+        var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Importar dicionário/TM",
+            AllowMultiple = true,
+            FileTypeFilter = new[]
+            {
+                new FilePickerFileType("TMX/TBX") { Patterns = new[] { "*.tmx", "*.tbx" } }
+            }
+        });
+
+        foreach (var file in files)
+        {
+            var path = file.TryGetLocalPath();
+            if (path is null)
+            {
+                continue;
+            }
+
+            var result = viewModel.ImportResources(path);
+            if (!result.Success)
+            {
+                viewModel.ErrorMessage = result.Error;
+                return;
+            }
+        }
+
+        viewModel.ErrorMessage = null;
+    }
+
     private async void OnExportTxt(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not EditorViewModel viewModel)
