@@ -102,8 +102,8 @@ Layout `272 | * | 344`, margem 20/16:
 
 - **Segmentos** (esquerda): `ListBox.segments` sobre `EditorViewModel.SegmentRows`; cada linha tem bolinha de status, original, tradução e número. `SelectedRow` é duas vias e cai no mesmo caminho de `Anterior/Próxima` (`FlushNow()` antes de trocar).
 - **Área de trabalho** (centro): cabeçalho do capítulo (`CAPÍTULO` + combo + `⋯` + `⚙` + Anterior/Próxima), card `ORIGINAL` (campo `muted`, somente leitura) e card `TRADUÇÃO` (`TextBox.editor` dentro de `field`, toolbar B/I/U que envolve a seleção em `<b>/<i>/<u>`), rodapé **só com estado**: contador, barra de progresso, "Salvo" e STATUS.
-- **Apoio** (direita): `MEMÓRIA (TM)` com `ScoreLabel` + ação **Usar**, `DICIONÁRIO` com os termos que casam no segmento, `QA` com avisos clicáveis.
-- Dados: `TmRepository.Search` (match exato antes da FTS5 trigram → Jaccard/Levenshtein, threshold por projeto — padrão 0.70, editável no flyout `⚙` do projeto, AD-017), `GlossaryMatcher.Find` (Jaro-Winkler 0.85 / 0.90), `SegmentQa.Check` (alvo vazio/rascunho, número com milhar normalizado, datas normalizadas, tags cruzadas, espaço antes/depois de pontuação, termo não usado por palavra inteira) e `SegmentQa.CheckChapter` (agrupa o capítulo por categoria no botão **Executar QA**).
+- **Apoio** (direita): `MEMÓRIA (TM)` com `ScoreLabel` + ação **Usar**, `DICIONÁRIO` com os termos que casam no segmento e **Gerenciar** (janela de termos), `QA` com avisos clicáveis.
+- Dados: `TmRepository.Search` (match exato antes da FTS5 trigram → Jaccard/Levenshtein, threshold por projeto — padrão 0.70, editável no flyout `⚙` do projeto, AD-017), `GlossaryMatcher.Find` (Jaro-Winkler, threshold por projeto 0,80–0,90 / 0,90 para termos de até 3 caracteres), `SegmentQa.Check` (alvo vazio/rascunho, número com milhar normalizado, datas normalizadas, tags cruzadas, espaço antes/depois de pontuação, termo não usado por palavra inteira) e `SegmentQa.CheckChapter` (agrupa o capítulo por categoria no botão **Executar QA**).
 
 ## Alocação de comandos (AD-020)
 
@@ -113,7 +113,7 @@ Antes de acrescentar um controle ao workspace, classifique-o:
 | --- | --- | --- |
 | **Estado** | progresso, "Salvo", contador, status do segmento | rodapé / barra de estado |
 | **Comando ocasional do documento** | importar capítulo, exportar `.txt`/`.docx` | `⋯` (`Button.tool`) no cabeçalho do capítulo, com atalho |
-| **Preferência do projeto** | debounce, segmentação, threshold da TM | flyout `⚙` (`Button.tool`), com legenda quando só vale para capítulos novos |
+| **Preferência do projeto** | debounce, segmentação, threshold da TM, threshold do dicionário | flyout `⚙` (`Button.tool`), com legenda quando só vale para capítulos novos |
 | **Ação contextual** | Executar QA | cabeçalho do card que mostra o resultado |
 
 Motivo: o cabeçalho quebrava em 1240px e o rodapé misturava estado com configuração. Comando de

@@ -28,6 +28,8 @@
 | AD-022 | The sentence splitter closes and reopens open inline tags at a sentence boundary | S2-3: splitting inside `<i>sim.</i>` produced unbalanced segments | active | 2026-12-05 |
 | AD-023 | `<`/`>` entered as plain text (TXT import, target typing or paste) are stored as `&lt;`/`&gt;`; the toolbar is the only way to insert real tags | S2-13; the escape existed only on the DOCX path | active | 2026-12-05 |
 | AD-024 | Project resource links resolve to the root owner, and creation stores that root, so chains stay flat | S1-9/11: A←B←C left C with an empty dictionary/TM | active | 2026-12-05 |
+| AD-025 | The dictionary Jaro-Winkler threshold is per project (`projects.glossary_threshold`, 0.80–0.90, default 0.85), editable in the `⚙` flyout; terms of ≤3 chars still require 0.90 | criterion 3 (S3) makes it configurable; same additive migration pattern as the TM threshold | active | 2026-12-05 |
+| AD-026 | Glossary terms are managed in a dedicated `GlossaryWindow` (list + form); deleting requires an inline confirmation in the same window | criteria 1/2 (S3); keeping it out of the three-column workbench preserves the reading surface | active | 2026-12-05 |
 
 ## Regras de UI (AD-020)
 
@@ -63,7 +65,8 @@ Atualizado: 2026-12-05.
   projetos (não recursos), S1-41 esconde o progresso com 0 segmentos; S1-26/27 dependem do S4.
 - **Workbench + fatias S2/S3/S6:** layout `272|*|344`; tokens/tipografia/controles/ícones; barra de
   segmentos; painéis TM/dicionário/QA; B/I/U com toggle; import/export `.txt`/`.docx`; segmentação
-  editável; QA do capítulo; TM com match exato normalizado e threshold por projeto.
+  editável; QA do capítulo; TM com match exato normalizado e threshold por projeto; dicionário com
+  **Gerenciar** (janela de termos) e threshold por projeto.
 - **Review:** `review-s1.md` e `review-s2.md` (2026-12-05) reprovaram S1/S2; o fix pass fechou os
   bloqueantes. Re-review: S1 **APROVADO**; S2 **APROVADO** após o B5 (`58783d5`, endurecido em
   `ab83cd3`). Os achados não bloqueantes dos dois reviews ficaram registrados.
@@ -133,7 +136,7 @@ Três commits do usuário, sem testes novos e sem alteração em `.specs`:
 ## Próximo passo
 
 1. S4 (LLM/MyMemory/cache), S5 (TMX/TBX completo + backup `.ltrproj`), S7 (busca/notas/estatísticas) e
-   S8 (ortografia/atalhos); dicionário com threshold por projeto (0.80–0.90).
+   S8 (ortografia/atalhos).
 
 ## Build, run, test
 
@@ -161,6 +164,16 @@ estilo DOCX, entidades `&lt;` no texto, export só com o ordinal) e os slices S4
 - **Review S2 (2026-12-05):** REPROVADO por B1–B4; o fix pass adicionou `79639d3`, `9f04a11`, `273f45a`,
   `85d91b7` e `ddf423c`. O re-review encontrou B5 (escape de digitação/colagem), corrigido em `58783d5`
   e endurecido em `ab83cd3`; **APROVADO**.
+
+## S3 — sub-tasks (um commit por contexto)
+
+- [x] **S3-1** (`8cc3d58`): `GlossaryRepository.Update`/`Delete` + teste (105).
+- [x] **S3-2** (`37574ef`): `projects.glossary_threshold` (0,80–0,90, padrão 0,85),
+  `ProjectSettingsService.TrySetGlossaryThreshold`, `GlossaryMatcher.Find(..., threshold)` e QA com o
+  threshold do projeto, seletor no `⚙`, migração + testes (109).
+- [x] **S3-3** (`bdbba4f`): `GlossaryWindow` + `GlossaryViewModel` (listar/criar/editar/excluir com
+  confirmação) e **Gerenciar** no card do dicionário; testes (113).
+- [x] **S3-4** (`8e4f66a`): ordenação por score e match exato acima do threshold; testes (115).
 
 ## Não repetir
 
