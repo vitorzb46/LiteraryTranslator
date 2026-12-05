@@ -36,23 +36,6 @@ public partial class EditorView : UserControl
         }
     }
 
-    /// <summary>S2-13: literal angle brackets typed in the translation are stored escaped.</summary>
-    private void OnTargetTextInput(object? sender, TextInputEventArgs e)
-    {
-        if (e.Text != "<" && e.Text != ">")
-        {
-            return;
-        }
-
-        e.Handled = true;
-        var insert = e.Text == "<" ? "&lt;" : "&gt;";
-        var text = TargetBox.Text ?? string.Empty;
-        var start = Math.Clamp(TargetBox.SelectionStart, 0, text.Length);
-        var end = Math.Clamp(TargetBox.SelectionEnd, start, text.Length);
-        TargetBox.Text = text[..start] + insert + text[end..];
-        TargetBox.CaretIndex = start + insert.Length;
-    }
-
     private void OnBold(object? sender, RoutedEventArgs e) => Wrap("b");
 
     private void OnItalic(object? sender, RoutedEventArgs e) => Wrap("i");

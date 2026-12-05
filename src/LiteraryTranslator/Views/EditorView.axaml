@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:LiteraryTranslator.Converters"
+             xmlns:controls="using:LiteraryTranslator.Views.Controls"
              x:Class="LiteraryTranslator.Views.EditorView"
              x:CompileBindings="False"
              KeyDown="OnKeyDown">
@@ -194,20 +195,19 @@
             </Grid>
 
             <Border Grid.Row="1" Classes="field" Margin="12,0,12,12">
-              <TextBox x:Name="TargetBox"
+              <controls:EscapingTextBox x:Name="TargetBox"
                        Classes="editor"
                        Text="{Binding TargetText, Mode=TwoWay}"
-                       TextInput="OnTargetTextInput"
                        AcceptsReturn="True"
                        IsUndoEnabled="False"
                        TextWrapping="Wrap"
                        ScrollViewer.VerticalScrollBarVisibility="Auto">
-                <TextBox.KeyBindings>
+                <controls:EscapingTextBox.KeyBindings>
                   <KeyBinding Gesture="Ctrl+Z" Command="{Binding UndoCommand}" />
                   <KeyBinding Gesture="Ctrl+Y" Command="{Binding RedoCommand}" />
                   <KeyBinding Gesture="Ctrl+Shift+Z" Command="{Binding RedoCommand}" />
-                </TextBox.KeyBindings>
-              </TextBox>
+                </controls:EscapingTextBox.KeyBindings>
+              </controls:EscapingTextBox>
             </Border>
           </Grid>
         </Border>
