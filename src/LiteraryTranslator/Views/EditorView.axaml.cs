@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using LiteraryTranslator.Core.Services;
@@ -9,6 +10,31 @@ namespace LiteraryTranslator.Views;
 public partial class EditorView : UserControl
 {
     public EditorView() => InitializeComponent();
+
+    /// <summary>Chapter commands live in the overflow menu; the shortcuts keep them one key away.</summary>
+    private void OnKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (!e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        {
+            return;
+        }
+
+        switch (e.Key)
+        {
+            case Key.O:
+                e.Handled = true;
+                OnImportClick(sender, new RoutedEventArgs());
+                break;
+            case Key.E when e.KeyModifiers.HasFlag(KeyModifiers.Shift):
+                e.Handled = true;
+                OnExportDocx(sender, new RoutedEventArgs());
+                break;
+            case Key.E:
+                e.Handled = true;
+                OnExportTxt(sender, new RoutedEventArgs());
+                break;
+        }
+    }
 
     private void OnBold(object? sender, RoutedEventArgs e) => Wrap("b");
 

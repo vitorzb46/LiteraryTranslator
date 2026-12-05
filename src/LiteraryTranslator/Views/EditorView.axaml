@@ -2,7 +2,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:LiteraryTranslator.Converters"
              x:Class="LiteraryTranslator.Views.EditorView"
-             x:CompileBindings="False">
+             x:CompileBindings="False"
+             KeyDown="OnKeyDown">
 
   <UserControl.Resources>
     <conv:StatusToBrushConverter x:Key="StatusBrush" />
@@ -67,24 +68,77 @@
               </DataTemplate>
             </ComboBox.ItemTemplate>
           </ComboBox>
-          <Button Classes="ghost" Click="OnImportClick" ToolTip.Tip="Importar capítulo"
-                  AutomationProperties.Name="Importar capítulo">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-              <Path Classes="icon" Data="{StaticResource IconUpload}" />
-              <TextBlock Text="Importar" />
-            </StackPanel>
-          </Button>
-          <Button Classes="ghost" Click="OnExportTxt" ToolTip.Tip="Exportar capítulo (.txt)"
-                  AutomationProperties.Name="Exportar capítulo .txt">
-            <TextBlock Text="Exportar .txt" />
-          </Button>
-          <Button Classes="ghost" Click="OnExportDocx" ToolTip.Tip="Exportar capítulo (.docx)"
-                  AutomationProperties.Name="Exportar capítulo .docx">
-            <TextBlock Text="Exportar .docx" />
-          </Button>
         </StackPanel>
 
-        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2">
+          <!-- Commands that act on the chapter: kept next to it, behind one overflow menu. -->
+          <Button Classes="tool" ToolTip.Tip="Importar e exportar"
+                  AutomationProperties.Name="Importar e exportar">
+            <Button.Flyout>
+              <MenuFlyout Placement="BottomEdgeAlignedRight">
+                <MenuItem Header="Importar capítulo…" InputGesture="Ctrl+O" Click="OnImportClick" />
+                <Separator />
+                <MenuItem Header="Exportar como .txt" InputGesture="Ctrl+E" Click="OnExportTxt" />
+                <MenuItem Header="Exportar como .docx" InputGesture="Ctrl+Shift+E" Click="OnExportDocx" />
+              </MenuFlyout>
+            </Button.Flyout>
+            <Path Classes="icon" Data="{StaticResource IconEllipsis}" />
+          </Button>
+
+          <!-- Project preferences: never in the status bar. -->
+          <Button Classes="tool" ToolTip.Tip="Configurações do projeto"
+                  AutomationProperties.Name="Configurações do projeto">
+            <Button.Flyout>
+              <Flyout Placement="BottomEdgeAlignedRight">
+                <Border Classes="card" Width="300">
+                  <StackPanel Spacing="12">
+                    <TextBlock Text="PROJETO" Classes="section" />
+
+                    <StackPanel Spacing="6">
+                      <TextBlock Text="Autosave (debounce)" Classes="caption" />
+                      <ComboBox ItemsSource="{Binding DebounceOptions}"
+                                SelectedItem="{Binding DebounceMs}"
+                                MinWidth="110"
+                                ToolTip.Tip="Tempo de debounce do autosave (ms)" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="6">
+                      <TextBlock Text="Segmentação" Classes="caption" />
+                      <ComboBox ItemsSource="{Binding SegmentationOptions}"
+                                SelectedItem="{Binding SelectedSegmentationOption}"
+                                MinWidth="160"
+                                ToolTip.Tip="Modo de segmentação de novos capítulos">
+                        <ComboBox.ItemTemplate>
+                          <DataTemplate>
+                            <TextBlock Text="{Binding Label}" />
+                          </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                      </ComboBox>
+                      <TextBlock Text="Aplica-se a capítulos novos." Classes="caption" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="6">
+                      <TextBlock Text="Sensibilidade da TM" Classes="caption" />
+                      <ComboBox ItemsSource="{Binding TmThresholdOptions}"
+                                SelectedItem="{Binding SelectedThresholdOption}"
+                                MinWidth="110"
+                                ToolTip.Tip="Score mínimo para sugerir um trecho da memória">
+                        <ComboBox.ItemTemplate>
+                          <DataTemplate>
+                            <TextBlock Text="{Binding Label}" />
+                          </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                      </ComboBox>
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
+              </Flyout>
+            </Button.Flyout>
+            <Path Classes="icon" Data="{StaticResource IconSettings}" />
+          </Button>
+
+          <Border Width="1" Height="20" Background="{DynamicResource HairlineBrush}" Margin="8,0" />
+
           <Button Classes="ghost" Command="{Binding PreviousSegmentCommand}">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <Path Classes="icon" Data="{StaticResource IconChevronLeft}" />
@@ -158,36 +212,18 @@
         </Border>
       </Grid>
 
-      <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto" Margin="0,12,0,0" VerticalAlignment="Center">
-        <TextBlock Text="{Binding SegmentLabel}" Classes="body" VerticalAlignment="Center" />
-
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">
-          <ProgressBar Width="160" Minimum="0" Maximum="100" Value="{Binding ProgressValue}" />
-          <TextBlock Text="{Binding ProgressLabel}" Classes="caption" VerticalAlignment="Center" />
+      <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,12,0,0" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <TextBlock Text="{Binding SegmentLabel}" Classes="body" VerticalAlignment="Center" />
+          <ProgressBar Width="120" MinWidth="0" Minimum="0" Maximum="100" Value="{Binding ProgressValue}" />
           <TextBlock Text="{Binding SaveState}" Classes="caption" VerticalAlignment="Center" />
         </StackPanel>
 
-        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
           <TextBlock Text="STATUS" Classes="section" VerticalAlignment="Center" />
           <ComboBox ItemsSource="{Binding StatusOptions}"
                     SelectedItem="{Binding SelectedStatusOption}"
                     MinWidth="140">
-            <ComboBox.ItemTemplate>
-              <DataTemplate>
-                <TextBlock Text="{Binding Label}" />
-              </DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
-          <TextBlock Text="DEBOUNCE" Classes="section" VerticalAlignment="Center" Margin="8,0,0,0" />
-          <ComboBox ItemsSource="{Binding DebounceOptions}"
-                    SelectedItem="{Binding DebounceMs}"
-                    MinWidth="90"
-                    ToolTip.Tip="Tempo de debounce do autosave (ms)" />
-          <TextBlock Text="SEGMENTAÇÃO" Classes="section" VerticalAlignment="Center" Margin="8,0,0,0" />
-          <ComboBox ItemsSource="{Binding SegmentationOptions}"
-                    SelectedItem="{Binding SelectedSegmentationOption}"
-                    MinWidth="120"
-                    ToolTip.Tip="Modo de segmentação para novos capítulos">
             <ComboBox.ItemTemplate>
               <DataTemplate>
                 <TextBlock Text="{Binding Label}" />
@@ -209,19 +245,7 @@
         <StackPanel Spacing="10">
           <Grid ColumnDefinitions="*,Auto">
             <TextBlock Text="MEMÓRIA (TM)" Classes="section" />
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-              <ComboBox ItemsSource="{Binding TmThresholdOptions}"
-                        SelectedItem="{Binding SelectedThresholdOption}"
-                        MinWidth="72"
-                        ToolTip.Tip="Sensibilidade da TM">
-                <ComboBox.ItemTemplate>
-                  <DataTemplate>
-                    <TextBlock Text="{Binding Label}" />
-                  </DataTemplate>
-                </ComboBox.ItemTemplate>
-              </ComboBox>
-              <TextBlock Text="{Binding TmSuggestions.Count}" Classes="caption" VerticalAlignment="Center" />
-            </StackPanel>
+            <TextBlock Grid.Column="1" Text="{Binding TmSuggestions.Count}" Classes="caption" VerticalAlignment="Center" />
           </Grid>
 
           <TextBlock Text="Nenhum trecho parecido na memória ainda." Classes="caption"

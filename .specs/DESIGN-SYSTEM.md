@@ -101,13 +101,47 @@ anterior, `#7B7263`, dava ~4.0:1 e reprovava em texto pequeno). `AccentBrush` so
 Layout `272 | * | 344`, margem 20/16:
 
 - **Segmentos** (esquerda): `ListBox.segments` sobre `EditorViewModel.SegmentRows`; cada linha tem bolinha de status, original, tradução e número. `SelectedRow` é duas vias e cai no mesmo caminho de `Anterior/Próxima` (`FlushNow()` antes de trocar).
-- **Área de trabalho** (centro): cabeçalho do capítulo, card `ORIGINAL` (campo `muted`, somente leitura) e card `TRADUÇÃO` (`TextBox.editor` dentro de `field`, toolbar B/I/U que envolve a seleção em `<b>/<i>/<u>`), rodapé com contador, progresso, estado de salvamento e status.
+- **Área de trabalho** (centro): cabeçalho do capítulo (`CAPÍTULO` + combo + `⋯` + `⚙` + Anterior/Próxima), card `ORIGINAL` (campo `muted`, somente leitura) e card `TRADUÇÃO` (`TextBox.editor` dentro de `field`, toolbar B/I/U que envolve a seleção em `<b>/<i>/<u>`), rodapé **só com estado**: contador, barra de progresso, "Salvo" e STATUS.
 - **Apoio** (direita): `MEMÓRIA (TM)` com `ScoreLabel` + ação **Usar**, `DICIONÁRIO` com os termos que casam no segmento, `QA` com avisos clicáveis.
-- Dados: `TmRepository.Search` (match exato antes da FTS5 trigram → Jaccard/Levenshtein, threshold por projeto — padrão 0.70, editável no painel, AD-017), `GlossaryMatcher.Find` (Jaro-Winkler 0.85 / 0.90), `SegmentQa.Check` (alvo vazio/rascunho, número com milhar normalizado, datas normalizadas, tags cruzadas, espaço antes/depois de pontuação, termo não usado por palavra inteira) e `SegmentQa.CheckChapter` (agrupa o capítulo por categoria no botão **Executar QA**).
+- Dados: `TmRepository.Search` (match exato antes da FTS5 trigram → Jaccard/Levenshtein, threshold por projeto — padrão 0.70, editável no flyout `⚙` do projeto, AD-017), `GlossaryMatcher.Find` (Jaro-Winkler 0.85 / 0.90), `SegmentQa.Check` (alvo vazio/rascunho, número com milhar normalizado, datas normalizadas, tags cruzadas, espaço antes/depois de pontuação, termo não usado por palavra inteira) e `SegmentQa.CheckChapter` (agrupa o capítulo por categoria no botão **Executar QA**).
+
+## Alocação de comandos (AD-020)
+
+Antes de acrescentar um controle ao workspace, classifique-o:
+
+| Natureza | Exemplo | Onde fica |
+| --- | --- | --- |
+| **Estado** | progresso, "Salvo", contador, status do segmento | rodapé / barra de estado |
+| **Comando ocasional do documento** | importar capítulo, exportar `.txt`/`.docx` | `⋯` (`Button.tool`) no cabeçalho do capítulo, com atalho |
+| **Preferência do projeto** | debounce, segmentação, threshold da TM | flyout `⚙` (`Button.tool`), com legenda quando só vale para capítulos novos |
+| **Ação contextual** | Executar QA | cabeçalho do card que mostra o resultado |
+
+Motivo: o cabeçalho quebrava em 1240px e o rodapé misturava estado com configuração. Comando de
+**documento** não vai para a barra do aplicativo (lá vivem Projetos e tema, que são globais).
+
+## Menus e flyouts
+
+- `MenuFlyout` no `Button.Flyout` do `⋯`; cada `MenuItem` declara `InputGesture` (`Ctrl+O`, `Ctrl+E`,
+  `Ctrl+Shift+E`) — o texto do atalho aparece no menu e o handler fica no code-behind do `EditorView`.
+- `Flyout` do `⚙`: o apresentador é só moldura; **o card interno é a superfície**.
+- Estilos (em `Controls.axaml`):
+  - `FlyoutPresenter` — `Background=Transparent`, `BorderThickness=0`, `Padding=0`.
+  - `MenuFlyoutPresenter` — `PanelBrush` + `HairlineBrush` + `RadiusMd` + `Padding=4`.
+- Ícone sozinho exige `ToolTip.Tip` **e** `AutomationProperties.Name`.
+
+## Atalhos
+
+| Atalho | Ação |
+| --- | --- |
+| `Ctrl+O` | Importar capítulo (`.txt`/`.docx`) |
+| `Ctrl+E` | Exportar capítulo `.txt` |
+| `Ctrl+Shift+E` | Exportar capítulo `.docx` |
+| `Ctrl+Z` / `Ctrl+Y` / `Ctrl+Shift+Z` | Undo / redo do segmento |
+| `Ctrl+B` / `Ctrl+I` / `Ctrl+U` | (toolbar B/I/U) envolve a seleção em `<b>`/`<i>`/`<u>` |
 
 ## Pendências de design (não são bugs)
 
 - Barra de título nativa do sistema (AD-013) — white/cream não conversa com o canvas no tema claro.
 - Placeholders do Fluent mantêm o cinza padrão (contraste baixo).
 - Painel de "contexto" (vizinhos do segmento) foi absorvido pela barra de segmentos.
-- QA por capítulo com resultados agrupados (S6) ainda não existe; hoje é por segmento.
+- QA do capítulo é agrupado por categoria em `SegmentQa.CheckChapter` (**Executar QA**); o painel lateral mostra apenas os avisos do segmento atual.

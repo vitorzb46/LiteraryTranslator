@@ -14,6 +14,7 @@ O estado exato e as pendências de aceitação ficam em [`.specs/STATE.md`](.spe
 - Projetos e capítulos: criação com idiomas, segmentação (parágrafos/sentenças) e contexto fixo da obra; **vincular** dicionário e/ou TM de outro projeto (recurso compartilhado); **importar vários arquivos** TMX/TBX na criação; cada projeto sempre tem dicionário/TM (vazios se nada for escolhido).
 - Importação de capítulo `.txt`: dividido em parágrafos (padrão) ou sentenças, abrindo o editor.
 - **Estação de trabalho em três colunas**: barra de segmentos (status, original e tradução) à esquerda, área de trabalho ao centro, apoio à direita. Selecionar uma linha, "Anterior" e "Próxima" usam o mesmo caminho, com flush do autosave antes de trocar de segmento.
+- **Barra do capítulo enxuta**: `⋯` guarda importar/exportar (`.txt`/`.docx`) com os atalhos `Ctrl+O`, `Ctrl+E` e `Ctrl+Shift+E`; `⚙` abre as preferências do projeto (debounce, segmentação, threshold da TM) em flyout. O rodapé mostra só estado: contador, progresso, "Salvo" e STATUS.
 - **Memória de tradução** em dois estágios: o match exato é buscado antes; a FTS5 `trigram` gera candidatos e o score final vem de N-Gram (Jaccard) com Levenshtein normalizado; cada sugestão mostra o percentual e a ação **Usar**, que preenche o destino pelo mesmo caminho de edição (autosave/undo). O threshold é por projeto (30%–100%, padrão 70%, AD-017).
 - **Dicionário**: casamento dos termos do glossário contra o original com Jaro-Winkler (`0,85`; `0,90` para termos de até 3 caracteres), exibindo original → equivalente.
 - **QA por segmento e do capítulo**: alvo vazio ou rascunho, número com milhar normalizado, datas normalizadas (`01/02/2024` ≠ `02/01/2024`), tags cruzadas, espaço antes/depois de pontuação (sem falso positivo em `1,000`/`10:30`) e termo de glossário não usado por palavra inteira. Cada aviso é clicável; o botão **Executar QA** roda o capítulo inteiro e agrupa os resultados por categoria.
@@ -26,7 +27,6 @@ O estado exato e as pendências de aceitação ficam em [`.specs/STATE.md`](.spe
 ### O que ainda não existe
 
 - Tradução por LLM compatível com OpenAI, cache via TM, fallback MyMemory e modo offline (S4).
-- QA do capítulo inteiro, com resultados agrupados por categoria (S6) — hoje o QA é por segmento.
 - Busca, notas, estatísticas e export bilíngue (S7); ortografia/gramática e atalhos globais (S8).
 - Chrome de janela próprio: a barra de título é a do sistema (AD-013).
 
@@ -88,4 +88,4 @@ tests/
   usam named pipes que o sandbox bloqueia; em uma máquina normal os comandos acima rodam sem ajustes.
   Ver `.specs/LESSONS.md`.
 - As capturas de tela usadas para revisar o visual ficam fora do versionamento (`.dsh/`).
-- Os commits remotos de 2026-12-03 (TM exato, retry do autosave, QA avançado) não trouxeram testes; os fixes locais adicionaram 11 (64 no total). A suíte pode não rodar em alguns sandboxes (ver `.specs/LESSONS.md` §1).
+- A suíte (95 testes) roda verde quando o testhost tem acesso ampliado; em sandbox confinado ela aborta em `Process.set_EnableRaisingEvents` (ver `.specs/LESSONS.md` §1).

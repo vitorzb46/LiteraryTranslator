@@ -162,9 +162,24 @@ flag em `App.axaml.cs`, capturar, e **remover arquivo + flag no mesmo turno**. C
 `git status` que não sobrou nada. Semear dados de apoio idem: marcar as linhas (`note='demo'` /
 prefixo no texto), capturar e apagar, confirmando `0 rows removed` na segunda passada.
 
+**O processo morre quando o comando termina.** O app iniciado dentro de um comando com
+`danger-full-access` não sobrevive ao fim da chamada (job object). Lançar, clicar, capturar e matar
+precisa acontecer **na mesma** chamada — não dá para "abrir numa" e "capturar noutra".
+
+**Confirme o clique antes de concluir.** Coordenadas mudam quando a barra muda; se o menu não abriu,
+recorte a região e meça em vez de repetir o clique. Prints de 160×28 ou preto significam janela
+minimizada (`rect = −32000,−32000`) ou `PrintWindow` falhando — use `ShowWindow(9)` e `CopyFromScreen`.
+
+**Recorte e amplie a região suspeita** (`Graphics.DrawImage` num bitmap maior com
+`NearestNeighbor`) antes de julgar detalhe de 1px; o screenshot inteiro engana (foi assim que um
+`ProgressBar` de 160px passou por 120px em duas rodadas).
+
 ## 9. Outros detalhes que economizam tempo
 
 - `Grid.ColumnSpacing`/`RowSpacing` existem no 12.2 (usados na workbench) — não precisa de margens.
+- `ProgressBar` do Fluent aplica **largura mínima** (~200px) mesmo com `Width` menor; para uma barra
+  estreita declare `Width="120"` **e** `MinWidth="0"`. Foi o que destravou o rodapé (a barra empurrava
+  o grupo do STATUS e o texto se sobrepunha).
 - `x:CompileBindings="False"` segue em todas as views. Ligar binding compilado é refatoração à parte:
   exige `x:DataType` em cada view e em cada `DataTemplate`.
 - `Application.TryGetResource(key, variant, out var value)` é o jeito certo de buscar brush no

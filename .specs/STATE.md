@@ -23,6 +23,16 @@
 | AD-017 | The TM threshold is per project (`projects.tm_threshold`, 0.30–1.00, default 0.70), editable in the TM panel and migrated additively with `EnsureColumn` | criterion 8 (S3) requires it; the column + additive migration keeps existing databases working | active | 2026-12-03 |
 | AD-018 | The editor is a three-column workbench: ORIGINAL above TRADUÇÃO (not side-by-side), and the segment board replaces the separate context selector; supersedes S1-18/20/21 | user requested the workbench ("novo workbench") and asked to publish it; the board supplies chapter-wide context | active | 2026-12-01 |
 | AD-019 | Autosave: async flush retries 3 attempts with 2 s backoff; the synchronous flush (`FlushOnce`, close/leave) makes one attempt and never waits on backoff | commit `c8cf674` + local fix; keeps the pending save on failure without freezing the UI | active | 2026-12-03 |
+| AD-020 | Workspace chrome follows command frequency: state stays in the footer (counter, progress, save), occasional chapter commands live behind `⋯` in the chapter header (with `Ctrl+O`/`Ctrl+E`/`Ctrl+Shift+E`), and project preferences (debounce, segmentation, TM threshold) live behind `⚙` in a flyout — not in the status bar | the header overflowed at 1240px ("Próxima" clipped) and the footer mixed state with configuration; menu/status-bar placement was chosen over a global "Arquivo" menu because import/export act on the open chapter, not the app | active | 2026-12-04 |
+
+## Regras de UI (AD-020)
+
+- Rodapé mostra **estado**, nunca configuração: contador, progresso, "Salvo", STATUS.
+- Comando que age no **capítulo** mora no cabeçalho do capítulo, atrás de `⋯`; atalho obrigatório para
+  o que sai da vista.
+- **Preferência do projeto** (debounce, segmentação, threshold) vive no flyout `⚙`, com legenda quando
+  só vale para o futuro ("aplica-se a capítulos novos").
+- Ação **contextual** (Executar QA) fica no card que mostra o resultado dela.
 
 ## References
 
@@ -33,7 +43,11 @@
 
 ## Estado atual
 
-Atualizado: 2026-12-03.
+Atualizado: 2026-12-04.
+
+- **UI (2026-12-04):** barra do capítulo com menu `⋯` (importar / exportar `.txt` / `.docx`, atalhos
+  `Ctrl+O`, `Ctrl+E`, `Ctrl+Shift+E`) e `⚙` com as preferências do projeto (debounce, segmentação,
+  threshold da TM) em flyout; rodapé reduzido a estado; 95 testes verdes.
 
 - Branch `master`, em dia com `origin/master`. Commits: `5b124b7` (S1), `003ec58` (fix S1),
   `2485a53` (workbench + docs), do remoto `91b33b8` (TM exato/bm25), `c8cf674` (retry do autosave),
