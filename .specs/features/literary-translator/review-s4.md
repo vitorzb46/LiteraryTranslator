@@ -287,3 +287,103 @@ texto.
 - Sem drift em `DESIGN-SYSTEM.md`: não há tela S4 nova; a UI de provedores/estatísticas é S4-5/S4-6.
 - `STATE.md:65` ("S1-26/27 dependem do S4") continua verdadeiro: o core não tem gancho de flush
   (N9), e isso deve entrar na UI de tradução.
+
+## Re-review (2026-12-06)
+
+**Scope.** `HEAD = cfdf116` (`dda9e97` B1/B2, `3df9eb2` B3, `d6b3adf` rename/ativo, `cfdf116` docs).
+Working tree limpo; o review original acima foi preservado (o commit só o trouxe para o git). Rodei
+de novo os probes de B1/B2/B3 sobre as assemblies de HEAD e verifiquei os extras de rename, ativo
+único e target vazio. O **149/149** local do lead confere; o build completo segue bloqueado neste
+sandbox (ver abaixo).
+
+**VEREDITO: APROVADO.**
+
+Os três bloqueantes foram fechados no core; não encontrei novo bloqueante. Resta um resíduo
+não bloqueante de rename case-only (N14) e o `query.Length` ainda contar code units UTF-16 em vez de
+runes (N15), além dos resíduos originais de UI/integração.
+
+### Per-finding status
+
+| Finding | Status | Evidência |
+| --- | --- | --- |
+| **B1 — cota em bytes, não caracteres (S4-28/25/26)** | **corrigido** | `MyMemoryClient.cs:38` agora debita `query.Length`; teste `Client_ChargesCharactersNotBytes` (`MyMemoryTests.cs:109-120`) prova 300 caracteres acentuados → 300; probe: `qChars=300 qBytes=500 quotaUsed=300 limit=5000`. O `q` continua limitado a 500 **bytes** (`TruncateToBytes`), que é o S4-27. |
+| **B2 — sem seleção do MyMemory quando não há LLM (S4-24/10)** | **corrigido** | `TranslationService` ganhou o overload `(tm, llm, myMemory, offline)` e faz `var translator = _llm ?? _myMemory` (`TranslationService.cs:37-47,79-88`); o overload antigo delega com `myMemory: null` (`:32-35`). Teste `NoLlm_FallsBackToMyMemory` (`TranslationServiceTests.cs:86-97`); probe: `noLlmMyMemory=Translated target=via mymemory mmCalls=1`, `both=Translated target=via llm` (fallback 0), `offline=Offline` com 0 chamadas, ambos nulos → `Error`. |
+| **B3 — contexto adicional sem edição/persistência (S4-19)** | **corrigido** | `ProjectRepository.UpdateFixedContext` (`ProjectRepository.cs:77-86`) + `ProjectSettingsService.SetFixedContext` (`ProjectSettingsService.cs:27-28`, trim); testes `FixedContext_IsPersisted` (`ProjectSettingsServiceTests.cs:60-71`) e `UpdatedProjectContext_ChangesThePrefix` (`PromptBuilderTests.cs:60-71`); probe: `contextStored=New context. prefixChanged=True prefixHasNew=True`. A UI de edição continua S4-6, como previsto. |
+| **Extra — rename move a credencial** | **corrigido** (nomes distintos) | `ProviderService.Save` lê o provedor antes do update e move `LiteraryTranslator/<antigo>` para `<novo>` (`ProviderService.cs:53,63-74`); teste `Rename_MovesTheCredentialToTheNewTarget` (`ProviderServiceTests.cs:70-80`); probe: `maskAfterRename=••••••`, `oldTargetKept=False`, `newTargetExists=True`. Resíduo case-only em **N14**. |
+| **Extra — um único provedor ativo ao salvar** | **corrigido** | `Save` chama `SetActive` quando `provider.IsActive` (`ProviderService.cs:81-84`); teste `SavingAnActiveProvider_KeepsOnlyOneActive` (`ProviderServiceTests.cs:82-94`); probe: `activeCount=1 activeName=B`. |
+| **Extra — target vazio vira erro (S4-38)** | **corrigido** | `TranslationService.cs:96-99` trata `Success && IsNullOrWhiteSpace(Target)` como `Error`; teste `TranslatorEmptyTarget_ReturnsError` (`TranslationServiceTests.cs:99-108`); probe: `emptyTarget=Error target=<null> msg=O tradutor retornou uma tradução vazia.` O caminho de falha HTTP continua `Error` com target nulo (teste `TranslatorFailure_ReturnsErrorWithoutTarget`). |
+| **N1 original — chave órfã ao renomear** | **corrigido** para nomes distintos | Mesmo teste/probe acima; o alvo antigo é apagado. Ver N14 para o caso case-only. |
+| **N2 original — sucesso com target vazio** | **corrigido** | O guard de `TranslationService.cs:96-99` cobre `""`/`null`/whitespace. |
+| **N4 original — target case-insensitive vs nome case-sensitive** | **em aberto** | Ver **N14**; o fix não normaliza o nome nem o `UNIQUE`. |
+| **N5 original — mais de um ativo na criação** | **corrigido** | `Save` normaliza via `SetActive`; teste acima. |
+| **N9 original — sem gancho de flush (S1-26/27)** | **em aberto** (UI S4-6) | `TranslationService` continua sem `AutosaveCoordinator`; a UI terá de chamar `FlushNow()` antes. |
+
+### New non-blocking findings
+
+- **N14 — Rename case-only apaga a chave; nomes case-duplicados compartilham a credencial.** O alvo
+  do Windows Credential Manager é case-insensitive, mas `ProviderService.Save` compara os nomes com
+  `StringComparison.Ordinal` (`ProviderService.cs:64`) e o banco usa `name TEXT NOT NULL UNIQUE`
+  case-sensitive (`AppDatabase.cs:242`) + `GetByName` case-sensitive (`ProviderService.cs:47`).
+  Reproduzi com um `ICredentialStore` case-insensitive (como o Credential Manager):
+  - renomear `OpenAI` → `openai` → `hasKeyAfterCaseRename=False` e `keysAfterCaseRename=` (o
+    `Save` novo grava o alvo e o `Delete` do alvo antigo remove a mesma entrada);
+  - criar `Alpha` e `alpha` → ambos salvam, `hasA=True`/`hasB=True`; `Delete(Alpha)` → `hasB=False`.
+  Correção: comparar com `OrdinalIgnoreCase` no bloco de rename (não apagar quando o alvo é o mesmo
+  case-insensitive), normalizar o nome antes de compor o target e/ou `UNIQUE ... COLLATE NOCASE`.
+  Não é bloqueante para o core porque exige rename case-only ou dois provedores que só diferem em
+  caixa; a UI de provedores (S4-5) pode normalizar antes de chegar aqui.
+- **N15 — A cota agora conta `query.Length` (code units UTF-16), não runes.** Para texto BMP
+  (português, inglês) é igual a caracteres; para um code point suplementar (emoji, CJK raro) conta
+  2. O teste `Client_ChargesCharactersNotBytes` usa `"ção"` (BMP) e passa; se o critério for
+  "caracteres" Unicode, troque por `query.EnumerateRunes().Count()`. Não bloqueante.
+- **N16 — B3 não tem teste ponta-a-ponta.** `FixedContext_IsPersisted` prova o
+  `SetFixedContext`/reload e `UpdatedProjectContext_ChangesThePrefix` prova o builder com a
+  propriedade em memória; falta um teste `SetFixedContext` → `Get` → `PromptBuilder.Build` que
+  verifique o prefixo com o texto relido. Probe manual confirma; teste fixaria.
+- **N17 — O overload de 3 argumentos de `TranslationService` continua como armadilha.** Ele delega
+  com `myMemory: null` (`TranslationService.cs:32-35`): um chamador que use o overload antigo com
+  LLM nulo volta ao `Error`, sem fallback. Não há chamador em `src`; a UI S4-6 deve usar o overload
+  de 4 argumentos (ou o de 3 deve ser removido/marcado obsoleto).
+- Resíduos originais ainda abertos, sem mudança: **N3** (`HttpClient.BaseAddress` relativo), **N6**
+  (cota debitada antes de HTTP falhar/cancelar), **N7** (truncamento de 500 bytes silencioso), **N8**
+  (taxa de cache derivada, não coluna), **N10** (`Delete` usa o nome do objeto passado, não o do
+  banco), **N11** (preço por linha de provedor), **N12** (sem índice em `usage_records`) e **N13**
+  (lacunas de teste; os novos testes reduzem parte delas).
+
+### Regressões e verificação no HEAD
+
+- **Provider save/delete.** 149/149; `ProviderServiceTests` (save, ativo, validação, rename, ativo
+  único, delete) passam; probes de rename e ativo acima. `Delete` de objeto stale continua N10.
+- **TM-first.** Nenhuma mudança no `TmRepository`; testes exact/suggestion/below e probe
+  `exact=Exact target=Olá.` passam. `TranslationService` só mudou depois da TM (seleção/validação).
+- **Cota.** Teste novo + probe; `Client_CapsTheQueryAt500Bytes` e os testes de reset/warning/exhausted
+  continuam passando.
+- **Prompt.** Prefixo estável inalterado; probe `prefixEqual=True suffixDiff=True`; o novo
+  `SetFixedContext` só entra no prefixo quando o `Project` relido é passado.
+- **Schema/startup/UI.** `git diff 64b7852..HEAD -- AppDatabase.cs src/LiteraryTranslator src/LiteraryTranslator.Desktop`
+  está vazio: o fix pass não mexeu em schema nem na UI. Startup inalterado.
+- **Build.** O comando prescrito continua **exit 1** com `MSB3883 ... \\.\pipe\LOCAL\dotnet_…` no
+  Core (sandbox `workspace-write`, approvals desabilitados). Compilei de novo todos os `.cs` do Core
+  de HEAD com `csc.dll` + ref pack .NET 10 + `System.Text.RegularExpressions.Generator.dll`:
+  **exit 0** (só os dois CS1701 de identidade de assembly de pacote). Binários de HEAD: Core
+  `10:58:21`, Tests `10:58:57`; o fonte mais novo é `ProviderServiceTests.cs` `10:58:44`.
+- **Testes.** `dotnet test ... --no-build` continua abortando **antes de qualquer teste** com
+  `UnauthorizedAccessException` no named pipe. Runner in-process de reflexão sobre
+  `tests/LiteraryTranslator.Tests/bin/Debug/net10.0/LiteraryTranslator.Tests.dll`:
+  **`PASS=149 FAIL=0 SKIP=0 TOTAL=149`** (exit 0). Contagem estática: **149 `[Fact]`, 0
+  `[Theory]`, 0 `Skip`**. Bate com o 149/149 local do lead.
+- **Não feito.** Sem GUI; sem `dotnet build` completo (sandbox). A UI de S4-5/S4-6 continua
+  inexistente; os critérios deferidos continuam julgados por contrato.
+
+### Doc drift no HEAD
+
+- **`README.md:54` e `README.md:91`** agora dizem **149 testes**, que confere com a execução; o
+  review original citava 142 (histórico, não é drift do HEAD).
+- **`STATE.md:66-68`** agora descreve "seleção MyMemory", "contexto adicional persistido" e "cota
+  diária em caracteres": confere com o código para texto BMP; N14/N15 são as ressalvas.
+- **`STATE.md:202-204`** registra o review original REPROVADO e o fix pass (149 testes), mas ainda
+  **não** registra este re-review/veredito APROVADO; o lead precisa acrescentar a linha.
+- **`STATE.md:197`** mantém "S4-4 ... 7 testes (142)" como registro histórico do commit `ba4895d`;
+  o total atual (149) aparece em `:202-204`/README; não é contradição, mas pode ser lido como
+  desatualizado se alguém procurar o total na linha da sub-task.
+- Sem drift em `DESIGN-SYSTEM.md`: não há tela S4 nova; providers/estatísticas continuam S4-5/S4-6.

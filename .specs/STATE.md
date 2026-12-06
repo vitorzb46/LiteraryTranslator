@@ -202,6 +202,9 @@ estilo DOCX, entidades `&lt;` no texto, export só com o ordinal) e os slices S4
 - **Review S4 core (2026-12-06):** REPROVADO por B1 (cota em bytes, não caracteres), B2 (sem seleção do
   MyMemory quando não há LLM) e B3 (contexto adicional sem edição/persistência); o fix pass adicionou
   `dda9e97`, `3df9eb2` e `d6b3adf` (149 testes).
+- **Re-review S4 core (2026-12-06):** **APROVADO** — B1/B2/B3 corrigidos, sem bloqueantes. Novos não
+  bloqueantes: N14 (rename só de caixa perde a chave), N15 (contagem em unidades UTF-16), N16 (teste
+  combinado do contexto) e N17 (S4-6 deve usar o ctor de 4 args do `TranslationService`).
 
 ## Não repetir
 
