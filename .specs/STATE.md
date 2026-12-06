@@ -63,6 +63,9 @@ Atualizado: 2026-12-05.
   status, progresso (com percentual), undo/redo, tema, import TMX/TBX, recursos vinculados/importados.
   S1-8/9/10/11 e F6 resolvidos; 18/20/21 superseded por AD-018. Parciais conhecidos: S1-10 lista
   projetos (não recursos), S1-41 esconde o progresso com 0 segmentos; S1-26/27 dependem do S4.
+- **S4 (núcleo):** `llm_providers` + chave no Windows Credential Manager; `TranslationService` TM-first;
+  `PromptBuilder` em duas zonas; `UsageService` (custo/cache); `MyMemoryClient` com cota diária. Faltam
+  o cliente LLM (`AgentFrameworkToolkit.OpenAI`) e a UI (S4-5/S4-6).
 - **Workbench + fatias S2/S3/S6:** layout `272|*|344`; tokens/tipografia/controles/ícones; barra de
   segmentos; painéis TM/dicionário/QA; B/I/U com toggle; import/export `.txt`/`.docx`; segmentação
   editável; QA do capítulo; TM com match exato normalizado e threshold por projeto; dicionário com
@@ -135,8 +138,8 @@ Três commits do usuário, sem testes novos e sem alteração em `.specs`:
 
 ## Próximo passo
 
-1. S4 (LLM/MyMemory/cache), S5 (TMX/TBX completo + backup `.ltrproj`), S7 (busca/notas/estatísticas) e
-   S8 (ortografia/atalhos).
+1. S4-5 (cliente LLM via `AgentFrameworkToolkit.OpenAI`) e S4-6 (UI); depois S5 (TMX/TBX completo +
+   backup `.ltrproj`), S7 (busca/notas/estatísticas) e S8 (ortografia/atalhos).
 
 ## Build, run, test
 
@@ -181,6 +184,20 @@ estilo DOCX, entidades `&lt;` no texto, export só com o ordinal) e os slices S4
   bloqueantes registrados: N13 (projeto sem capítulo esconde o `⋯`), N14 (import sem contagem), N15
   (multi-arquivo não atômico), N16 (`_pendingDelete` sobrevive a Novo/Editar; inalcançável pela UI) e
   N17 (lacunas de teste).
+
+## S4 — sub-tasks (um commit por contexto)
+
+- [x] **S4-1** (`5f96906`): provedores (`llm_providers`), `ICredentialStore`/`WindowsCredentialStore`
+  (Meziantou), `ProviderService` com máscara/ativo; 4 testes (122).
+- [x] **S4-2** (`680b433`): `TranslationService` TM-first (exato → reusa; fuzzy ≥ threshold → sugere;
+  senão tradutor; offline/erro sem gravar target); 6 testes (128).
+- [x] **S4-3** (`fc8c0ec`): `PromptBuilder` (prefixo estável + sufixo), `usage_records`, `UsageService`
+  (custo e cache por sessão/projeto); 7 testes (135).
+- [x] **S4-4** (`ba4895d`): `MyMemoryClient` (500 bytes, 5k/50k, reset à meia-noite) + `MyMemoryQuota`;
+  7 testes (142).
+- [ ] **S4-5**: `OpenAiTranslator` via `AgentFrameworkToolkit.OpenAI` + leitura de `cached_tokens`.
+- [ ] **S4-6**: UI — tela de provedores, Traduzir + Reutilizar/Editar/Nova tradução, hints
+  MyMemory/offline e custo.
 
 ## Não repetir
 
