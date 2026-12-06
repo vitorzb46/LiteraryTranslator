@@ -68,6 +68,32 @@ public class ProviderServiceTests : IDisposable
     }
 
     [Fact]
+    public void Rename_MovesTheCredentialToTheNewTarget()
+    {
+        var provider = Provider("OpenAI", "gpt-4o");
+        _service.Save(provider, "k");
+        provider.Name = "OpenAI 2";
+
+        Assert.True(_service.Save(provider, null));
+        Assert.True(_service.HasKey(provider));
+        Assert.False(_credentials.Items.ContainsKey("LiteraryTranslator/OpenAI"));
+    }
+
+    [Fact]
+    public void SavingAnActiveProvider_KeepsOnlyOneActive()
+    {
+        var first = Provider("A", "m");
+        first.IsActive = true;
+        var second = Provider("B", "m");
+        second.IsActive = true;
+
+        Assert.True(_service.Save(first, null));
+        Assert.True(_service.Save(second, null));
+
+        Assert.Single(_service.GetAll(), provider => provider.IsActive);
+    }
+
+    [Fact]
     public void Delete_RemovesTheProviderAndItsKey()
     {
         var provider = Provider("OpenAI", "gpt-4o");

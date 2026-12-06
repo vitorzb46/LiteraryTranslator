@@ -50,6 +50,7 @@ public sealed class ProviderService
             return false;
         }
 
+        var existing = provider.Id == 0 ? null : _providers.Get(provider.Id);
         if (provider.Id == 0)
         {
             _providers.Create(provider);
@@ -59,9 +60,27 @@ public sealed class ProviderService
             _providers.Update(provider);
         }
 
+        // Renaming the provider must move the credential, not orphan it under the old target.
+        if (existing is not null && !string.Equals(existing.Name, provider.Name, StringComparison.Ordinal))
+        {
+            var oldTarget = TargetPrefix + existing.Name;
+            var oldKey = _credentials.Read(oldTarget);
+            if (!string.IsNullOrEmpty(oldKey))
+            {
+                _credentials.Save(TargetPrefix + provider.Name, oldKey);
+            }
+
+            _credentials.Delete(oldTarget);
+        }
+
         if (!string.IsNullOrWhiteSpace(apiKey))
         {
             _credentials.Save(TargetPrefix + provider.Name, apiKey);
+        }
+
+        if (provider.IsActive)
+        {
+            _providers.SetActive(provider.Id);
         }
 
         return true;
