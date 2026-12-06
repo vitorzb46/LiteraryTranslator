@@ -81,6 +81,11 @@ public partial class MainWindowViewModel : ObservableObject
 
     public void ShowProjects()
     {
+        if (_activeEditor?.IsBusy == true)
+        {
+            return;
+        }
+
         FlushAndDisposeEditor();
         ShellTitle = "LiteraryTranslator";
         CurrentView = new ProjectsViewModel(this);
@@ -91,6 +96,11 @@ public partial class MainWindowViewModel : ObservableObject
 
     public void OpenProject(Project project)
     {
+        if (_activeEditor?.IsBusy == true)
+        {
+            return;
+        }
+
         FlushAndDisposeEditor();
         ShellTitle = project.Name;
         var editor = new EditorViewModel(this, project);

@@ -20,6 +20,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     private readonly MainWindowViewModel _shell;
     private readonly Project _project;
     private readonly Func<TranslationService>? _translationFactory;
+    private Chapter? _loadedChapter;
     private readonly UndoStack _undo = new();
     private readonly AutosaveCoordinator _autosave;
     private List<Segment> _segments = new();
@@ -235,6 +236,11 @@ public partial class EditorViewModel : ObservableObject, IDisposable
 
     public void ImportChapter(string title, string text)
     {
+        if (IsBusy)
+        {
+            return;
+        }
+
         FlushNow();
         var service = new ChapterImportService(_shell.Chapters, _shell.Segments);
         var chapter = service.Import(_project.Id, title, text, _project.Segmentation);
@@ -304,6 +310,15 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     {
         if (_suppress || value is null)
         {
+            return;
+        }
+
+        if (IsBusy)
+        {
+            // B1: an in-flight translation still owns the loaded chapter.
+            _suppress = true;
+            SelectedChapter = _loadedChapter;
+            _suppress = false;
             return;
         }
 
@@ -575,8 +590,8 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     {
         var provider = _shell.ProviderSettings.GetActive();
         var hasLlm = provider is not null && !string.IsNullOrWhiteSpace(_shell.ProviderSettings.GetApiKey(provider));
-        IsMyMemoryHint = !hasLlm;
         IsOffline = _shell.Settings.Get("offline") == "true";
+        IsMyMemoryHint = !hasLlm && !IsOffline;
         IsQuotaWarning = IsMyMemoryHint &&
                          new MyMemoryQuota(_shell.Settings).IsWarning(_shell.Settings.Get("mymemory_email"));
 
@@ -681,6 +696,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     {
         // Criterion 25/26/28: never drop a pending write when the chapter changes.
         FlushNow();
+        _loadedChapter = chapter;
         _segments = _shell.Segments.GetByChapter(chapter.Id).ToList();
         ClearChapterQa();
         _currentIndex = 0;

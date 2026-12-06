@@ -63,6 +63,7 @@
           <TextBlock Text="CAPÍTULO" Classes="section" VerticalAlignment="Center" />
           <ComboBox ItemsSource="{Binding Chapters}"
                     SelectedItem="{Binding SelectedChapter}"
+                    IsEnabled="{Binding !IsBusy}"
                     MinWidth="240">
             <ComboBox.ItemTemplate>
               <DataTemplate>
@@ -78,8 +79,10 @@
                   AutomationProperties.Name="Importar e exportar">
             <Button.Flyout>
               <MenuFlyout Placement="BottomEdgeAlignedRight">
-                <MenuItem Header="Importar capítulo…" InputGesture="Ctrl+O" Click="OnImportClick" />
-                <MenuItem Header="Importar dicionário/TM (TMX/TBX)…" Click="OnImportResources" />
+                <MenuItem Header="Importar capítulo…" InputGesture="Ctrl+O" Click="OnImportClick"
+                          IsEnabled="{Binding !IsBusy}" />
+                <MenuItem Header="Importar dicionário/TM (TMX/TBX)…" Click="OnImportResources"
+                          IsEnabled="{Binding !IsBusy}" />
                 <Separator />
                 <MenuItem Header="Exportar como .txt" InputGesture="Ctrl+E" Click="OnExportTxt" />
                 <MenuItem Header="Exportar como .docx" InputGesture="Ctrl+Shift+E" Click="OnExportDocx" />

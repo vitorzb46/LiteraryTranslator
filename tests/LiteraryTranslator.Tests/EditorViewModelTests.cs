@@ -227,6 +227,34 @@ public class EditorViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Translate_WhileBusy_BlocksChapterSwitch()
+    {
+        var import = new ChapterImportService(_shell.Chapters, _shell.Segments);
+        import.Import(_project.Id, "Cap 1", "Parágrafo A.\n\nParágrafo B.", SegmentationMode.Paragraphs);
+        import.Import(_project.Id, "Cap 2", "Outro parágrafo.", SegmentationMode.Paragraphs);
+
+        var gate = new BlockingTranslator();
+        using var editor = new EditorViewModel(
+            _shell,
+            _project,
+            () => new TranslationService(_shell.TranslationMemory, gate, null, () => false));
+        var cap1 = editor.Chapters.Single(chapter => chapter.Title == "Cap 1");
+        var cap2 = editor.Chapters.Single(chapter => chapter.Title == "Cap 2");
+
+        var translation = editor.TranslateCommand.ExecuteAsync(null);
+        editor.SelectedChapter = cap2;
+
+        Assert.Equal(cap1.Id, editor.SelectedChapter!.Id);
+
+        gate.Gate.SetResult(TranslationResult.Ok("Traduzido."));
+        await translation;
+        editor.FlushNow();
+
+        Assert.Equal("Traduzido.", _shell.Segments.GetByChapter(cap1.Id)[0].Target);
+        Assert.Equal(string.Empty, _shell.Segments.GetByChapter(cap2.Id)[0].Target);
+    }
+
+    [Fact]
     public async Task Editar_AppliesTheSuggestionAsDraft()
     {
         _shell.TranslationMemory.Create(new TmUnit
