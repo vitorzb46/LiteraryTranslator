@@ -46,6 +46,10 @@ public partial class MainWindowViewModel : ObservableObject
 
     public ProviderService ProviderSettings { get; }
 
+    public UsageRepository Usage { get; }
+
+    public UsageService UsageService { get; }
+
     public MainWindowViewModel() : this(new AppDatabase(AppPaths.DatabasePath))
     {
     }
@@ -64,6 +68,8 @@ public partial class MainWindowViewModel : ObservableObject
         Settings = new AppSettingsRepository(Database);
         LlmProviders = new LlmProviderRepository(Database);
         ProviderSettings = new ProviderService(LlmProviders, new WindowsCredentialStore());
+        Usage = new UsageRepository(Database);
+        UsageService = new UsageService(Usage);
 
         LoadTheme();
         CurrentView = new ProjectsViewModel(this);
