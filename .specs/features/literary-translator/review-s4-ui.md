@@ -289,3 +289,173 @@ tela de estatísticas; teste de VM com duas sessões (dois `UsageService`) prova
 - **`README.md:29-30`** tem linha em branco dupla (cosmético, N16).
 - **Sem drift nos totais:** `README.md:55,92` e `STATE.md:201-208` batem com **161** testes; os
   números 151/161 das sub-tasks são históricos e coerentes.
+
+## Re-review (2026-12-06)
+
+**Escopo.** `master` em `ac4026a` (árvore limpa no início). Fix pass = `0e6375b` (B1/B2 + hints),
+`ffde788` (preços invariantes) e `ac4026a` (docs: registra este review, os 165 testes e a fatia).
+A seção original acima foi preservada; `HEAD` inclui o arquivo deste review. Não abri a GUI; a
+evidência nova é de ViewModel e de sondas in-process sobre as assemblies de HEAD. O core S4 continua
+APROVADO e não foi reaberto.
+
+**VEREDITO: REPROVADO.**
+
+O fix pass fechou **B2** e a maior parte de **B1** (Próxima/Anterior, clique na barra de segmentos e
+clique de QA não trocam mais o segmento durante a tradução; o resultado volta para o segmento certo;
+a navegação volta a funcionar depois). Resta **B1 parcial: a troca de capítulo** — e a importação de
+capítulo pelo `⋯` — continua mudando o documento com uma tradução em voo. O resultado é aplicado ao
+primeiro segmento do **capítulo novo**, e o capítulo de origem fica sem a tradução. O novo teste
+`Translate_WhileBusy_KeepsTheSegmentAndAppliesToIt` cobre só o caminho de "Próxima"; não cobre a
+troca de capítulo nem a importação. Por isso o slice continua REPROVADO.
+
+### Per-finding status
+
+| Finding | Status | Evidência |
+| --- | --- | --- |
+| **B1 — tradução em voo no segmento errado** | **parcial** (corrigido para Próxima/Anterior/linha/QA; **não** para troca de capítulo/importação) | `EditorViewModel.cs:313-329,660-678,832-848`; `EditorView.axaml:29,166,172,206`; sonda A (abaixo); resíduo na sonda B. |
+| **B2 — custo por sessão não exibido** | **corrigido** | `EditorViewModel.cs:583-589` mostra `sessão … | projeto …`; sonda C; teste `UsageText_ShowsSessionAndProject` (`EditorViewModelTests.cs:248-256`). |
+| **N1 — hint de MyMemory com provedor sem chave** | **corrigido** no caminho provedor+chave; resíduo em offline | `EditorViewModel.cs:576-581`; sonda de hints: `withKey myMemory=False`, `noProvider myMemory=True`; com `offline=true` e sem provedor ainda `myMemory=True`. |
+| **N2 — hint de 80% com LLM ativa** | **corrigido** para LLM ativa; resíduo em offline | `EditorViewModel.cs:580-581`: `IsQuotaWarning = IsMyMemoryHint && …`; sonda: `withKey quota=False`; `noProvider+offline quota=True`. |
+| **N3 — preço dependente de cultura** | **corrigido** para o caso do teste | `ProvidersViewModel.cs:191-201` (`ParsePrice` invariante primeiro, cultura atual como fallback); teste `Save_ParsesDecimalPricesInvariantly` (`ProvidersViewModelTests.cs:71-85`). |
+| **N4 — "Nova tradução" sem flush** | **corrigido** | `EditorViewModel.cs:431` chama `FlushNow()` antes de `IsBusy = true`. Resíduo antigo: limpa a sugestão antes da chamada e uma falha remove "Reutilizar". |
+| **N5 — cliente OpenAI por chamada sem descarte** | em aberto | `OpenAiChatCompletionClient.cs:32`; sem teste do adapter. |
+| **N6 — `RecordUsage` só com `PromptTokens > 0` / provedor do fim** | em aberto | `EditorViewModel.cs:557-572`. |
+| **N7 — "US$" fixo e 4 casas** | em aberto | `EditorViewModel.cs:587-588`. |
+| **N8 — contexto só editável com segmento / rótulo "adicional" vs `FixedContext`** | em aberto | `EditorView.axaml:58,150-155,267`; `EditorViewModel.cs:474-482`; sem teste ponta-a-ponta. |
+| **N9 — "Editar" em code-behind e caret não posicionado** | parcial: teste de VM novo, caret ainda não definido | teste `Editar_AppliesTheSuggestionAsDraft` (`EditorViewModelTests.cs:229-246`); `EditorView.axaml.cs:57-66` só faz `Focus()`. |
+| **N10 — seleção/máscara após `Reload`; rename case-only** | em aberto | `ProvidersViewModel.cs:65-77,123-155`; resíduo N14 do core. |
+| **N11 — artefatos de build sem o pacote** | em aberto (test bin de 11:34 ainda sem `AgentFrameworkToolkit.OpenAI.dll`/`OpenAI.dll`) | ver §5; requer `dotnet restore` antes de rodar o app. |
+| **N12 — lacunas de teste** | parcial (3 testes novos; faltam capítulo/importação, duas sessões reais, hints, `IsBusy` pós-erro) | `EditorViewModelTests.cs:205-256`; `EditorViewModelTests.cs:27-47` (fakes síncronos). |
+| **N13 — TM com target vazio marca traduzido** | em aberto | `EditorViewModel.cs:502-513`. |
+| **N14 — `MainWindowViewModel.Http` não descartado** | em aberto | `MainWindowViewModel.cs:53`. |
+| **N15 — janela de provedores sem scroll** | em aberto | `ProvidersWindow.axaml:1-8`. |
+| **N16 — linha em branco dupla no README** | em aberto | `README.md:29-30`. |
+
+### B1 residual — a troca de capítulo/importação ainda corrompe a tradução (S4-8/9/14/16; S1-34)
+
+**Sintoma.** Com `IsBusy` verdadeiro, o combo **CAPÍTULO** (`EditorView.axaml:64-66`) e o menu `⋯`
+com **Importar capítulo** (`:77-81`) continuam habilitados. `OnSelectedChapterChanged`
+(`EditorViewModel.cs:303-311`) chama `LoadChapter` (`:680-702`) sem olhar `IsBusy`; `ImportChapter`
+(`:236-254`) faz o mesmo. `TranslateAsync` captura o source, mas depois do `await` aplica o resultado
+no `TargetText` **do segmento atual**, que agora é o primeiro segmento do capítulo novo.
+
+**Repro (sonda in-process, assemblies de HEAD, `ITranslator` bloqueante).**
+
+```
+A afterNav current=1 busy=True
+A stored #0='TRADUZIDO' status=Translated; #1='' status=Empty; currentTarget='TRADUZIDO' busy=False
+A afterDone nav current=2 target='' busy=False
+B afterChapterSwitch chapter='Cap 2' current=1 busy=True
+B chapter1 #0='' #1=''
+B chapter2 #0='TRADUZIDO' #1=''
+```
+
+Cenário A (Próxima durante a tradução): o guard funciona; A tradução fica no segmento 1, e depois de
+terminar a navegação volta a funcionar (`afterDone nav current=2`). Cenário B (troca de capítulo
+durante a tradução): Cap 1 fica vazio; Cap 2, segmento 1, recebe `TRADUZIDO`. A importação de capítulo
+pelo `⋯` usa o mesmo `LoadChapter` e tem o mesmo efeito.
+
+**Evidência.** `EditorView.axaml:64-66` (ComboBox sem `IsEnabled`), `:77-81` (menu `⋯` sem
+`IsEnabled`); `EditorViewModel.cs:303-311` (sem guarda de `IsBusy`), `:236-254` (`ImportChapter`),
+`:680-702` (`LoadChapter`), `:398-419` (`TranslateAsync` aplica no atual). O novo teste
+`Translate_WhileBusy_KeepsTheSegmentAndAppliesToIt` (`EditorViewModelTests.cs:205-227`) usa apenas
+`NextSegmentCommand`; não cobre capítulo/importação.
+
+**Critério.** S4-8/9/14/16 (a tradução do segmento pedido) e S1-34 (nenhum segmento navegado fica
+inconsistente). A correção anterior prometia "bloquear a navegação"; o combo de capítulo e o `⋯`
+escapam dela.
+
+**Correção sugerida.** Desabilitar o combo de capítulo e o item **Importar capítulo** enquanto
+`IsBusy` (e/ou guardar `OnSelectedChapterChanged`/`ImportChapter` revertendo `SelectedChapter` para o
+capítulo atual); melhor ainda, capturar `chapterId`/`segmentId` antes do `await` e aplicar o resultado
+no segmento capturado (via repositório) ou descartar/avisar se o documento mudou. Adicionar teste com
+dois capítulos que troca de capítulo durante um tradutor bloqueante.
+
+### B2, hints, preço e "Nova tradução" — verificação do fix
+
+- **B2 corrigido.** A sonda C imprime
+  `usageText='sessão 1 · US$ 0,0020 · cache 40% | projeto 1 · US$ 0,0020 · cache 40%'`; o teste
+  `UsageText_ShowsSessionAndProject` passa. O valor de sessão vem de
+  `_shell.UsageService.GetSessionSummary()` (`EditorViewModel.cs:584`) e o de projeto de
+  `GetProjectSummary` (`:583`).
+- **Hints.** Sonda com um `ProviderService` em memória: `withKey myMemory=False quota=False`;
+  `offlineWithKey myMemory=False quota=False offline=True`; `noProvider myMemory=True quota=True
+  offline=True`. Ou seja, o hint de MyMemory e o aviso de 80% agora dependem de provedor+chave, e o
+  aviso só aparece quando o caminho é MyMemory. Em **offline sem provedor** ambos ainda aparecem
+  (`myMemory=True`, `quota=True`) embora nenhuma chamada seja possível — resíduo não bloqueante.
+- **Preço.** `ParsePrice` tenta `InvariantCulture` primeiro e a cultura atual depois;
+  `Save_ParsesDecimalPricesInvariantly` cobre `"0.15"`/`"0.60"`. Resíduo: `"1.234"` passa a ser
+  `1,234` (antes, em pt-BR, era `1234`); `NaN`/negativo continuam aceitos. Não bloqueante.
+- **"Nova tradução"** agora chama `FlushNow()` (`EditorViewModel.cs:431`) antes de ficar ocupada; o
+  teste antigo (`NovaTraducao_SkipsTheTmAndCallsTheMachine`) continua passando.
+- **Navegação normal.** Cenário A: `afterDone nav current=2`; `IsBusy` volta a falso; a navegação
+  pós-tradução funciona. Nenhum sinal de regressão em autosave/undo/status/QA na suíte.
+
+### Novos achados não bloqueantes
+
+- **N17 — O guard de `IsBusy` cobre só parte da UI.** Não desabilita o combo de capítulo, o `⋯`
+  (importar capítulo), o `TextBox` de destino, o combo de STATUS nem os botões B/I/U/Reutilizar/
+  Editar. Durante a tradução o usuário pode digitar/alterar algo que o `ApplyOutcome` sobrescreve;
+  `Reutilizar`/`Editar` são difíceis de alcançar nesse estado (a sugestão normalmente não coexiste
+  com uma chamada em voo), mas o capítulo e a importação são alcançáveis — e são **B1**.
+- **N18 — Não há hint visual "Traduzindo…".** O usuário só vê os controles desabilitados; a
+  `IsBusy` não é exibida como texto/estado. Não bloqueante.
+- **N19 — Continuidade após sair do projeto/fechar.** `MainWindowViewModel.FlushAndDisposeEditor`
+  chama `Dispose()` do editor, mas `AutosaveCoordinator.Dispose` só cancela o timer; uma tradução que
+  volta depois agenda um novo timer e grava/registra uso no banco já "fora" da tela. Não corrompe a
+  UI atual, mas não há cancelamento. Não bloqueante.
+- **N20 — Testes novos cobrem menos do que o nome sugere.** `Translate_WhileBusy...` testa só
+  Próxima; `UsageText_ShowsSessionAndProject` testa só `Contains("sessão"/"projeto")`, não os
+  valores nem duas sessões; `Save_ParsesDecimalPricesInvariantly` testa só ponto decimal. Não
+  bloqueante (o código dos caminhos principais está coberto por sonda).
+- **N21 — `NovaTraducao` ainda perde a sugestão em falha.** Ela limpa `HasSuggestion`/
+  `PendingSuggestion` antes da chamada (`EditorViewModel.cs:429-430`); se a chamada falhar, a
+  sugestão já não pode ser reaplicada. Resíduo do N4 original.
+- **N22 — `UsageText` continua com "1 chamadas" (plural) e "US$" fixo.** Cosmético/moeda (N7).
+- **Resíduos originais N5–N8, N10–N16** seguem em aberto, sem mudança de código nesta rodada.
+
+### O que foi verificado
+
+- **Git.** `HEAD = ac4026a`; `git status --porcelain` vazio no início. Li os diffs de `0e6375b` e
+  `ffde788` e o `git show` de `ac4026a` (só `STATE.md`, `README.md` e o arquivo deste review).
+  Nenhum fonte/teste foi modificado; a única escrita no repo é esta seção.
+- **Build (comando prescrito).** O mesmo bloqueio do sandbox:
+  `dotnet build "LiteraryTranslator.slnx" --no-restore -p:UseSharedCompilation=false -nodeReuse:false -maxcpucount:1 -v:m`
+  → **exit 1**, `MSB3883 ... Access to the path '\\.\pipe\LOCAL\dotnet_5195...' is denied` no
+  `LiteraryTranslator.Core.csproj`. **Fallback:** compilei os fontes de VM da UI de HEAD com csc +
+  refs de Avalonia/CommunityToolkit + source generator do MVVM → **exit 0** (só CS1701). As DLLs de
+  Core/UI/testes em `bin` são de 11:33:55/11:33:59/11:34:03, posteriores aos fontes (11:30:38/
+  11:30:50); o build completo do lead (0/0) não pôde ser reproduzido aqui.
+- **Testes (comando prescrito).** `dotnet test ... --no-build ...` → **exit 1 antes de qualquer
+  teste**: `System.UnauthorizedAccessException: Access to the path '\\.\pipe\LOCAL\dotnet_...' is
+  denied` ao subir o testhost. Runner in-process de reflexão sobre
+  `tests/LiteraryTranslator.Tests/bin/Debug/net10.0/LiteraryTranslator.Tests.dll` (com
+  `e_sqlite3.dll` do `runtimes/win-x64/native`):
+  **`PASS=165 FAIL=0 SKIP=0 TOTAL=165`** (exit 0). Contagem estática: **165 `[Fact]`, 0 `[Theory]`,
+  0 `Skip`**. Bate com o 165/165 local do lead.
+- **Sondas (assemblies de HEAD; nenhuma chamada a provedor real).**
+  - A/B/C: saídas acima (Próxima, troca de capítulo, uso).
+  - Hints: saída acima.
+  - O adapter OpenAI não mudou desde `52f0e56`; a sonda loopback anterior (endpoint customizado,
+    `system`+`user`, `cached=40`, 401 e conteúdo vazio sem target) continua valendo. Nenhuma chamada
+    externa; só loopback local.
+- **Não feito.** Sem GUI (os `IsEnabled`/combo são evidência estática + VM), sem build completo e sem
+  testhost neste sandbox. O artefato de testes/Desktop continua com assets antigos (N11): para rodar
+  o app com LLM é preciso `dotnet restore` antes.
+
+### Doc drift no HEAD
+
+- **`STATE.md:69-70`** diz "lock de navegação durante a tradução e custo por sessão e por projeto".
+  O custo por sessão agora confere, mas o "lock de navegação" não cobre o combo de capítulo nem a
+  importação de capítulo (B1 residual).
+- **`STATE.md:204-206`** registra o review REPROVADO e o fix pass `0e6375b`/`ffde788`, mas descreve
+  "`IsBusy` bloqueia navegação e comandos" de forma mais ampla do que o código; a troca de capítulo
+  escapa. A re-review/veredito ainda não está registrada (é esta seção).
+- **`STATE.md:65`** mantém "S1-26/27 dependem do S4"; o S1-27 agora está atendido no "Traduzir" e no
+  "Nova tradução" (flush em `:406`/`:431`), então a linha está desatualizada.
+- **`README.md:19`** ("custo e cache por projeto/sessão") agora confere com a UI; **`README.md:55,92`**
+  dizem 165, que confere.
+- **`DESIGN-SYSTEM.md:99-120`** continua sem a entrada **Provedores** na barra do app, a janela de
+  provedores, a ação **Traduzir**, o painel de sugestão, os hints e o campo **Contexto adicional**
+  (`EditorView.axaml:150-155`); último update 2026-12-05.
+- **`README.md:29-30`** ainda tem a linha em branco dupla (N16).
