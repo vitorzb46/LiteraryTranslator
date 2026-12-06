@@ -107,6 +107,19 @@ public class MyMemoryTests : IDisposable
     }
 
     [Fact]
+    public async Task Client_ChargesCharactersNotBytes()
+    {
+        var handler = new StubHandler();
+        using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.mymemory.translated.net/") };
+        var quota = Quota();
+        var client = new MyMemoryClient(http, quota, () => null, "en", "pt-BR");
+
+        await client.TranslateAsync(string.Concat(Enumerable.Repeat("ção", 100)));
+
+        Assert.Equal(300, quota.UsedToday());
+    }
+
+    [Fact]
     public async Task Client_DoesNotCallHttpWhenTheQuotaIsExhausted()
     {
         var quota = Quota();

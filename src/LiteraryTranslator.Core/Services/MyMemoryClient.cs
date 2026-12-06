@@ -35,7 +35,8 @@ public sealed class MyMemoryClient : ITranslator
     public async Task<TranslationResult> TranslateAsync(string source, CancellationToken cancellationToken = default)
     {
         var query = TruncateToBytes(source, MaxQueryBytes);
-        if (!_quota.TryConsume(_email(), Encoding.UTF8.GetByteCount(query), out var error))
+        // S4-28 counts characters, not UTF-8 bytes (the 500-byte cap above is a separate limit).
+        if (!_quota.TryConsume(_email(), query.Length, out var error))
         {
             return TranslationResult.Fail(error!);
         }

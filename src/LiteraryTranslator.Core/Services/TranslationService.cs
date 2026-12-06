@@ -25,13 +25,24 @@ public sealed record TranslationOutcome(
 public sealed class TranslationService
 {
     private readonly TmRepository _translationMemory;
-    private readonly ITranslator? _translator;
+    private readonly ITranslator? _llm;
+    private readonly ITranslator? _myMemory;
     private readonly Func<bool> _isOffline;
 
     public TranslationService(TmRepository translationMemory, ITranslator? translator, Func<bool> isOffline)
+        : this(translationMemory, translator, null, isOffline)
+    {
+    }
+
+    public TranslationService(
+        TmRepository translationMemory,
+        ITranslator? llm,
+        ITranslator? myMemory,
+        Func<bool> isOffline)
     {
         _translationMemory = translationMemory;
-        _translator = translator;
+        _llm = llm;
+        _myMemory = myMemory;
         _isOffline = isOffline;
     }
 
@@ -65,7 +76,9 @@ public sealed class TranslationService
                 "Tradução não disponível offline.");
         }
 
-        if (_translator is null)
+        // S4-24: no configured LLM, but MyMemory available, is not an error.
+        var translator = _llm ?? _myMemory;
+        if (translator is null)
         {
             return new TranslationOutcome(
                 TranslationOutcomeKind.Error,
@@ -74,9 +87,15 @@ public sealed class TranslationService
                 "Nenhum provedor de tradução configurado.");
         }
 
-        var result = await _translator.TranslateAsync(source, cancellationToken);
-        return result.Success
-            ? new TranslationOutcome(TranslationOutcomeKind.Translated, result.Target, 0, null)
-            : new TranslationOutcome(TranslationOutcomeKind.Error, null, 0, result.Error);
+        var result = await translator.TranslateAsync(source, cancellationToken);
+        if (!result.Success)
+        {
+            return new TranslationOutcome(TranslationOutcomeKind.Error, null, 0, result.Error);
+        }
+
+        // S4-38: a failed/empty response must never produce an empty target.
+        return string.IsNullOrWhiteSpace(result.Target)
+            ? new TranslationOutcome(TranslationOutcomeKind.Error, null, 0, "O tradutor retornou uma tradução vazia.")
+            : new TranslationOutcome(TranslationOutcomeKind.Translated, result.Target, 0, null);
     }
 }

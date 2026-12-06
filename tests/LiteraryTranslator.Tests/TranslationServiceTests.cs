@@ -84,6 +84,30 @@ public class TranslationServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task NoLlm_FallsBackToMyMemory()
+    {
+        var myMemory = new FakeTranslator { Result = TranslationResult.Ok("via mymemory") };
+        var service = new TranslationService(_tm, null, myMemory, () => false);
+
+        var outcome = await service.TranslateAsync(_project.Id, "Hello.", 0.70);
+
+        Assert.Equal(TranslationOutcomeKind.Translated, outcome.Kind);
+        Assert.Equal("via mymemory", outcome.Target);
+        Assert.Equal(1, myMemory.Calls);
+    }
+
+    [Fact]
+    public async Task TranslatorEmptyTarget_ReturnsError()
+    {
+        _translator.Result = TranslationResult.Ok("   ");
+
+        var outcome = await Service().TranslateAsync(_project.Id, "Hello.", 0.70);
+
+        Assert.Equal(TranslationOutcomeKind.Error, outcome.Kind);
+        Assert.Null(outcome.Target);
+    }
+
+    [Fact]
     public async Task NoProvider_ReturnsError()
     {
         var outcome = await new TranslationService(_tm, null, () => false)
