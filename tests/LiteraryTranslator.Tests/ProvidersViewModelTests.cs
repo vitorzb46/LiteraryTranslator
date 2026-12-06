@@ -69,6 +69,22 @@ public class ProvidersViewModelTests : IDisposable
     }
 
     [Fact]
+    public void Save_ParsesDecimalPricesInvariantly()
+    {
+        _vm.NewCommand.Execute(null);
+        _vm.Name = "OpenAI";
+        _vm.Endpoint = "https://api.openai.com/v1";
+        _vm.Model = "gpt-4o";
+        _vm.InputPrice = "0.15";
+        _vm.OutputPrice = "0.60";
+
+        _vm.SaveCommand.Execute(null);
+
+        Assert.Equal(0.15, _vm.Providers[0].InputPricePerMillion, 6);
+        Assert.Equal(0.60, _vm.Providers[0].OutputPricePerMillion, 6);
+    }
+
+    [Fact]
     public void SaveSettings_PersistsOfflineAndEmail()
     {
         _vm.IsOffline = true;

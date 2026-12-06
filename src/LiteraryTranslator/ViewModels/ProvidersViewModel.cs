@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LiteraryTranslator.Core.Data;
@@ -131,8 +132,8 @@ public partial class ProvidersViewModel : ObservableObject
             return;
         }
 
-        _ = double.TryParse(InputPrice, out var input);
-        _ = double.TryParse(OutputPrice, out var output);
+        var input = ParsePrice(InputPrice);
+        var output = ParsePrice(OutputPrice);
 
         var provider = SelectedProvider ?? new LlmProvider();
         provider.Name = Name.Trim();
@@ -185,6 +186,17 @@ public partial class ProvidersViewModel : ObservableObject
         SelectedProvider = null;
         IsEditing = false;
         Reload();
+    }
+
+    private static double ParsePrice(string text)
+    {
+        // Accept "0.15" and "0,15" regardless of the UI culture.
+        if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var invariant))
+        {
+            return invariant;
+        }
+
+        return double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out var current) ? current : 0;
     }
 
     private void SavePreferences()
