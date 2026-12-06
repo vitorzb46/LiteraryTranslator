@@ -1,0 +1,88 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="LiteraryTranslator.Views.ProvidersWindow"
+        x:CompileBindings="False"
+        Title="Provedores de tradução"
+        Width="660" Height="720"
+        WindowStartupLocation="CenterOwner">
+  <Grid RowDefinitions="Auto,*,Auto" Margin="20" RowSpacing="12">
+
+    <Grid ColumnDefinitions="*,Auto">
+      <TextBlock Text="PROVEDORES DE TRADUÇÃO" Classes="section" VerticalAlignment="Center" />
+      <Button Grid.Column="1" Classes="ghost" Content="Novo provedor" Command="{Binding NewCommand}" />
+    </Grid>
+
+    <Border Grid.Row="1" Classes="card" Padding="0">
+      <Grid RowDefinitions="*,Auto">
+        <ListBox ItemsSource="{Binding Providers}"
+                 SelectedItem="{Binding SelectedProvider, Mode=TwoWay}"
+                 Margin="6"
+                 Background="Transparent"
+                 BorderThickness="0">
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <Grid ColumnDefinitions="*,*,Auto" Margin="0,4">
+                <TextBlock Text="{Binding Name}" Classes="body" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="1" Text="{Binding Model}" Classes="caption"
+                           TextTrimming="CharacterEllipsis" Margin="8,0,0,0" />
+                <TextBlock Grid.Column="2" Text="ativo" Classes="caption"
+                           IsVisible="{Binding IsActive}" Margin="8,0,0,0" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" Margin="10">
+          <Button Classes="ghost" Content="Editar" Command="{Binding EditCommand}" />
+          <Button Classes="ghost" Content="Ativar" Command="{Binding SetActiveCommand}" />
+          <Button Classes="ghost" Content="Excluir" Command="{Binding DeleteCommand}" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <Border Grid.Row="2" Classes="card" IsVisible="{Binding IsEditing}">
+      <StackPanel Spacing="8">
+        <TextBlock Text="Provedor" Classes="section" />
+        <TextBlock Text="Nome" Classes="caption" />
+        <TextBox Text="{Binding Name}" />
+        <TextBlock Text="Endpoint (URL base)" Classes="caption" />
+        <TextBox Text="{Binding Endpoint}" PlaceholderText="https://api.openai.com/v1" />
+        <TextBlock Text="Modelo" Classes="caption" />
+        <TextBox Text="{Binding Model}" PlaceholderText="gpt-4o" />
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Preço input / 1M tokens" Classes="caption" />
+            <TextBox Text="{Binding InputPrice}" />
+          </StackPanel>
+          <StackPanel Grid.Column="1" Spacing="4">
+            <TextBlock Text="Preço output / 1M tokens" Classes="caption" />
+            <TextBox Text="{Binding OutputPrice}" />
+          </StackPanel>
+        </Grid>
+        <TextBlock Text="Chave de API (deixe em branco para manter a atual)" Classes="caption" />
+        <TextBox Text="{Binding ApiKey}" PasswordChar="●" />
+        <TextBlock Text="{Binding MaskedKey}" Classes="caption"
+                   IsVisible="{Binding MaskedKey, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <TextBlock Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}"
+                   Classes="caption danger" TextWrapping="Wrap" />
+        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+          <Button Classes="ghost" Content="Cancelar" Command="{Binding CancelEditCommand}" />
+          <Button Classes="primary" Content="Salvar" Command="{Binding SaveCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <Border Grid.Row="2" Classes="card sunken" IsVisible="{Binding !IsEditing}">
+      <StackPanel Spacing="8">
+        <TextBlock Text="Preferências de tradução" Classes="section" />
+        <CheckBox Content="Modo offline (sem chamadas de rede)" IsChecked="{Binding IsOffline}" />
+        <TextBlock Text="E-mail MyMemory (opcional; eleva o limite diário)" Classes="caption" />
+        <TextBox Text="{Binding Email}" PlaceholderText="voce@exemplo.com" />
+        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+          <Button Classes="ghost" Content="Salvar configurações" Command="{Binding SaveSettingsCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+  </Grid>
+</Window>
