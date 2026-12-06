@@ -134,6 +134,12 @@ public partial class ProvidersViewModel : ObservableObject
 
         var input = ParsePrice(InputPrice);
         var output = ParsePrice(OutputPrice);
+        if (double.IsNaN(input) || double.IsInfinity(input) || input < 0 ||
+            double.IsNaN(output) || double.IsInfinity(output) || output < 0)
+        {
+            ErrorMessage = "Os preços devem ser números não negativos.";
+            return;
+        }
 
         var provider = SelectedProvider ?? new LlmProvider();
         provider.Name = Name.Trim();

@@ -85,6 +85,21 @@ public class ProvidersViewModelTests : IDisposable
     }
 
     [Fact]
+    public void Save_RejectsNegativePrices()
+    {
+        _vm.NewCommand.Execute(null);
+        _vm.Name = "OpenAI";
+        _vm.Endpoint = "https://api.openai.com/v1";
+        _vm.Model = "gpt-4o";
+        _vm.InputPrice = "-1";
+
+        _vm.SaveCommand.Execute(null);
+
+        Assert.True(_vm.HasError);
+        Assert.Empty(_vm.Providers);
+    }
+
+    [Fact]
     public void SaveSettings_PersistsOfflineAndEmail()
     {
         _vm.IsOffline = true;
