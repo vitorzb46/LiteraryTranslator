@@ -63,9 +63,10 @@ Atualizado: 2026-12-05.
   status, progresso (com percentual), undo/redo, tema, import TMX/TBX, recursos vinculados/importados.
   S1-8/9/10/11 e F6 resolvidos; 18/20/21 superseded por AD-018. Parciais conhecidos: S1-10 lista
   projetos (não recursos), S1-41 esconde o progresso com 0 segmentos; S1-26/27 dependem do S4.
-- **S4 (núcleo):** `llm_providers` + chave no Windows Credential Manager; `TranslationService` TM-first;
-  `PromptBuilder` em duas zonas; `UsageService` (custo/cache); `MyMemoryClient` com cota diária. Faltam
-  o cliente LLM (`AgentFrameworkToolkit.OpenAI`) e a UI (S4-5/S4-6).
+- **S4 (núcleo):** `llm_providers` + chave no Windows Credential Manager; `TranslationService` TM-first
+  com seleção MyMemory quando não há LLM; `PromptBuilder` em duas zonas com contexto adicional
+  persistido; `UsageService` (custo/cache); `MyMemoryClient` com cota diária em caracteres. Faltam o
+  cliente LLM (`AgentFrameworkToolkit.OpenAI`) e a UI (S4-5/S4-6).
 - **Workbench + fatias S2/S3/S6:** layout `272|*|344`; tokens/tipografia/controles/ícones; barra de
   segmentos; painéis TM/dicionário/QA; B/I/U com toggle; import/export `.txt`/`.docx`; segmentação
   editável; QA do capítulo; TM com match exato normalizado e threshold por projeto; dicionário com
@@ -198,6 +199,9 @@ estilo DOCX, entidades `&lt;` no texto, export só com o ordinal) e os slices S4
 - [ ] **S4-5**: `OpenAiTranslator` via `AgentFrameworkToolkit.OpenAI` + leitura de `cached_tokens`.
 - [ ] **S4-6**: UI — tela de provedores, Traduzir + Reutilizar/Editar/Nova tradução, hints
   MyMemory/offline e custo.
+- **Review S4 core (2026-12-06):** REPROVADO por B1 (cota em bytes, não caracteres), B2 (sem seleção do
+  MyMemory quando não há LLM) e B3 (contexto adicional sem edição/persistência); o fix pass adicionou
+  `dda9e97`, `3df9eb2` e `d6b3adf` (149 testes).
 
 ## Não repetir
 
