@@ -140,8 +140,7 @@ Três commits do usuário, sem testes novos e sem alteração em `.specs`:
 
 ## Próximo passo
 
-1. Review do S4-5/S4-6 (cliente LLM e UI) com subagente; depois S5 (TMX/TBX completo + backup
-   `.ltrproj`), S7 (busca/notas/estatísticas) e S8 (ortografia/atalhos).
+1. S5 (TMX/TBX completo + backup `.ltrproj`), S7 (busca/notas/estatísticas) e S8 (ortografia/atalhos).
 
 ## Build, run, test
 
@@ -207,6 +206,10 @@ estilo DOCX, entidades `&lt;` no texto, export só com o ordinal) e os slices S4
 - **Re-review S4-5/6 (2026-12-06):** B1 ainda parcial (o combo de capítulo e a importação escapavam do
   lock); o fix pass adicionou `42425b6` (capítulo/importação bloqueados; hints offline) e `44db3ad`
   (preços inválidos rejeitados); 167 testes.
+- **Final re-review S4-5/6 (2026-12-06):** **APROVADO** — B1/B2, hints e preço corrigidos, sem
+  bloqueantes. Não bloqueantes novos: Ctrl+O/importação durante a tradução é ignorado sem feedback, os
+  botões do app bar ficam no-op, fechar a janela não cancela a chamada, falta “Traduzindo…”/cancelar,
+  preço inválido vira 0, `"1.234"` ambíguo e os artefatos de teste/desktop precisam de `dotnet restore`.
 - **Review S4 core (2026-12-06):** REPROVADO por B1 (cota em bytes, não caracteres), B2 (sem seleção do
   MyMemory quando não há LLM) e B3 (contexto adicional sem edição/persistência); o fix pass adicionou
   `dda9e97`, `3df9eb2` e `d6b3adf` (149 testes).
