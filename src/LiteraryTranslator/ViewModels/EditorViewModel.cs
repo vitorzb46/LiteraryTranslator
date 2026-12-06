@@ -132,6 +132,9 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private string _fixedContext = string.Empty;
 
+    [ObservableProperty]
+    private bool _isBusy;
+
     public EditorViewModel(MainWindowViewModel shell, Project project)
         : this(shell, project, null)
     {
@@ -309,7 +312,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
 
     partial void OnSelectedRowChanged(SegmentRowViewModel? value)
     {
-        if (_suppress || value is null || _segments.Count == 0)
+        if (_suppress || value is null || _segments.Count == 0 || IsBusy)
         {
             return;
         }
@@ -395,32 +398,49 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private async Task TranslateAsync()
     {
-        if (_segments.Count == 0)
+        if (_segments.Count == 0 || IsBusy)
         {
             return;
         }
 
         FlushNow();
-        var service = BuildTranslationService();
-        var outcome = await service.TranslateAsync(_project.Id, _segments[_currentIndex].Source, _project.TmThreshold);
-        ApplyOutcome(outcome);
-        UpdateTranslationHints();
+        IsBusy = true;
+        try
+        {
+            var service = BuildTranslationService();
+            var outcome = await service.TranslateAsync(_project.Id, _segments[_currentIndex].Source, _project.TmThreshold);
+            ApplyOutcome(outcome);
+            UpdateTranslationHints();
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     [RelayCommand]
     private async Task NovaTraducaoAsync()
     {
-        HasSuggestion = false;
-        PendingSuggestion = null;
-        if (_segments.Count == 0)
+        if (_segments.Count == 0 || IsBusy)
         {
             return;
         }
 
-        var service = BuildTranslationService();
-        var outcome = await service.TranslateByMachineAsync(_segments[_currentIndex].Source);
-        ApplyOutcome(outcome);
-        UpdateTranslationHints();
+        HasSuggestion = false;
+        PendingSuggestion = null;
+        FlushNow();
+        IsBusy = true;
+        try
+        {
+            var service = BuildTranslationService();
+            var outcome = await service.TranslateByMachineAsync(_segments[_currentIndex].Source);
+            ApplyOutcome(outcome);
+            UpdateTranslationHints();
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     [RelayCommand]
@@ -554,14 +574,18 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     private void UpdateTranslationHints()
     {
         var provider = _shell.ProviderSettings.GetActive();
-        IsMyMemoryHint = provider is null;
+        var hasLlm = provider is not null && !string.IsNullOrWhiteSpace(_shell.ProviderSettings.GetApiKey(provider));
+        IsMyMemoryHint = !hasLlm;
         IsOffline = _shell.Settings.Get("offline") == "true";
-        IsQuotaWarning = new MyMemoryQuota(_shell.Settings).IsWarning(_shell.Settings.Get("mymemory_email"));
+        IsQuotaWarning = IsMyMemoryHint &&
+                         new MyMemoryQuota(_shell.Settings).IsWarning(_shell.Settings.Get("mymemory_email"));
 
-        var summary = _shell.UsageService.GetProjectSummary(_project.Id);
-        HasUsage = summary.Calls > 0;
+        var project = _shell.UsageService.GetProjectSummary(_project.Id);
+        var session = _shell.UsageService.GetSessionSummary();
+        HasUsage = project.Calls > 0 || session.Calls > 0;
         UsageText = HasUsage
-            ? $"{summary.Calls} chamadas · US$ {summary.Cost:0.0000} · cache {summary.CacheHitRate:P0}"
+            ? $"sessão {session.Calls} · US$ {session.Cost:0.0000} · cache {session.CacheHitRate:P0} | " +
+              $"projeto {project.Calls} · US$ {project.Cost:0.0000} · cache {project.CacheHitRate:P0}"
             : string.Empty;
     }
 
@@ -635,7 +659,8 @@ public partial class EditorViewModel : ObservableObject, IDisposable
 
     private async Task MoveAsync(int delta)
     {
-        if (_segments.Count == 0)
+        // B1: an in-flight translation owns the current segment until it completes.
+        if (_segments.Count == 0 || IsBusy)
         {
             return;
         }
@@ -806,6 +831,11 @@ public partial class EditorViewModel : ObservableObject, IDisposable
 
     private void GoToSegment(int number)
     {
+        if (IsBusy)
+        {
+            return;
+        }
+
         var index = number - 1;
         if (index < 0 || index >= _segments.Count || index == _currentIndex)
         {

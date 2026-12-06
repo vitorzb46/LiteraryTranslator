@@ -39,6 +39,15 @@ public class EditorViewModelTests : IDisposable
         }
     }
 
+    private sealed class BlockingTranslator : ITranslator
+    {
+        public TaskCompletionSource<TranslationResult> Gate { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task<TranslationResult> TranslateAsync(string source, CancellationToken cancellationToken = default)
+            => Gate.Task;
+    }
+
     private EditorViewModel CreateEditor(Func<TranslationService>? factory = null)
     {
         var import = new ChapterImportService(_shell.Chapters, _shell.Segments);
@@ -191,6 +200,59 @@ public class EditorViewModelTests : IDisposable
 
         Assert.Equal("Máquina.", editor.TargetText);
         Assert.Equal(1, fake.Calls);
+    }
+
+    [Fact]
+    public async Task Translate_WhileBusy_KeepsTheSegmentAndAppliesToIt()
+    {
+        var gate = new BlockingTranslator();
+        using var editor = CreateEditor(() => new TranslationService(_shell.TranslationMemory, gate, null, () => false));
+
+        var translation = editor.TranslateCommand.ExecuteAsync(null);
+        await editor.NextSegmentCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, editor.CurrentSegmentNumber);
+        Assert.True(editor.IsBusy);
+
+        gate.Gate.SetResult(TranslationResult.Ok("Traduzido."));
+        await translation;
+        editor.FlushNow();
+
+        Assert.Equal("Traduzido.", editor.TargetText);
+        Assert.False(editor.IsBusy);
+        var chapterId = _shell.Chapters.GetByProject(_project.Id)[0].Id;
+        var stored = _shell.Segments.GetByChapter(chapterId);
+        Assert.Equal("Traduzido.", stored[0].Target);
+        Assert.Equal(string.Empty, stored[1].Target);
+    }
+
+    [Fact]
+    public async Task Editar_AppliesTheSuggestionAsDraft()
+    {
+        _shell.TranslationMemory.Create(new TmUnit
+        {
+            ProjectId = _project.Id,
+            Source = "Parágrafo B.",
+            Target = "Sugestão."
+        });
+        using var editor = CreateEditor();
+        await editor.TranslateCommand.ExecuteAsync(null);
+
+        editor.EditarSugestaoCommand.Execute(null);
+
+        Assert.Equal("Sugestão.", editor.TargetText);
+        Assert.Equal(SegmentStatus.Draft, editor.SelectedStatusOption!.Value);
+        Assert.False(editor.HasSuggestion);
+    }
+
+    [Fact]
+    public void UsageText_ShowsSessionAndProject()
+    {
+        _shell.UsageService.Record(_project, new LlmProvider { Name = "P", Model = "m" }, 100, 50, 40);
+        using var editor = CreateEditor();
+
+        Assert.Contains("sessão", editor.UsageText);
+        Assert.Contains("projeto", editor.UsageText);
     }
 
     [Fact]
