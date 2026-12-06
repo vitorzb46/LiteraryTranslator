@@ -66,7 +66,8 @@ Atualizado: 2026-12-05.
 - **S4:** `llm_providers` + chave no Windows Credential Manager; `TranslationService` TM-first com
   MyMemory quando não há LLM; `PromptBuilder` em duas zonas com contexto adicional persistido;
   `UsageService` (custo/cache); `MyMemoryClient` com cota diária em caracteres; cliente
-  OpenAI-compatível e UI de tradução (provedores, Traduzir/Reutilizar/Editar/Nova, hints e custo).
+  OpenAI-compatível e UI de tradução (provedores, Traduzir/Reutilizar/Editar/Nova, hints e custo), com
+  lock de navegação durante a tradução e custo por sessão e por projeto.
 - **Workbench + fatias S2/S3/S6:** layout `272|*|344`; tokens/tipografia/controles/ícones; barra de
   segmentos; painéis TM/dicionário/QA; B/I/U com toggle; import/export `.txt`/`.docx`; segmentação
   editável; QA do capítulo; TM com match exato normalizado e threshold por projeto; dicionário com
@@ -200,6 +201,9 @@ estilo DOCX, entidades `&lt;` no texto, export só com o ordinal) e os slices S4
   `OpenAiTranslator` e uso de tokens/cache; 151 testes.
 - [x] **S4-6** (`310eb34`, `c6d1e8a`): janela de provedores (chave mascarada, offline, e-mail do
   MyMemory), Traduzir + Reutilizar/Editar/Nova tradução, hints e custo/cache; 161 testes.
+- **Review S4-5/6 (2026-12-06):** REPROVADO por B1 (tradução em voo caía no segmento errado ao navegar)
+  e B2 (custo de sessão não exibido); o fix pass adicionou `0e6375b` (`IsBusy` bloqueia navegação e
+  comandos; uso mostra sessão e projeto) e `ffde788` (preço com parsing invariante); 165 testes.
 - **Review S4 core (2026-12-06):** REPROVADO por B1 (cota em bytes, não caracteres), B2 (sem seleção do
   MyMemory quando não há LLM) e B3 (contexto adicional sem edição/persistência); o fix pass adicionou
   `dda9e97`, `3df9eb2` e `d6b3adf` (149 testes).
