@@ -15,7 +15,10 @@ public sealed record TranslationOutcome(
     TranslationOutcomeKind Kind,
     string? Target,
     double Score,
-    string? Message);
+    string? Message,
+    int PromptTokens = 0,
+    int CompletionTokens = 0,
+    int CachedTokens = 0);
 
 /// <summary>
 /// S4-7..16: the translation path always consults the TM first. An exact match is reused, a fuzzy
@@ -96,6 +99,13 @@ public sealed class TranslationService
         // S4-38: a failed/empty response must never produce an empty target.
         return string.IsNullOrWhiteSpace(result.Target)
             ? new TranslationOutcome(TranslationOutcomeKind.Error, null, 0, "O tradutor retornou uma tradução vazia.")
-            : new TranslationOutcome(TranslationOutcomeKind.Translated, result.Target, 0, null);
+            : new TranslationOutcome(
+                TranslationOutcomeKind.Translated,
+                result.Target,
+                0,
+                null,
+                result.PromptTokens,
+                result.CompletionTokens,
+                result.CachedTokens);
     }
 }
