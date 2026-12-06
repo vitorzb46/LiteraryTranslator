@@ -236,5 +236,15 @@ public sealed class AppDatabase
             owner_project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
             PRIMARY KEY (project_id, kind)
         );
+
+        CREATE TABLE IF NOT EXISTS llm_providers (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL UNIQUE,
+            endpoint TEXT NOT NULL,
+            model TEXT NOT NULL,
+            is_active INTEGER NOT NULL DEFAULT 0,
+            input_price_per_million REAL NOT NULL DEFAULT 0,
+            output_price_per_million REAL NOT NULL DEFAULT 0
+        );
         """;
 }

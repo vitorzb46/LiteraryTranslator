@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LiteraryTranslator.Core.Data;
 using LiteraryTranslator.Core.Models;
+using LiteraryTranslator.Core.Services;
 using LiteraryTranslator.Services;
 
 namespace LiteraryTranslator.ViewModels;
@@ -41,6 +42,10 @@ public partial class MainWindowViewModel : ObservableObject
 
     public AppSettingsRepository Settings { get; }
 
+    public LlmProviderRepository LlmProviders { get; }
+
+    public ProviderService ProviderSettings { get; }
+
     public MainWindowViewModel() : this(new AppDatabase(AppPaths.DatabasePath))
     {
     }
@@ -57,6 +62,8 @@ public partial class MainWindowViewModel : ObservableObject
         TranslationMemory = new TmRepository(Database);
         ProjectResources = new ProjectResourceRepository(Database);
         Settings = new AppSettingsRepository(Database);
+        LlmProviders = new LlmProviderRepository(Database);
+        ProviderSettings = new ProviderService(LlmProviders, new WindowsCredentialStore());
 
         LoadTheme();
         CurrentView = new ProjectsViewModel(this);

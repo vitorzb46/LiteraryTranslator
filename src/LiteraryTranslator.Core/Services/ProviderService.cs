@@ -1,0 +1,82 @@
+using LiteraryTranslator.Core.Data;
+using LiteraryTranslator.Core.Models;
+
+namespace LiteraryTranslator.Core.Services;
+
+/// <summary>
+/// S4-1..6: provider configuration with the API key written to the Windows Credential Manager and
+/// only a mask exposed afterwards; the key never reaches SQLite.
+/// </summary>
+public sealed class ProviderService
+{
+    public const string TargetPrefix = "LiteraryTranslator/";
+    public const string Mask = "••••••";
+
+    private readonly LlmProviderRepository _providers;
+    private readonly ICredentialStore _credentials;
+
+    public ProviderService(LlmProviderRepository providers, ICredentialStore credentials)
+    {
+        _providers = providers;
+        _credentials = credentials;
+    }
+
+    public IReadOnlyList<LlmProvider> GetAll() => _providers.GetAll();
+
+    public LlmProvider? GetActive() => _providers.GetActive();
+
+    public LlmProvider? Get(long id) => _providers.Get(id);
+
+    /// <summary>
+    /// Saves the provider and, when an API key is supplied, writes it to the credential store. The
+    /// key is not retained by the service or persisted in the database.
+    /// </summary>
+    public bool Save(LlmProvider provider, string? apiKey)
+    {
+        if (string.IsNullOrWhiteSpace(provider.Name) ||
+            string.IsNullOrWhiteSpace(provider.Endpoint) ||
+            string.IsNullOrWhiteSpace(provider.Model))
+        {
+            return false;
+        }
+
+        provider.Name = provider.Name.Trim();
+        provider.Endpoint = provider.Endpoint.Trim();
+        provider.Model = provider.Model.Trim();
+
+        var duplicate = _providers.GetByName(provider.Name);
+        if (duplicate is not null && duplicate.Id != provider.Id)
+        {
+            return false;
+        }
+
+        if (provider.Id == 0)
+        {
+            _providers.Create(provider);
+        }
+        else
+        {
+            _providers.Update(provider);
+        }
+
+        if (!string.IsNullOrWhiteSpace(apiKey))
+        {
+            _credentials.Save(TargetPrefix + provider.Name, apiKey);
+        }
+
+        return true;
+    }
+
+    public void SetActive(long id) => _providers.SetActive(id);
+
+    public bool HasKey(LlmProvider provider)
+        => !string.IsNullOrEmpty(_credentials.Read(TargetPrefix + provider.Name));
+
+    public string MaskedKey(LlmProvider provider) => HasKey(provider) ? Mask : string.Empty;
+
+    public void Delete(LlmProvider provider)
+    {
+        _providers.Delete(provider.Id);
+        _credentials.Delete(TargetPrefix + provider.Name);
+    }
+}
