@@ -74,6 +74,16 @@ public sealed class ProjectRepository
         command.ExecuteNonQuery();
     }
 
+    public void UpdateFixedContext(long id, string context)
+    {
+        using var connection = _db.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE projects SET fixed_context = $context WHERE id = $id;";
+        command.Parameters.AddWithValue("$context", context);
+        command.Parameters.AddWithValue("$id", id);
+        command.ExecuteNonQuery();
+    }
+
     public void UpdateSegmentation(long id, SegmentationMode mode)
     {
         using var connection = _db.Open();

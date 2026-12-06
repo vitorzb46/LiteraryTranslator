@@ -58,6 +58,19 @@ public class PromptBuilderTests
     }
 
     [Fact]
+    public void UpdatedProjectContext_ChangesThePrefix()
+    {
+        var project = Project();
+        var before = PromptBuilder.Build(project, Glossary(), "Segment.");
+
+        project.FixedContext = "New context.";
+        var after = PromptBuilder.Build(project, Glossary(), "Segment.");
+
+        Assert.NotEqual(before.StablePrefix, after.StablePrefix);
+        Assert.Contains("New context.", after.StablePrefix);
+    }
+
+    [Fact]
     public void Prefix_ContainsTheGlossaryAndFixedContext()
     {
         var prompt = PromptBuilder.Build(Project(), Glossary(), "Segment.");

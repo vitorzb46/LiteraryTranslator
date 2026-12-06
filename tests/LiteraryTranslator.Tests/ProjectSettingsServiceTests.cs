@@ -58,6 +58,19 @@ public class ProjectSettingsServiceTests : IDisposable
     }
 
     [Fact]
+    public void FixedContext_IsPersisted()
+    {
+        var projects = new ProjectRepository(_test.Db);
+        var project = new Project { Name = "A" };
+        projects.Create(project);
+
+        var service = new ProjectSettingsService(projects);
+        service.SetFixedContext(project.Id, "  The narrator is unreliable.  ");
+
+        Assert.Equal("The narrator is unreliable.", projects.Get(project.Id)!.FixedContext);
+    }
+
+    [Fact]
     public void GlossaryThreshold_IsPersistedAndValidated()
     {
         var projects = new ProjectRepository(_test.Db);

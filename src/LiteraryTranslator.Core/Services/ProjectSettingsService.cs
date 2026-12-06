@@ -23,6 +23,10 @@ public sealed class ProjectSettingsService
         return true;
     }
 
+    /// <summary>S4-19/20: the project's additional context is free text and feeds the stable prefix.</summary>
+    public void SetFixedContext(long projectId, string? context)
+        => _projects.UpdateFixedContext(projectId, context?.Trim() ?? string.Empty);
+
     public const double DefaultTmThreshold = 0.70;
     public const double MinTmThreshold = 0.30;
     public const double MaxTmThreshold = 1.00;
