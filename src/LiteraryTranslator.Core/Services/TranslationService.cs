@@ -1,0 +1,82 @@
+using LiteraryTranslator.Core.Data;
+
+namespace LiteraryTranslator.Core.Services;
+
+public enum TranslationOutcomeKind
+{
+    Exact,
+    Suggestion,
+    Translated,
+    Offline,
+    Error
+}
+
+public sealed record TranslationOutcome(
+    TranslationOutcomeKind Kind,
+    string? Target,
+    double Score,
+    string? Message);
+
+/// <summary>
+/// S4-7..16: the translation path always consults the TM first. An exact match is reused, a fuzzy
+/// match above the project threshold becomes a suggestion, and only a miss reaches the translator
+/// (LLM or MyMemory). Offline mode forbids the network call.
+/// </summary>
+public sealed class TranslationService
+{
+    private readonly TmRepository _translationMemory;
+    private readonly ITranslator? _translator;
+    private readonly Func<bool> _isOffline;
+
+    public TranslationService(TmRepository translationMemory, ITranslator? translator, Func<bool> isOffline)
+    {
+        _translationMemory = translationMemory;
+        _translator = translator;
+        _isOffline = isOffline;
+    }
+
+    public async Task<TranslationOutcome> TranslateAsync(
+        long projectId,
+        string source,
+        double threshold,
+        CancellationToken cancellationToken = default)
+    {
+        var candidates = _translationMemory.Search(projectId, source, threshold, max: 1);
+        if (candidates.Count > 0)
+        {
+            var best = candidates[0];
+            if (best.Score >= 1.0)
+            {
+                return new TranslationOutcome(TranslationOutcomeKind.Exact, best.Target, best.Score, null);
+            }
+
+            if (best.Score >= threshold)
+            {
+                return new TranslationOutcome(TranslationOutcomeKind.Suggestion, best.Target, best.Score, null);
+            }
+        }
+
+        if (_isOffline())
+        {
+            return new TranslationOutcome(
+                TranslationOutcomeKind.Offline,
+                null,
+                0,
+                "Tradução não disponível offline.");
+        }
+
+        if (_translator is null)
+        {
+            return new TranslationOutcome(
+                TranslationOutcomeKind.Error,
+                null,
+                0,
+                "Nenhum provedor de tradução configurado.");
+        }
+
+        var result = await _translator.TranslateAsync(source, cancellationToken);
+        return result.Success
+            ? new TranslationOutcome(TranslationOutcomeKind.Translated, result.Target, 0, null)
+            : new TranslationOutcome(TranslationOutcomeKind.Error, null, 0, result.Error);
+    }
+}
