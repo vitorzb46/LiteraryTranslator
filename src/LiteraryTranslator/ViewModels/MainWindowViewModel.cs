@@ -50,6 +50,8 @@ public partial class MainWindowViewModel : ObservableObject
 
     public UsageService UsageService { get; }
 
+    public HttpClient Http { get; } = new() { BaseAddress = new Uri("https://api.mymemory.translated.net/") };
+
     public MainWindowViewModel() : this(new AppDatabase(AppPaths.DatabasePath))
     {
     }

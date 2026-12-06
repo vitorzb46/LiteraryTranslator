@@ -54,6 +54,17 @@ public partial class EditorView : UserControl
         viewModel.ReloadGlossary();
     }
 
+    private void OnEditSuggestion(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not EditorViewModel viewModel)
+        {
+            return;
+        }
+
+        viewModel.EditarSugestaoCommand.Execute(null);
+        TargetBox.Focus();
+    }
+
     private void OnBold(object? sender, RoutedEventArgs e) => Wrap("b");
 
     private void OnItalic(object? sender, RoutedEventArgs e) => Wrap("i");

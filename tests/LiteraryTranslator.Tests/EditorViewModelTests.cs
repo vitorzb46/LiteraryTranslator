@@ -24,11 +24,26 @@ public class EditorViewModelTests : IDisposable
 
     public void Dispose() => _test.Dispose();
 
-    private EditorViewModel CreateEditor()
+    private sealed class FakeTranslator : ITranslator
+    {
+        private readonly string _target;
+
+        public FakeTranslator(string target) => _target = target;
+
+        public int Calls { get; private set; }
+
+        public Task<TranslationResult> TranslateAsync(string source, CancellationToken cancellationToken = default)
+        {
+            Calls++;
+            return Task.FromResult(TranslationResult.Ok(_target));
+        }
+    }
+
+    private EditorViewModel CreateEditor(Func<TranslationService>? factory = null)
     {
         var import = new ChapterImportService(_shell.Chapters, _shell.Segments);
         import.Import(_project.Id, "Cap 1", "Parágrafo A.\n\nParágrafo B.", SegmentationMode.Paragraphs);
-        return new EditorViewModel(_shell, _project);
+        return new EditorViewModel(_shell, _project, factory);
     }
 
     [Fact]
@@ -103,6 +118,102 @@ public class EditorViewModelTests : IDisposable
         {
             File.Delete(path);
         }
+    }
+
+    [Fact]
+    public async Task Translate_ExactFillsTheTargetAndMarksTranslated()
+    {
+        _shell.TranslationMemory.Create(new TmUnit
+        {
+            ProjectId = _project.Id,
+            Source = "Parágrafo A.",
+            Target = "Parágrafo A traduzido."
+        });
+        using var editor = CreateEditor();
+
+        await editor.TranslateCommand.ExecuteAsync(null);
+
+        Assert.Equal("Parágrafo A traduzido.", editor.TargetText);
+        Assert.Equal(SegmentStatus.Translated, editor.SelectedStatusOption!.Value);
+        Assert.False(editor.HasSuggestion);
+    }
+
+    [Fact]
+    public async Task Translate_SuggestionShowsTheThreeActions()
+    {
+        _shell.TranslationMemory.Create(new TmUnit
+        {
+            ProjectId = _project.Id,
+            Source = "Parágrafo B.",
+            Target = "Sugestão."
+        });
+        using var editor = CreateEditor();
+
+        await editor.TranslateCommand.ExecuteAsync(null);
+
+        Assert.True(editor.HasSuggestion);
+        Assert.Equal("Sugestão.", editor.PendingSuggestion);
+        Assert.Equal(string.Empty, editor.TargetText);
+    }
+
+    [Fact]
+    public async Task Reutilizar_AppliesTheSuggestionAsTranslated()
+    {
+        _shell.TranslationMemory.Create(new TmUnit
+        {
+            ProjectId = _project.Id,
+            Source = "Parágrafo B.",
+            Target = "Sugestão."
+        });
+        using var editor = CreateEditor();
+        await editor.TranslateCommand.ExecuteAsync(null);
+
+        editor.ReutilizarSugestaoCommand.Execute(null);
+
+        Assert.Equal("Sugestão.", editor.TargetText);
+        Assert.Equal(SegmentStatus.Translated, editor.SelectedStatusOption!.Value);
+        Assert.False(editor.HasSuggestion);
+    }
+
+    [Fact]
+    public async Task NovaTraducao_SkipsTheTmAndCallsTheMachine()
+    {
+        _shell.TranslationMemory.Create(new TmUnit
+        {
+            ProjectId = _project.Id,
+            Source = "Parágrafo A",
+            Target = "Sugestão."
+        });
+        var fake = new FakeTranslator("Máquina.");
+        using var editor = CreateEditor(() => new TranslationService(_shell.TranslationMemory, fake, null, () => false));
+
+        await editor.NovaTraducaoCommand.ExecuteAsync(null);
+
+        Assert.Equal("Máquina.", editor.TargetText);
+        Assert.Equal(1, fake.Calls);
+    }
+
+    [Fact]
+    public async Task Translate_OfflineShowsTheOfflineMessage()
+    {
+        _shell.Settings.Set("offline", "true");
+        using var editor = CreateEditor();
+
+        await editor.TranslateCommand.ExecuteAsync(null);
+
+        Assert.True(editor.HasError);
+        Assert.Contains("offline", editor.ErrorMessage!);
+    }
+
+    [Fact]
+    public void SaveContext_IsPersisted()
+    {
+        using var editor = CreateEditor();
+
+        editor.FixedContext = "Nova nota.";
+        editor.SaveContextCommand.Execute(null);
+
+        Assert.Equal("Nova nota.", _shell.Projects.Get(_project.Id)!.FixedContext);
     }
 
     [Fact]

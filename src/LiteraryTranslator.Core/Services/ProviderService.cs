@@ -88,6 +88,9 @@ public sealed class ProviderService
 
     public void SetActive(long id) => _providers.SetActive(id);
 
+    /// <summary>Used by the translation pipeline to call the provider; never shown in the UI.</summary>
+    public string? GetApiKey(LlmProvider provider) => _credentials.Read(TargetPrefix + provider.Name);
+
     public bool HasKey(LlmProvider provider)
         => !string.IsNullOrEmpty(_credentials.Read(TargetPrefix + provider.Name));
 

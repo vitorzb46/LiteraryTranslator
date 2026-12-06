@@ -70,6 +70,14 @@ public sealed class TranslationService
             }
         }
 
+        return await TranslateByMachineAsync(source, cancellationToken);
+    }
+
+    /// <summary>S4-16: "Nova tradução" skips the TM and goes straight to the machine translator.</summary>
+    public async Task<TranslationOutcome> TranslateByMachineAsync(
+        string source,
+        CancellationToken cancellationToken = default)
+    {
         if (_isOffline())
         {
             return new TranslationOutcome(

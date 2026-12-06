@@ -19,6 +19,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
 
     private readonly MainWindowViewModel _shell;
     private readonly Project _project;
+    private readonly Func<TranslationService>? _translationFactory;
     private readonly UndoStack _undo = new();
     private readonly AutosaveCoordinator _autosave;
     private List<Segment> _segments = new();
@@ -104,11 +105,45 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private SegmentationOption? _selectedSegmentationOption;
 
+    [ObservableProperty]
+    private bool _hasSuggestion;
+
+    [ObservableProperty]
+    private string? _pendingSuggestion;
+
+    [ObservableProperty]
+    private string _suggestionLabel = string.Empty;
+
+    [ObservableProperty]
+    private bool _isMyMemoryHint;
+
+    [ObservableProperty]
+    private bool _isOffline;
+
+    [ObservableProperty]
+    private bool _isQuotaWarning;
+
+    [ObservableProperty]
+    private string _usageText = string.Empty;
+
+    [ObservableProperty]
+    private bool _hasUsage;
+
+    [ObservableProperty]
+    private string _fixedContext = string.Empty;
+
     public EditorViewModel(MainWindowViewModel shell, Project project)
+        : this(shell, project, null)
+    {
+    }
+
+    public EditorViewModel(MainWindowViewModel shell, Project project, Func<TranslationService>? translationFactory)
     {
         _shell = shell;
         _project = project;
+        _translationFactory = translationFactory;
         ProjectName = project.Name;
+        FixedContext = project.FixedContext;
 
         _debounceMs = project.AutoSaveDebounceMs;
         _selectedThresholdOption = TmThresholdOptions.FirstOrDefault(option => Math.Abs(option.Value - project.TmThreshold) < 0.001)
@@ -122,6 +157,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         _glossary = shell.Glossary.GetByProject(project.Id);
         SaveState = "Salvo";
         ReloadChapters();
+        UpdateTranslationHints();
     }
 
     public ObservableCollection<Chapter> Chapters { get; } = new();
@@ -356,6 +392,179 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         RefreshQa();
     }
 
+    [RelayCommand]
+    private async Task TranslateAsync()
+    {
+        if (_segments.Count == 0)
+        {
+            return;
+        }
+
+        FlushNow();
+        var service = BuildTranslationService();
+        var outcome = await service.TranslateAsync(_project.Id, _segments[_currentIndex].Source, _project.TmThreshold);
+        ApplyOutcome(outcome);
+        UpdateTranslationHints();
+    }
+
+    [RelayCommand]
+    private async Task NovaTraducaoAsync()
+    {
+        HasSuggestion = false;
+        PendingSuggestion = null;
+        if (_segments.Count == 0)
+        {
+            return;
+        }
+
+        var service = BuildTranslationService();
+        var outcome = await service.TranslateByMachineAsync(_segments[_currentIndex].Source);
+        ApplyOutcome(outcome);
+        UpdateTranslationHints();
+    }
+
+    [RelayCommand]
+    private void ReutilizarSugestao()
+    {
+        if (PendingSuggestion is null)
+        {
+            return;
+        }
+
+        TargetText = PendingSuggestion;
+        SelectStatus(SegmentStatus.Translated);
+        HasSuggestion = false;
+        PendingSuggestion = null;
+    }
+
+    [RelayCommand]
+    private void EditarSugestao()
+    {
+        if (PendingSuggestion is null)
+        {
+            return;
+        }
+
+        TargetText = PendingSuggestion;
+        SelectStatus(SegmentStatus.Draft);
+        HasSuggestion = false;
+        PendingSuggestion = null;
+    }
+
+    [RelayCommand]
+    private void SaveContext()
+    {
+        var value = FixedContext.Trim();
+        new ProjectSettingsService(_shell.Projects).SetFixedContext(_project.Id, value);
+        _project.FixedContext = value;
+        FixedContext = value;
+        ErrorMessage = null;
+    }
+
+    private TranslationService BuildTranslationService()
+    {
+        if (_translationFactory is not null)
+        {
+            return _translationFactory();
+        }
+
+        var offline = _shell.Settings.Get("offline") == "true";
+        var email = _shell.Settings.Get("mymemory_email");
+        var provider = _shell.ProviderSettings.GetActive();
+
+        ITranslator? llm = null;
+        if (provider is not null)
+        {
+            var apiKey = _shell.ProviderSettings.GetApiKey(provider);
+            if (!string.IsNullOrWhiteSpace(apiKey))
+            {
+                var prefix = PromptBuilder.Build(_project, _glossary, string.Empty).StablePrefix;
+                llm = new OpenAiTranslator(
+                    new OpenAiChatCompletionClient(apiKey, provider.Endpoint, provider.Model),
+                    prefix);
+            }
+        }
+
+        var myMemory = new MyMemoryClient(
+            _shell.Http,
+            new MyMemoryQuota(_shell.Settings),
+            () => email,
+            _project.SourceLanguage,
+            _project.TargetLanguage);
+
+        return new TranslationService(_shell.TranslationMemory, llm, myMemory, () => offline);
+    }
+
+    private void ApplyOutcome(TranslationOutcome outcome)
+    {
+        switch (outcome.Kind)
+        {
+            case TranslationOutcomeKind.Exact:
+            case TranslationOutcomeKind.Translated:
+                TargetText = outcome.Target ?? string.Empty;
+                SelectStatus(SegmentStatus.Translated);
+                HasSuggestion = false;
+                PendingSuggestion = null;
+                ErrorMessage = null;
+                if (outcome.Kind == TranslationOutcomeKind.Translated)
+                {
+                    RecordUsage(outcome);
+                }
+
+                break;
+            case TranslationOutcomeKind.Suggestion:
+                PendingSuggestion = outcome.Target;
+                SuggestionLabel = $"Sugestão da TM ({outcome.Score:P0})";
+                HasSuggestion = true;
+                ErrorMessage = null;
+                break;
+            case TranslationOutcomeKind.Offline:
+            case TranslationOutcomeKind.Error:
+                ErrorMessage = outcome.Message;
+                break;
+        }
+    }
+
+    private void SelectStatus(SegmentStatus status)
+    {
+        var option = StatusOptions.FirstOrDefault(item => item.Value == status);
+        if (option is not null)
+        {
+            SelectedStatusOption = option;
+        }
+    }
+
+    private void RecordUsage(TranslationOutcome outcome)
+    {
+        var provider = _shell.ProviderSettings.GetActive();
+        if (provider is null || outcome.PromptTokens <= 0)
+        {
+            return;
+        }
+
+        _shell.UsageService.Record(
+            _project,
+            provider,
+            outcome.PromptTokens,
+            outcome.CompletionTokens,
+            outcome.CachedTokens);
+        UpdateTranslationHints();
+    }
+
+    private void UpdateTranslationHints()
+    {
+        var provider = _shell.ProviderSettings.GetActive();
+        IsMyMemoryHint = provider is null;
+        IsOffline = _shell.Settings.Get("offline") == "true";
+        IsQuotaWarning = new MyMemoryQuota(_shell.Settings).IsWarning(_shell.Settings.Get("mymemory_email"));
+
+        var summary = _shell.UsageService.GetProjectSummary(_project.Id);
+        HasUsage = summary.Calls > 0;
+        UsageText = HasUsage
+            ? $"{summary.Calls} chamadas · US$ {summary.Cost:0.0000} · cache {summary.CacheHitRate:P0}"
+            : string.Empty;
+    }
+
     partial void OnSelectedStatusOptionChanged(StatusOption? value)
     {
         if (_suppress || value is null || _segments.Count == 0)
@@ -478,6 +687,8 @@ public partial class EditorViewModel : ObservableObject, IDisposable
 
     private void LoadCurrent()
     {
+        HasSuggestion = false;
+        PendingSuggestion = null;
         var segment = _segments[_currentIndex];
         _suppress = true;
         SourceText = segment.Source;
@@ -680,6 +891,8 @@ public partial class EditorViewModel : ObservableObject, IDisposable
 
     private void ClearEditor()
     {
+        HasSuggestion = false;
+        PendingSuggestion = null;
         _segments = new List<Segment>();
         SegmentRows.Clear();
         TmSuggestions.Clear();
