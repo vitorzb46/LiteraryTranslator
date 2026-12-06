@@ -177,6 +177,10 @@ estilo DOCX, entidades `&lt;` no texto, export só com o ordinal) e os slices S4
 - **Review S3 (2026-12-05):** REPROVADO por B1/B2 (edição/exclusão do termo errado), B3 (sem
   importação TMX/TBX no projeto aberto) e S3-5 parcial (FTS em `source`+`target`); o fix pass adicionou
   `eb9d6bb`, `751fa30` e `0c5f02e` (118 testes).
+- **Re-review S3 (2026-12-05):** **APROVADO** — B1/B2/B3/S3-5 corrigidos e sem bloqueantes. Não
+  bloqueantes registrados: N13 (projeto sem capítulo esconde o `⋯`), N14 (import sem contagem), N15
+  (multi-arquivo não atômico), N16 (`_pendingDelete` sobrevive a Novo/Editar; inalcançável pela UI) e
+  N17 (lacunas de teste).
 
 ## Não repetir
 

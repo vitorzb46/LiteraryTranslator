@@ -243,3 +243,110 @@ que o review de S1 marcou como bloqueante (F1).
 - **`src/LiteraryTranslator/ViewModels/EditorViewModel.cs:221`** — comentário XML de `WrapSelection`
   colado em `Shell` (pré-existente, agravado por `bdbba4f`).
 - Sem drift em `README.md:54` / `STATE.md:176`: "115 testes" confere com a execução.
+
+---
+
+## Re-review (2026-12-05)
+
+**Scope.** HEAD `388339e` — fix pass `eb9d6bb` (B1/B2), `751fa30` (B3), `0c5f02e` (S3-5) and
+`388339e` (docs + this review). Working tree clean at the start; no source edit in this pass; the
+original review above is unchanged. I re-ran both original repros against the HEAD assemblies,
+exercised the resource import end-to-end (TMX + TBX, including a project that shares another's
+glossary) and inspected/invoked the new FTS stage-1 query.
+
+**VEREDITO: APROVADO.** B1, B2 and B3 are closed in code with tests, and S3-5's FTS is now
+source-only. No blocking finding remains. Remaining items are non-blocking (N13–N17 and the
+original N3–N12), the most relevant being that a project with **zero chapters** still hides the
+`⋯` (the whole workbench is behind `HasSegments`) — the import becomes reachable as soon as a
+chapter exists.
+
+### Per-finding status
+
+| Finding | Status | Evidence |
+| --- | --- | --- |
+| B1 — edit saves over another term (S3-2) | **corrigido** | `_editingEntry` captured in `Edit()` (`GlossaryViewModel.cs:88-96`) and used by `Save()` (`:115-132`); list disabled while editing (`IsListEnabled`, `:52-54,179`; `GlossaryWindow.axaml:19`); test `Edit_ChangingSelectionDuringEdit_UpdatesTheCapturedTerm` (`GlossaryViewModelTests.cs:70-85`); probe: edit `moor`→`MOURO`, select `lord`, save → `moor=MOURO`, `lord=senhor`; New→select→Save creates instead of overwriting (count 2). |
+| B2 — confirmation deletes another term (S3-2) | **corrigido** | `_pendingDelete` captured in `RequestDelete()` (`GlossaryViewModel.cs:141-152`), used by `ConfirmDelete()` (`:154-168`); the prompt names the pair (`DeletePrompt`, `:150`; `GlossaryWindow.axaml:66-68`); test `Delete_ChangingSelectionAfterRequest_DeletesTheRequestedTerm` (`GlossaryViewModelTests.cs:87-102`); probe: prompt `Excluir “moor” → “MOURO”?`, select `lord`, confirm → `lord` remains, `moor` gone. |
+| B3 — no TMX/TBX import in an existing project (S3-10) | **corrigido** (ressalva N13) | `EditorViewModel.ImportResources` (`EditorViewModel.cs:217-229`) + menu item (`EditorView.axaml:81`) + picker handler (`EditorView.axaml.cs:123-163`); test `ImportResources_AddsTheTmxUnits` (`EditorViewModelTests.cs:80-106`); probe: TMX → 1 unit and `TmSuggestions` 100%, TBX → 1 term and `GlossaryHits` `shops→lojas`, linked-glossary import lands on the owner (`ownerTerms=1`), unknown extension fails cleanly, no-chapter import does not crash. |
+| S3-5 — FTS stage 1 on `source` only | **corrigido** | query now `source : "…"` per trigram (`TmRepository.cs:151-154`); reflection probe of `FetchCandidates` for `hello world`: candidates = [`hello world`, `hello worlds`], the unit whose **target** is `hello world` excluded; `Search` still returns 1.0 + 0.9167 and all TM tests pass. |
+| Residuals | — | N13 zero-chapter entry point; N14 no import feedback; N15 multi-file partial import; N16 stale `_pendingDelete` after New/Edit; original N3–N8 and N10–N12 remain (N9 resolved by the empty state; N2 partial: B1/B2/B3 tests added, but QA threshold / S3-7 boundary / TBX-through-VM remain untested). |
+
+### New non-blocking findings
+
+- **N13 — A project with zero chapters still has no resource-import entry point.** The `⋯` (and the
+  whole workbench, including `Gerenciar` and `⚙`) is inside `IsVisible="{Binding HasSegments}"`
+  (`EditorView.axaml:58`), and the empty state covers it (`:382-398`). `ImportResources` itself works
+  without a chapter (probe), and after the first chapter the command is reachable; the residual is
+  the same workbench-wide gating already recorded as N6 (accepted for S3-1/2/3), not a defect of
+  `751fa30`.
+- **N14 — The resource import is silent.** `ImportResources` returns `ResourceImportResult` but
+  drops the counts; the view only clears/sets `ErrorMessage` (`EditorView.axaml.cs:146-162`). Project
+  creation shows "Importado: N memórias e M termos" (`ProjectsViewModel.cs:79`); the editor shows
+  nothing, so an import that matches no visible segment/term looks like a no-op. A status hint with
+  the counts would close it.
+- **N15 — Multiple-file import is not atomic.** `OnImportResources` imports in order and stops on
+  the first failure (`EditorView.axaml.cs:146-160`); earlier files stay. Same behavior as creation
+  (`ProjectsViewModel.cs:66-78`); S5 owns the all-or-nothing contract, but the UI could say so.
+- **N16 — `_pendingDelete` survives `New()`/`Edit()`.** Both switch the confirmation card off
+  (`IsConfirmingDelete = false`) without clearing `_pendingDelete` (`GlossaryViewModel.cs:68-96`); a
+  programmatic `ConfirmDeleteCommand` then deletes the stale term (probe: request→New→confirm
+  removed the entry, count=0). Not reachable through the current XAML (the card is hidden and any
+  `RequestDelete` re-captures), but the VM state is inconsistent — clear it in `New`/`Edit` and add
+  a VM test.
+- **N17 — Test gaps around the fixes.** The two new glossary tests set `SelectedEntry` directly
+  (fine, the VM must survive it; the now-disabled `ListBox` binding is untested); there is no test
+  for `HasEntries`/the window empty state, for TBX through `EditorViewModel.ImportResources`, for
+  the TM panel refresh after import, or for a zero-chapter import. My probes cover the behavior;
+  tests would pin it. Original N2(b) — QA does not prove it uses the project glossary threshold —
+  is still open.
+- The original **N3** (exact-bypass test redundancy), **N4** (percent rounding), **N5** (threshold
+  presets and the unreachable out-of-range message), **N6** (glossary unreachable with no
+  chapters), **N7** (short-term rule vs. threshold >0.90), **N8** (no source uniqueness), **N10**
+  (stale doc comment, now at `EditorViewModel.cs:235`), **N11** (`async void` handlers, now also
+  `OnImportResources`) and **N12** (New discards edits) remain non-blocking.
+
+### What I verified at HEAD
+
+- **Git.** `HEAD = 388339e`; clean tree. `git diff 269b340..HEAD --stat` shows only the three fix
+  commits, the docs and the committed review (12 files). The S3-5 fix is 4 lines in `TmRepository`;
+  B1/B2 are `GlossaryViewModel` + `GlossaryWindow` + two tests; B3 is `EditorViewModel` +
+  menu/handler + one test. No source edit in this pass; the only file written is this section.
+- **Build.** The prescribed command **still fails in this sandbox**:
+  `MSB3883 … '\\.\pipe\LOCAL\dotnet_…' is denied`, this time in
+  `LiteraryTranslator.Core.csproj` (CSC was invoked there); exit 1. This is the known named-pipe
+  confinement (`LESSONS.md` §1), not a code error. The checked-out binaries are from HEAD:
+  `LiteraryTranslator.Core.dll` / `LiteraryTranslator.dll` / `LiteraryTranslator.Tests.dll` =
+  11:35:32 / 11:35:36 / 11:35:40, newer than the newest source (`TmRepository.cs` 11:35:03); the
+  lead's local build is 0/0.
+- **Tests — executed, but not through the `dotnet test` host.** `dotnet test … --no-build` still
+  aborts before any test (`System.UnauthorizedAccessException` on the named pipe, exit 1). I re-ran
+  the in-process reflection runner over the HEAD `LiteraryTranslator.Tests.dll`:
+  **`TOTAL=118 PASSED=118 FAILED=0 SKIPPED=0`** (exit 0). Static count: 118 `[Fact]`, 0 `[Theory]`,
+  0 `Skip`. New tests observed passing: `Edit_ChangingSelectionDuringEdit_UpdatesTheCapturedTerm`,
+  `Delete_ChangingSelectionAfterRequest_DeletesTheRequestedTerm`,
+  `ImportResources_AddsTheTmxUnits`.
+- **Regressions.** None observed. `OnKeyDown` and the `Ctrl+O`/`Ctrl+E`/`Ctrl+Shift+E` paths are
+  unchanged; the new menu item only adds a `Click` handler. The `GlossaryWindow`'s new
+  `IsEnabled`/empty-state bindings compile in the 11:35 UI dll and the VM flags behave as bound.
+  Every TM search test (exact, normalized exact, short source, >120 candidates, threshold,
+  ordering, other projects) passes with the source-only FTS, and the reflection probe shows the
+  target-only unit is no longer a candidate.
+- **Probes.** `GlossaryViewModel`: B1/B2 and the N16 sequence; `HasEntries`/`IsListEnabled`
+  transitions (empty → New(false) → Save(true) → Edit(false) → Cancel(true) → RequestDelete(false)
+  → Cancel(true)); prompt text with the named pair. `EditorViewModel`: TMX/TBX import (counts,
+  suggestions, hits, linked owner, unknown extension, no chapter). `TmRepository`: private
+  `FetchCandidates` via reflection confirms source-only candidates (target-only excluded, fuzzy
+  source included) and `Search` scores 1.0/0.9167.
+- **Not done.** No Avalonia GUI; the `IsEnabled`/empty-state bindings were checked in XAML plus the
+  VM flags, not on screen. `-t:Rebuild` not run.
+
+### Doc drift at HEAD
+
+- Resolved from the original review: `README.md:17` now lists the dictionary threshold and the
+  resource import; `DESIGN-SYSTEM.md:106` says FTS "sobre `source`"; the `GlossaryWindow` now has an
+  empty state (`GlossaryWindow.axaml:36-39`), closing the `DESIGN-SYSTEM.md:95` drift.
+- `STATE.md:70-72` ("Review: `review-s1.md` e `review-s2.md` …") was not extended with S3; the S3
+  review is recorded only in the S3 sub-tasks block (`:177-179`), which still lacks this re-review's
+  verdict. `STATE.md:177-179` says the fix pass added the three commits "(118 testes)" — matches.
+- `EditorViewModel.cs:235` still has the `WrapSelection` summary above `Shell` (original N10; the
+  line moved from 221 with the B3 insertion).
+- `README.md:54` / the "118 testes" claim matches the observed run.
