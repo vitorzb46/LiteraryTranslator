@@ -26,6 +26,39 @@ public class ResourceExportServiceTests : IDisposable
     public void Dispose() => _test.Dispose();
 
     [Fact]
+    public void ExportGlossary_WritesTbxAndRoundTrips()
+    {
+        _glossary.Create(new GlossaryEntry { ProjectId = _project.Id, Source = "moor", Target = "charneco" });
+        _glossary.Create(new GlossaryEntry { ProjectId = _project.Id, Source = "lord", Target = "senhor" });
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".tbx");
+
+        try
+        {
+            var result = _export.ExportGlossary(_project.Id, path, "en", "pt-BR");
+            Assert.True(result.Success);
+
+            var document = XDocument.Load(path);
+            Assert.Equal("martif", document.Root!.Name.LocalName);
+            Assert.Equal("TBX-Basic", document.Root.Attribute("type")!.Value);
+            Assert.Equal(2, document.Root.Descendants("termEntry").Count());
+            var terms = document.Root.Descendants("term").Select(term => term.Value).ToList();
+            Assert.Contains("moor", terms);
+            Assert.Contains("charneco", terms);
+
+            var target = new Project { Name = "B" };
+            new ProjectRepository(_test.Db).Create(target);
+            var imported = new ResourceImportService(_glossary, _tm).ImportGlossary(target.Id, path, "en", "pt-BR");
+
+            Assert.True(imported.Success);
+            Assert.Equal(2, _glossary.CountByProject(target.Id));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void ExportTm_WritesAValidHeaderAndRoundTrips()
     {
         _tm.Create(new TmUnit { ProjectId = _project.Id, Source = "Hello world.", Target = "Olá mundo." });

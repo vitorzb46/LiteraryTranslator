@@ -64,6 +64,65 @@ public sealed class ResourceExportService
         }
     }
 
+    public ExportResult ExportGlossary(long projectId, string path, string sourceLanguage, string targetLanguage)
+    {
+        try
+        {
+            var entries = _glossary.GetByProject(projectId);
+            var settings = new XmlWriterSettings
+            {
+                Indent = true,
+                Encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)
+            };
+
+            using var writer = XmlWriter.Create(path, settings);
+            writer.WriteStartDocument();
+            writer.WriteStartElement("martif");
+            writer.WriteAttributeString("type", "TBX-Basic");
+            writer.WriteAttributeString("xml", "lang", XmlNamespace, sourceLanguage);
+
+            writer.WriteStartElement("martifHeader");
+            writer.WriteStartElement("fileDesc");
+            writer.WriteStartElement("sourceDesc");
+            writer.WriteElementString("p", "LiteraryTranslator");
+            writer.WriteEndElement();
+            writer.WriteEndElement();
+            writer.WriteEndElement();
+
+            writer.WriteStartElement("text");
+            writer.WriteStartElement("body");
+            foreach (var entry in entries)
+            {
+                writer.WriteStartElement("termEntry");
+                WriteLangSet(writer, sourceLanguage, entry.Source);
+                WriteLangSet(writer, targetLanguage, entry.Target);
+                writer.WriteEndElement();
+            }
+
+            writer.WriteEndElement();
+            writer.WriteEndElement();
+            writer.WriteEndElement();
+            writer.WriteEndDocument();
+            return ExportResult.Ok();
+        }
+        catch (Exception exception)
+        {
+            return ExportResult.Fail($"Falha ao exportar TBX: {exception.Message}");
+        }
+    }
+
+    private const string XmlNamespace = "http://www.w3.org/XML/1998/namespace";
+
+    private static void WriteLangSet(XmlWriter writer, string language, string term)
+    {
+        writer.WriteStartElement("langSet");
+        writer.WriteAttributeString("xml", "lang", XmlNamespace, language);
+        writer.WriteStartElement("tig");
+        writer.WriteElementString("term", term);
+        writer.WriteEndElement();
+        writer.WriteEndElement();
+    }
+
     private static void WriteTuv(XmlWriter writer, string language, string text)
     {
         writer.WriteStartElement("tuv");
