@@ -140,8 +140,8 @@ Três commits do usuário, sem testes novos e sem alteração em `.specs`:
 
 ## Próximo passo
 
-1. S7-3/S7-4/S7-9 (localizar-substituir, busca na TM, UI de estatísticas/export); depois review do S7
-   e S8 (ortografia/atalhos).
+1. S7-4/S7-9 (busca na TM com contexto, UI de estatísticas/export); depois review do S7 e S8
+   (ortografia/atalhos).
 
 ## Build, run, test
 
@@ -248,7 +248,8 @@ estilo DOCX, entidades `&lt;` no texto, export só com o ordinal) e os slices S4
   contexto, original/traduzido, ordem do documento).
 - [x] **S7-2** (`d1bf68c`): flyout de busca no toolbar, Enter lista ocorrências com contexto/idioma,
   clique seleciona o segmento e destaca o termo (source/target), `Ctrl+F` foca a caixa; 205 testes.
-- [ ] **S7-3**: localizar e substituir (escopo original/traduzido, contagem, confirmar, vazio, `Ctrl+H`).
+- [x] **S7-3** (`fe5f8e3`): localizar e substituir — flyout no toolbar/`Ctrl+H`, escopo original/traduzido,
+  "Substituir tudo" com contagem e uma a uma com confirmação; 213 testes.
 - [ ] **S7-4**: busca na TM com contexto (source/target, 100 caracteres, score decrescente, 50 resultados).
 - [x] **S7-5** (`8a4809c`): notas por segmento — tabela, autor/data, adicionar/resolver/reabrir/excluir,
   indicador na lista e painel NOTAS no editor; 203 testes.
