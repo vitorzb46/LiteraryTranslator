@@ -348,16 +348,59 @@ public sealed class ProjectSnapshotService
                 newChapterId = (long)(insert.ExecuteScalar() ?? 0L);
             }
 
-            using var segments = connection.CreateCommand();
-            segments.Transaction = transaction;
-            segments.CommandText = """
-                INSERT INTO segments (chapter_id, ordinal, source, target, status, updated_at)
-                SELECT $new, ordinal, source, target, status, updated_at
-                FROM src.segments WHERE chapter_id = $old;
-                """;
-            segments.Parameters.AddWithValue("$new", newChapterId);
-            segments.Parameters.AddWithValue("$old", oldId);
-            segments.ExecuteNonQuery();
+            var segments = new List<(long Id, int Ordinal, string Source, string Target, string Status, string? UpdatedAt)>();
+            using (var readSegments = connection.CreateCommand())
+            {
+                readSegments.Transaction = transaction;
+                readSegments.CommandText = """
+                    SELECT id, ordinal, source, target, status, updated_at
+                    FROM src.segments WHERE chapter_id = $old ORDER BY ordinal;
+                    """;
+                readSegments.Parameters.AddWithValue("$old", oldId);
+                using var segmentReader = readSegments.ExecuteReader();
+                while (segmentReader.Read())
+                {
+                    segments.Add((
+                        segmentReader.GetInt64(0),
+                        segmentReader.GetInt32(1),
+                        segmentReader.GetString(2),
+                        segmentReader.GetString(3),
+                        segmentReader.GetString(4),
+                        segmentReader.IsDBNull(5) ? null : segmentReader.GetString(5)));
+                }
+            }
+
+            foreach (var segment in segments)
+            {
+                long newSegmentId;
+                using (var insertSegment = connection.CreateCommand())
+                {
+                    insertSegment.Transaction = transaction;
+                    insertSegment.CommandText = """
+                        INSERT INTO segments (chapter_id, ordinal, source, target, status, updated_at)
+                        VALUES ($chapter, $ordinal, $source, $target, $status, $updated);
+                        SELECT last_insert_rowid();
+                        """;
+                    insertSegment.Parameters.AddWithValue("$chapter", newChapterId);
+                    insertSegment.Parameters.AddWithValue("$ordinal", segment.Ordinal);
+                    insertSegment.Parameters.AddWithValue("$source", segment.Source);
+                    insertSegment.Parameters.AddWithValue("$target", segment.Target);
+                    insertSegment.Parameters.AddWithValue("$status", segment.Status);
+                    insertSegment.Parameters.AddWithValue("$updated", (object?)segment.UpdatedAt ?? DBNull.Value);
+                    newSegmentId = (long)(insertSegment.ExecuteScalar() ?? 0L);
+                }
+
+                using var notes = connection.CreateCommand();
+                notes.Transaction = transaction;
+                notes.CommandText = """
+                    INSERT INTO segment_notes (segment_id, text, author, created_at, resolved)
+                    SELECT $new, text, author, created_at, resolved
+                    FROM src.segment_notes WHERE segment_id = $old;
+                    """;
+                notes.Parameters.AddWithValue("$new", newSegmentId);
+                notes.Parameters.AddWithValue("$old", segment.Id);
+                notes.ExecuteNonQuery();
+            }
         }
     }
 
@@ -443,6 +486,15 @@ public sealed class ProjectSnapshotService
             INSERT INTO segments (id, chapter_id, ordinal, source, target, status, updated_at)
             SELECT s.id, s.chapter_id, s.ordinal, s.source, s.target, s.status, s.updated_at
             FROM src.segments s
+            JOIN src.chapters c ON c.id = s.chapter_id
+            WHERE c.project_id = $id;
+            """, project.Id);
+
+        Exec(connection, transaction, """
+            INSERT INTO segment_notes (segment_id, text, author, created_at, resolved)
+            SELECT n.segment_id, n.text, n.author, n.created_at, n.resolved
+            FROM src.segment_notes n
+            JOIN src.segments s ON s.id = n.segment_id
             JOIN src.chapters c ON c.id = s.chapter_id
             WHERE c.project_id = $id;
             """, project.Id);

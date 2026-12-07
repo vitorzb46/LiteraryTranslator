@@ -10,6 +10,7 @@ public class SnapshotBackupTests : IDisposable
 {
     private readonly TestDatabase _test = new();
     private readonly Project _project;
+    private readonly Segment _segment;
     private readonly string _directory;
 
     public SnapshotBackupTests()
@@ -26,9 +27,14 @@ public class SnapshotBackupTests : IDisposable
         var chapters = new ChapterRepository(_test.Db);
         var chapter = new Chapter { ProjectId = _project.Id, Title = "Cap 1" };
         chapters.Create(chapter);
-        new SegmentRepository(_test.Db).CreateMany(chapter.Id, new[]
+        _segment = new Segment { Source = "Hello.", Target = "Olá." };
+        new SegmentRepository(_test.Db).CreateMany(chapter.Id, new[] { _segment });
+        new SegmentNoteRepository(_test.Db).Create(new SegmentNote
         {
-            new Segment { ChapterId = chapter.Id, Ordinal = 0, Source = "Hello.", Target = "Olá." }
+            SegmentId = _segment.Id,
+            Text = "nota de teste",
+            Author = "A",
+            CreatedAt = DateTimeOffset.UtcNow
         });
 
         new GlossaryRepository(_test.Db).Create(new GlossaryEntry
@@ -75,6 +81,7 @@ public class SnapshotBackupTests : IDisposable
         Assert.Single(new SegmentRepository(snapshot).GetByChapter(chapters[0].Id));
         Assert.Single(new GlossaryRepository(snapshot).GetByProject(_project.Id));
         Assert.Single(new TmRepository(snapshot).GetByProject(_project.Id));
+        Assert.Single(new SegmentNoteRepository(snapshot).GetBySegment(_segment.Id));
         Assert.Contains("Obra", File.ReadAllText(settingsPath));
         Assert.Contains("A novel.", File.ReadAllText(settingsPath));
     }
@@ -99,6 +106,8 @@ public class SnapshotBackupTests : IDisposable
         Assert.Single(new SegmentRepository(target).GetByChapter(chapters[0].Id));
         Assert.Single(new GlossaryRepository(target).GetByProject(result.ProjectId));
         Assert.Single(new TmRepository(target).GetByProject(result.ProjectId));
+        var importedSegments = new SegmentRepository(target).GetByChapter(chapters[0].Id);
+        Assert.Single(new SegmentNoteRepository(target).GetBySegment(importedSegments[0].Id));
         Assert.Single(new ChapterRepository(_test.Db).GetByProject(_project.Id));
     }
 
@@ -145,6 +154,9 @@ public class SnapshotBackupTests : IDisposable
         Assert.Single(new ChapterRepository(target).GetByProject(imported.ProjectId));
         Assert.Single(new GlossaryRepository(target).GetByProject(imported.ProjectId));
         Assert.Single(new TmRepository(target).GetByProject(imported.ProjectId));
+        var importedChapters = new ChapterRepository(target).GetByProject(imported.ProjectId);
+        var importedSegments = new SegmentRepository(target).GetByChapter(importedChapters[0].Id);
+        Assert.Single(new SegmentNoteRepository(target).GetBySegment(importedSegments[0].Id));
     }
 
     [Fact]
