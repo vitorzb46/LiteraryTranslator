@@ -12,6 +12,12 @@ public sealed partial class SegmentRowViewModel : ObservableObject
     [ObservableProperty]
     private SegmentStatus _status;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNotes))]
+    private int _noteCount;
+
+    public bool HasNotes => NoteCount > 0;
+
     public SegmentRowViewModel(Segment segment, int number)
     {
         Number = number;

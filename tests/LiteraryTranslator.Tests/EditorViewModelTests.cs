@@ -337,4 +337,53 @@ public class EditorViewModelTests : IDisposable
 
         Assert.Equal(900, _shell.Projects.Get(_project.Id)!.AutoSaveDebounceMs);
     }
+
+    [Fact]
+    public void AddNote_ListsItAndShowsTheSegmentIndicator()
+    {
+        using var editor = CreateEditor();
+
+        editor.NewNoteText = "Revisar o tom.";
+        editor.AddNoteCommand.Execute(null);
+
+        Assert.Single(editor.SegmentNotes);
+        Assert.True(editor.HasNotes);
+        Assert.Equal("Revisar o tom.", editor.SegmentNotes[0].Text);
+        Assert.False(string.IsNullOrWhiteSpace(editor.SegmentNotes[0].Author));
+        Assert.True(editor.SegmentRows[0].HasNotes);
+        Assert.Equal(1, editor.SegmentRows[0].NoteCount);
+        Assert.Equal(1, _shell.SegmentNotes.CountBySegment(editor.SegmentRows[0].Id));
+    }
+
+    [Fact]
+    public void Notes_CanBeResolvedAndDeleted()
+    {
+        using var editor = CreateEditor();
+        editor.NewNoteText = "Nota";
+        editor.AddNoteCommand.Execute(null);
+
+        editor.SegmentNotes[0].ResolveCommand.Execute(null);
+        Assert.True(editor.SegmentNotes[0].Resolved);
+        Assert.True(_shell.SegmentNotes.GetBySegment(editor.SegmentRows[0].Id)[0].Resolved);
+
+        editor.SegmentNotes[0].DeleteCommand.Execute(null);
+        Assert.Empty(editor.SegmentNotes);
+        Assert.False(editor.HasNotes);
+        Assert.Equal(0, editor.SegmentRows[0].NoteCount);
+    }
+
+    [Fact]
+    public void Notes_FollowTheCurrentSegment()
+    {
+        using var editor = CreateEditor();
+        editor.NewNoteText = "Nota do primeiro.";
+        editor.AddNoteCommand.Execute(null);
+
+        editor.SelectedRow = editor.SegmentRows[1];
+        Assert.False(editor.HasNotes);
+
+        editor.SelectedRow = editor.SegmentRows[0];
+        Assert.True(editor.HasNotes);
+        Assert.Single(editor.SegmentNotes);
+    }
 }

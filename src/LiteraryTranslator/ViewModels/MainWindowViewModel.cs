@@ -34,6 +34,8 @@ public partial class MainWindowViewModel : ObservableObject
 
     public SegmentRepository Segments { get; }
 
+    public SegmentNoteRepository SegmentNotes { get; }
+
     public GlossaryRepository Glossary { get; }
 
     public TmRepository TranslationMemory { get; }
@@ -66,6 +68,7 @@ public partial class MainWindowViewModel : ObservableObject
         Projects = new ProjectRepository(Database);
         Chapters = new ChapterRepository(Database);
         Segments = new SegmentRepository(Database);
+        SegmentNotes = new SegmentNoteRepository(Database);
         Glossary = new GlossaryRepository(Database);
         TranslationMemory = new TmRepository(Database);
         ProjectResources = new ProjectResourceRepository(Database);

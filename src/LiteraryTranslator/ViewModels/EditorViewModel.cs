@@ -80,6 +80,12 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     private bool _hasChapterQa;
 
     [ObservableProperty]
+    private string _newNoteText = string.Empty;
+
+    [ObservableProperty]
+    private bool _hasNotes;
+
+    [ObservableProperty]
     private string _chapterQaSummary = "QA do capítulo ainda não executado";
 
     [ObservableProperty]
@@ -175,6 +181,8 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     public ObservableCollection<QaIssueViewModel> QaIssues { get; } = new();
 
     public ObservableCollection<ChapterQaGroupViewModel> ChapterQaGroups { get; } = new();
+
+    public ObservableCollection<SegmentNoteViewModel> SegmentNotes { get; } = new();
 
     public IReadOnlyList<int> DebounceOptions { get; } = new[] { 500, 1000, 1500, 2000 };
 
@@ -726,6 +734,15 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         {
             SegmentRows.Add(new SegmentRowViewModel(_segments[i], i + 1));
         }
+
+        if (_loadedChapter is not null)
+        {
+            var counts = _shell.SegmentNotes.CountsByChapter(_loadedChapter.Id);
+            foreach (var row in SegmentRows)
+            {
+                row.NoteCount = counts.TryGetValue(row.Id, out var count) ? count : 0;
+            }
+        }
     }
 
     private void LoadCurrent()
@@ -746,6 +763,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         RefreshTm();
         RefreshGlossary();
         RefreshQa();
+        RefreshNotes();
     }
 
     private void RefreshTm()
@@ -937,6 +955,66 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         ProgressLabel = $"Progresso: {ProgressPercent}%";
     }
 
+    private static string NoteAuthor =>
+        string.IsNullOrWhiteSpace(Environment.UserName) ? "Tradutor" : Environment.UserName;
+
+    [RelayCommand]
+    private void AddNote()
+    {
+        var text = NewNoteText?.Trim();
+        if (string.IsNullOrEmpty(text) || _segments.Count == 0)
+        {
+            return;
+        }
+
+        _shell.SegmentNotes.Create(new SegmentNote
+        {
+            SegmentId = _segments[_currentIndex].Id,
+            Text = text,
+            Author = NoteAuthor,
+            CreatedAt = DateTimeOffset.Now,
+            Resolved = false
+        });
+
+        NewNoteText = string.Empty;
+        RefreshNotes();
+    }
+
+    private void ResolveNote(SegmentNoteViewModel note)
+    {
+        _shell.SegmentNotes.SetResolved(note.Id, !note.Resolved);
+        RefreshNotes();
+    }
+
+    private void DeleteNote(SegmentNoteViewModel note)
+    {
+        _shell.SegmentNotes.Delete(note.Id);
+        RefreshNotes();
+    }
+
+    private void RefreshNotes()
+    {
+        SegmentNotes.Clear();
+        HasNotes = false;
+
+        if (_segments.Count == 0)
+        {
+            return;
+        }
+
+        var segmentId = _segments[_currentIndex].Id;
+        foreach (var note in _shell.SegmentNotes.GetBySegment(segmentId))
+        {
+            SegmentNotes.Add(new SegmentNoteViewModel(note, ResolveNote, DeleteNote));
+        }
+
+        HasNotes = SegmentNotes.Count > 0;
+        if (SelectedRow is { } row)
+        {
+            row.NoteCount = SegmentNotes.Count;
+        }
+    }
+
     private void ClearEditor()
     {
         HasSuggestion = false;
@@ -946,6 +1024,9 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         TmSuggestions.Clear();
         GlossaryHits.Clear();
         QaIssues.Clear();
+        SegmentNotes.Clear();
+        HasNotes = false;
+        NewNoteText = string.Empty;
         HasTmSuggestions = false;
         HasGlossaryHits = false;
         HasQaIssues = false;
