@@ -140,7 +140,7 @@ Três commits do usuário, sem testes novos e sem alteração em `.specs`:
 
 ## Próximo passo
 
-1. S7-2..S7-5 e S7-9 (UI de busca/replace/TM/notas/estatísticas/export); depois review do S7 e S8
+1. S7-2..S7-4 e S7-9 (UI de busca/replace/TM/estatísticas/export); depois review do S7 e S8
    (ortografia/atalhos).
 
 ## Build, run, test
@@ -249,7 +249,8 @@ estilo DOCX, entidades `&lt;` no texto, export só com o ordinal) e os slices S4
 - [ ] **S7-2**: UI de busca (caixa, lista, clique seleciona/destaca, `Ctrl+F`).
 - [ ] **S7-3**: localizar e substituir (escopo original/traduzido, contagem, confirmar, vazio, `Ctrl+H`).
 - [ ] **S7-4**: busca na TM com contexto (source/target, 100 caracteres, score decrescente, 50 resultados).
-- [ ] **S7-5**: notas por segmento (tabela, autor/data, resolver/excluir, indicador).
+- [x] **S7-5** (`8a4809c`): notas por segmento — tabela, autor/data, adicionar/resolver/reabrir/excluir,
+  indicador na lista e painel NOTAS no editor; 203 testes.
 - [x] **S7-6** (`105e5b7`): estatísticas do capítulo (palavras/caracteres sem tags, % traduzido
   arredondado para baixo).
 - [x] **S7-7/8** (`de6edc1`): export bilíngue HTML/DOCX (lado a lado/intercalado, formatação inline,
