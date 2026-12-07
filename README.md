@@ -30,7 +30,7 @@ O estado exato e as pendências de aceitação ficam em [`.specs/STATE.md`](.spe
 ### O que ainda não existe
 
 
-- Busca, notas, estatísticas e export bilíngue (S7); ortografia/gramática e atalhos globais (S8).
+- UI de busca/localizar-substituir, notas, estatísticas e export bilíngue (S7-2..S7-5/S7-9; o núcleo de busca/estatísticas/export está pronto); ortografia/gramática e atalhos globais (S8).
 - Chrome de janela próprio: a barra de título é a do sistema (AD-013).
 
 ## Requisitos
@@ -54,7 +54,7 @@ O banco fica em `%LocalAppData%\LiteraryTranslator\library.db` (criado automatic
 dotnet test tests/LiteraryTranslator.Tests
 ```
 
-185 testes: segmentação (parágrafos/sentenças, abreviações, decimais, `?!`), importação de `.txt`/`.docx`, exportação `.txt`/`.docx`, tags inline,
+198 testes: segmentação (parágrafos/sentenças, abreviações, decimais, `?!`), importação de `.txt`/`.docx`, exportação `.txt`/`.docx`, tags inline,
 autosave (debounce/flush/erro/hint "Salvando…"), undo/redo, repositórios/reabertura, transições de
 status, progresso (incluindo arredondamento para baixo), reuso e importação de TMX/TBX, tokenizador
 FTS5 `trigram`, e a camada de consulta da estação de trabalho (similaridade de texto, busca na TM com
@@ -91,4 +91,4 @@ tests/
   usam named pipes que o sandbox bloqueia; em uma máquina normal os comandos acima rodam sem ajustes.
   Ver `.specs/LESSONS.md`.
 - As capturas de tela usadas para revisar o visual ficam fora do versionamento (`.dsh/`).
-- A suíte (185 testes) roda verde quando o testhost tem acesso ampliado; em sandbox confinado ela aborta em `Process.set_EnableRaisingEvents` (ver `.specs/LESSONS.md` §1).
+- A suíte (198 testes) roda verde quando o testhost tem acesso ampliado; em sandbox confinado ela aborta em `Process.set_EnableRaisingEvents` (ver `.specs/LESSONS.md` §1).

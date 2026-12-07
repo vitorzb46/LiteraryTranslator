@@ -140,7 +140,8 @@ Três commits do usuário, sem testes novos e sem alteração em `.specs`:
 
 ## Próximo passo
 
-1. S7 (busca/notas/estatísticas/export bilíngue) e S8 (ortografia/atalhos).
+1. S7-2..S7-5 e S7-9 (UI de busca/replace/TM/notas/estatísticas/export); depois review do S7 e S8
+   (ortografia/atalhos).
 
 ## Build, run, test
 
@@ -240,6 +241,23 @@ estilo DOCX, entidades `&lt;` no texto, export só com o ordinal) e os slices S4
   novos bloqueantes. Não bloqueantes: N15 (backup manual/`.ltrproj` não fazem flush do editor), N16
   (`TryValidate` aceita banco multi-projeto), N17 (`catch` amplo no backup), N18 (testes cobrem
   serviços, não a VM/janela), N19 (resolução de owner fora da transação).
+
+## S7 — sub-tasks (um commit por contexto)
+
+- [x] **S7-1** (`703b0f9`): busca global no capítulo (case-insensitive, substring, 60 caracteres de
+  contexto, original/traduzido, ordem do documento).
+- [ ] **S7-2**: UI de busca (caixa, lista, clique seleciona/destaca, `Ctrl+F`).
+- [ ] **S7-3**: localizar e substituir (escopo original/traduzido, contagem, confirmar, vazio, `Ctrl+H`).
+- [ ] **S7-4**: busca na TM com contexto (source/target, 100 caracteres, score decrescente, 50 resultados).
+- [ ] **S7-5**: notas por segmento (tabela, autor/data, resolver/excluir, indicador).
+- [x] **S7-6** (`105e5b7`): estatísticas do capítulo (palavras/caracteres sem tags, % traduzido
+  arredondado para baixo).
+- [x] **S7-7/8** (`de6edc1`): export bilíngue HTML/DOCX (lado a lado/intercalado, formatação inline,
+  bloqueio de tags não pareadas).
+- [ ] **S7-9**: UI de estatísticas e export bilíngue (modo, desabilitar com 0 segmentos).
+
+> O núcleo de S7-1/S7-6/S7-7/S7-8 está pronto e testado; faltam a UI (busca/replace/TM/notas/
+> estatísticas/export) e a persistência das notas.
 
 ## Não repetir
 
