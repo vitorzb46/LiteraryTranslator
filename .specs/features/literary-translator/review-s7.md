@@ -115,3 +115,181 @@ Commits: `05d06f8` (busca/replace/export UI) e `e464392` (notas no snapshot/`.lt
   e DOCX intercalado.
 
 Verificação local: build **0 avisos / 0 erros**; suíte **218 → 224** verde.
+
+---
+
+## Re-review (2026-12-07)
+
+**Escopo e método.** HEAD `ec364bc` (docs); árvore limpa e `git diff e464392 HEAD -- src tests`
+vazio — o código em HEAD é exatamente o dos fixes `05d06f8` e `e464392`. Revisão adversarial
+somente leitura, focada nos seis bloqueantes, nas regressões de caminho feliz e nos efeitos
+colaterais dos próprios fixes. Não rodei `dotnet build` nem `dotnet test`; a execução de testes
+neste sandbox também não foi possível (ver "Verificação"). Evidência = `arquivo:linha` ou sonda
+concreta; nenhum resultado de teste abaixo é alegado como executado por mim.
+
+### Placar dos bloqueantes
+
+| Blocker | Status | Evidência principal |
+| --- | --- | --- |
+| S7-2-B1 | **FECHADO** | `EditorViewModel.cs:1165-1170`; teste `EditorViewModelTests.cs:434-459` |
+| S7-2-B2 | **FECHADO** | `EditorViewModel.cs:1178-1183`; `AutosaveCoordinator.cs:76-111` |
+| S7-3-B1 | **FECHADO** | `EditorViewModel.cs:1208,1296,1343`; teste `EditorViewModelTests.cs:461-474` |
+| S7-3-B2 | **FECHADO** | `EditorViewModel.cs:1349-1365`; teste `EditorViewModelTests.cs:476-494` |
+| S7-3-B3 | **FECHADO** | `EditorViewModel.cs:1203-1206,1291-1294,1338-1341`; `EditorView.axaml:233-243` |
+| S7-5-B1 | **FECHADO** | `ProjectSnapshotService.cs:493-500` (snapshot), `:351-403` (import/remap); testes `SnapshotBackupTests.cs:84,109-110,157-159` |
+
+### Por bloqueante
+
+#### S7-2-B1 — fechado
+`ActivateSearchHit` retorna antes de qualquer `FindIndex`/troca quando `IsBusy`
+(`EditorViewModel.cs:1165-1170`). `IsBusy` cobre `TranslateAsync` e `NovaTraducaoAsync`
+(`:530-541`, `:555-566`), e a guarda é coerente com as demais navegações já existentes
+(`:424-431`, `:438`, `:786-789`, `:979-981`). O teste
+`SearchAndReplace_AreBlockedWhileTranslating` (`EditorViewModelTests.cs:434-459`) ativa um hit do
+segundo segmento durante a tradução e assere que o segmento atual continua o primeiro
+(`:446-447`), o que distingue a guarda nova da ausência dela.
+
+#### S7-2-B2 — fechado
+A troca de segmento por hit agora faz `FlushNow()` antes de mexer em `_currentIndex`/`LoadCurrent`
+(`EditorViewModel.cs:1178-1183`). `FlushNow` é o flush síncrono de uma tentativa do
+`AutosaveCoordinator` (`:382`; `AutosaveCoordinator.cs:76-111`), o mesmo caminho já usado por
+`OnSelectedRowChanged` (`:449-451`) e `GoToSegment` (`:990-992`). Como o flush ocorre antes de
+`LoadCurrent`, o `Schedule` do segmento anterior já foi consumido e não pode ser sobrescrito pelo
+próximo `Schedule`.
+
+#### S7-3-B1 — fechado
+Os três comandos fazem `FlushNow()` no início, antes de qualquer escrita direta ou navegação:
+`ReplaceAll` (`EditorViewModel.cs:1203-1208`), `ReplaceNext` (`:1291-1296`) e `ConfirmReplace`
+(`:1338-1343`). As escritas diretas em `Segments.UpdateSource/UpdateTarget` acontecem depois
+(`:1232-1239`, `:1372`, `:1385`) e os setters que reexibiriam o texto rodam sob `_suppress`
+(`:1260-1263`, `:1274-1276`, `:1374-1377`, `:1390-1392`), então não há novo `ScheduleSave`
+capturando o texto antigo depois do replace. O teste `ReplaceAll_PersistsAfterAFlush`
+(`EditorViewModelTests.cs:461-474`) reproduz exatamente a sonda original: edita, substitui,
+chama `FlushNow` de novo e encontra "xia x" no banco.
+
+#### S7-3-B2 — fechado
+`ConfirmReplace` revalida o trecho pendente em `:1349-1365`: verifica limites
+(`MatchIndex + MatchLength <= text.Length`) e compara a substring na posição pendente com
+`ReplaceFind.Trim()` usando `OrdinalIgnoreCase` — a mesma semântica da prévia
+(`TryFindNextReplace`, `:1422-1438`) e de `ReplaceService` (`ReplaceService.cs:26-39`). Se o texto
+mudou, limpa `_pendingReplace`, desliga `IsReplacePending`, mostra "O texto mudou; execute a busca
+novamente." e não escreve (`:1359-1365`). O caso original ("Maria" → prévia no índice 0 → texto
+"ABMaria" → confirmar) é coberto por `ReplaceNext_RejectsAConfirmedMatchAfterTheTextChanges`
+(`EditorViewModelTests.cs:476-494`), que assere texto intacto e recusa. Trocar `ReplaceFind`
+também não permite confirmar um pendente velho, porque `OnReplaceFindChanged` chama
+`ResetReplaceCursor` e limpa o pendente (`:1188-1198`).
+
+#### S7-3-B3 — fechado
+Guarda `IsBusy` presente nos três comandos (`EditorViewModel.cs:1203-1206`, `:1291-1294`,
+`:1338-1341`) e os botões "Substituir", "Substituir tudo" e "Confirmar" ficam
+`IsEnabled="{Binding !IsBusy}"` (`EditorView.axaml:233-243`); o padrão de negação já era usado nas
+navegações e no botão Traduzir (`:258`, `:264`, `:299`). O teste de bloqueio exercita
+`ActivateSearchHit` + `ReplaceNext` durante a tradução (`EditorViewModelTests.cs:446-454`); as
+guardas de `ReplaceAll`/`ConfirmReplace` e o `IsEnabled` dos botões são verificados só
+estaticamente (ver NB-4).
+
+#### S7-5-B1 — fechado
+- Snapshot: `CreateSnapshot` → `CopyProject` copia `segment_notes` com escopo de projeto,
+  juntando `segment_notes`→`segments`→`chapters` (`ProjectSnapshotService.cs:493-500`). Os
+  segmentos são copiados com `id` explícito (`:485-491`), portanto `n.segment_id` continua válido
+  no snapshot.
+- Import: `CopyChapters` insere cada segmento com `last_insert_rowid()` e copia as notas do id
+  antigo para `$new` (`:351-403`), dentro da mesma transação e com parâmetros; o `Import` chama
+  `CopyChapters` (`:180-184`).
+- Testes: snapshot com nota (`SnapshotBackupTests.cs:84`), import com nota no segmento
+  **remapeado** (`:109-110`) e `.ltrproj` com nota no segmento remapeado (`:157-159`). Os dois
+  últimos asserem `GetBySegment(importedSegments[0].Id)` — falhariam se o remapeamento não
+  existisse.
+- Backups manuais/diários e `.ltrproj` passam pelo mesmo serviço (`BackupService.cs:11-27`,
+  `LtrProjService.cs:29-90`), então herdam a correção.
+
+### Regressões de caminho feliz (revisão estática)
+
+- **Busca (lista/clique/destaque):** `Search`/`ActivateSearchHit` (`EditorViewModel.cs:1138-1186`)
+  e o handler de seleção no editor (`EditorView.axaml.cs:34-42`) continuam iguais; a guarda só
+  retorna cedo quando `IsBusy`. O teste `Search_ListsHitsAndActivatesTheSegment`
+  (`EditorViewModelTests.cs:626-647`) segue cobrindo lista, contagem, ativação e evento.
+- **Substituir tudo por escopo:** fluxo em `:1217-1285`; testes de escopo/contagem
+  (`EditorViewModelTests.cs:542-572`) inalterados.
+- **Um a um (confirmar/cancelar):** `:1288-1420`; testes `:588-624` inalterados. A revalidação só
+  recusa quando o trecho realmente mudou.
+- **Notas (adicionar/resolver/excluir):** `:1447-1502` não foi tocado; testes `:341-373` e
+  `:663-675`.
+- **Snapshot/import/.ltrproj com notas:** ver S7-5-B1.
+- **Estatísticas e export bilíngue:** `UpdateProgress`/`RefreshQa` foram adicionados após replace
+  no original (`:1264-1265`, `:1278-1279`, `:1378-1379`) e há teste novo de estatística
+  (`:497-507`). O export bilíngue ganhou `HasBilingualExportSuccess`/`ResetBilingualExportState`
+  (`:1075-1086`) e duas linhas de mensagem mutuamente exclusivas
+  (`BilingualExportWindow.axaml:23-29`); os testes `:389-410`, `:509-520` e `:522-540` cobrem HTML,
+  DOCX intercalado e "sem segmentos".
+- Nada disso foi **executado** nesta re-review (ver Verificação); é revisão de código + presença
+  dos testes na DLL compilada.
+
+### Achados novos
+
+**NB-1 (não bloqueante) — snapshot antigo (pré-S7-5) deixa de importar.** O `Import` agora executa
+incondicionalmente `FROM src.segment_notes` (`ProjectSnapshotService.cs:396-398`) dentro de
+`CopyChapters`; `TryValidate` só valida `PRAGMA integrity_check` + tabela `projects` (`:99-141`).
+Um snapshot criado antes de `8a4809c` (que adicionou `segment_notes`, `AppDatabase.cs:263-272`) não
+tem essa tabela; o `SqliteException` é capturado (`:205-208`) e a restauração falha inteira, embora
+antes do fix esse backup importasse. Não há requisito de compatibilidade entre versões em S5-9/S5-12
+(`plan.md:322-327`) e o app é pré-1.0, então não reabre o veredito; correção barata: checar
+`src.sqlite_master` ou só copiar notas se a tabela existir.
+
+**NB-2 (não bloqueante, pré-existente) — corrida estreita do autosave.** `FlushOnce` cancela o
+timer (`AutosaveCoordinator.cs:87`), mas não recolhe um `FlushAsync` que já disparou no thread pool
+(`:186`); na janela em que o callback capturou `save` e ainda não gravou, o flush da UI + o replace
+podem ser seguidos da gravação do texto antigo pela thread do timer. É a mesma corrida do desenho
+de autosave (vale para navegação), exige interleaving raro e não é o caminho determinístico do
+bloqueante, que está fechado.
+
+**NB-3 (não bloqueante, pré-existente) — retorno de `FlushNow` ignorado.** `FlushOnce` mantém o
+pendente em caso de falha (`AutosaveCoordinator.cs:105-110`), mas `ActivateSearchHit` e os três
+comandos de replace chamam `FlushNow()` sem checar o `bool` (`EditorViewModel.cs:1180,1208,1296,1343`).
+Se o flush falhar, a navegação/replace prossegue e um `ScheduleSave` posterior pode sobrescrever o
+pendente; é o mesmo padrão de `:449`/`:990`, não introduzido pelo fix.
+
+**NB-4 (não bloqueante) — lacunas de teste do fix.** Não há teste do flush do S7-2-B2 (o teste
+`SearchAndReplace_AreBlockedWhileTranslating` só cobre bloqueio; `Search_ListsHitsAndActivatesTheSegment`
+não edita antes de ativar), nem das guardas de `IsBusy` em `ReplaceAll`/`ConfirmReplace`
+(diferente de `ReplaceNext`). Os testes de snapshot/.ltrproj asserem apenas a **contagem** de notas,
+não texto/autor/`Resolved`.
+
+**NB-5 (não bloqueante) — custo do import.** `CopyChapters` passou de uma cópia set-based dos
+segmentos para ~2N comandos (um insert de segmento + um insert de notas por segmento,
+`ProjectSnapshotService.cs:373-403`); em capítulos grandes isso pode pesar. Sem impacto funcional.
+
+**NB-6 (não bloqueante) — atualizações parciais após replace.** `ReplaceAll` no original atualiza
+estatísticas/QA, mas não `RefreshTm`/`RefreshGlossary` (`:1257-1280`); e `ConfirmReplace` em
+segmento não-corrente só atualiza estatísticas/QA quando `pending.SegmentIndex == _currentIndex`
+(`:1388-1396`). Ficam dicas laterais desatualizadas até a próxima navegação.
+
+### Verificação
+
+- **Não rodei `dotnet build` nem `dotnet test`.** O 224/224 do lead não foi reproduzido por mim e
+  permanece como dado do lead, não como observação desta re-review.
+- `git diff e464392 HEAD -- src tests` → vazio; `git status --porcelain` → vazio (HEAD contém
+  exatamente os fixes).
+- Sonda de bytes nas DLLs já compiladas (sem executá-las): `LiteraryTranslator.dll` (20:24:25)
+  contém `HasBilingualExportSuccess`, `ResetBilingualExportState` e o literal UTF-16
+  "O texto mudou; execute a busca novamente."; `LiteraryTranslator.Core.dll` (20:24:21) contém
+  `FROM src.segment_notes`. Ou seja, os binários disponíveis já incluem os dois fixes.
+- `LiteraryTranslator.Tests.dll` (20:24:30) contém os seis testes novos do fix
+  (`SearchAndReplace_AreBlockedWhileTranslating`, `ReplaceAll_PersistsAfterAFlush`,
+  `ReplaceNext_RejectsAConfirmedMatchAfterTheTextChanges`,
+  `ReplaceAll_InTheSource_RefreshesTheStatistics`, `ExportBilingual_WithNoSegments_Fails`,
+  `ExportBilingual_WritesDocxInTheInterleavedMode`), além dos três testes de snapshot/`.ltrproj`
+  citados.
+- Tentativa de runner filtrado sobre a DLL (sem build): `dotnet vstest` abortou ao iniciar o
+  testhost com `UnauthorizedAccessException` no named pipe `\\.\pipe\LOCAL\dotnet_…` (bloqueio do
+  sandbox); **0 testes executados**. Runner de reflexão também não foi possível: só há Windows
+  PowerShell 5.1 (não carrega DLL `net10.0`) e o `dotnet fsi` por stdin prefixa BOM e falha com
+  FS0010 no primeiro caractere; criar um `.fsx` temporário está fora do escopo de escrita
+  permitido.
+- Portanto: **build/teste "não executado"** por esta re-review; a verificação é estática + sonda de
+  bytes + presença dos testes na DLL.
+
+**VEREDITO: APROVADO.** Os seis bloqueantes estão fechados no HEAD (`ec364bc`), com evidência de
+código e de teste para cada um; nenhum bloqueante novo foi introduzido pelos fixes. Os achados
+novos são não bloqueantes (NB-1..NB-6), com destaque para NB-1 se o projeto passar a exigir
+compatibilidade com snapshots de versões anteriores.

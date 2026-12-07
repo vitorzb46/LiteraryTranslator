@@ -140,7 +140,7 @@ Três commits do usuário, sem testes novos e sem alteração em `.specs`:
 
 ## Próximo passo
 
-1. Re-review do S7 com subagente; depois S8 (ortografia/gramática e atalhos).
+1. S8 (ortografia/gramática e atalhos).
 
 ## Build, run, test
 
@@ -263,9 +263,14 @@ estilo DOCX, entidades `&lt;` no texto, export só com o ordinal) e os slices S4
 - **Review S7 (2026-12-07):** REPROVADO em S7-2 (B1/B2), S7-3 (B1/B2/B3) e S7-5 (B1); S7-1/4/6/7/8/9
   aprovados. Fix pass `05d06f8` (IsBusy + flush na busca/replace, revalidação da confirmação, UI de
   export) e `e464392` (notas no snapshot/.ltrproj); 218 → 224 testes.
+- **Re-review S7 (2026-12-07):** **APROVADO** — os 6 bloqueantes fechados (busca/replace com IsBusy e
+  flush, revalidação da confirmação, notas no snapshot/import) e sem novos bloqueantes. Não
+  bloqueantes: NB-1 (snapshot pré-S7-5 sem `segment_notes` falha no import; app pré-1.0), NB-2 (corrida
+  rara do autosave), NB-3 (`FlushNow` com retorno ignorado), NB-4 (lacunas de teste), NB-5 (import 2N
+  statements), NB-6 (hints de TM/glossário após replace no original).
 
 > S7 completo (S7-1..S7-9): busca, replace, TM, notas, estatísticas e export bilíngue, com testes;
-> review REPROVADO com fix pass aplicado — re-review pendente.
+> review REPROVADO, fix pass e re-review APROVADO.
 
 ## Não repetir
 
