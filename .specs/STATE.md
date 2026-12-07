@@ -140,8 +140,7 @@ Três commits do usuário, sem testes novos e sem alteração em `.specs`:
 
 ## Próximo passo
 
-1. S5-8 (UI/startup de backup/restauração/`.ltrproj`); depois review do S5 e S7 (busca/notas/
-   estatísticas) e S8 (ortografia/atalhos).
+1. Review do S5 com subagente; depois S7 (busca/notas/estatísticas) e S8 (ortografia/atalhos).
 
 ## Build, run, test
 
@@ -232,8 +231,8 @@ estilo DOCX, entidades `&lt;` no texto, export só com o ordinal) e os slices S4
   remapeados, original intacto); 176 testes.
 - [x] **S5-6/7** (`079f728`): `.ltrproj` (zip com `project.db` + `settings.json` + TMX/TBX opcionais) e
   import com validação; 178 testes.
-- [ ] **S5-8**: UI/startup — escolher a pasta de backup, backup manual, restaurar, exportar/importar
-  `.ltrproj` e executar o backup diário no início (o núcleo dos S5-4..S5-7 está pronto).
+- [x] **S5-8** (`f85b6af`): janela de backup/migração no `⋯` (pasta configurável, backup manual,
+  restaurar, exportar/importar `.ltrproj`, checkboxes TMX/TBX) e backup diário no início; 182 testes.
 
 ## Não repetir
 
