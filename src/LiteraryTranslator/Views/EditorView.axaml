@@ -316,14 +316,18 @@
             </Grid>
 
             <Border Grid.Row="1" Classes="field" Margin="12,0,12,12">
-              <controls:EscapingTextBox x:Name="TargetBox"
+              <controls:SpellCheckTextBox x:Name="TargetBox"
                        Classes="editor"
+                       SpellErrors="{Binding SpellErrors}"
                        Text="{Binding TargetText, Mode=TwoWay}"
                        AcceptsReturn="True"
                        IsUndoEnabled="False"
                        TextWrapping="Wrap"
                        ScrollViewer.VerticalScrollBarVisibility="Auto">
-                <controls:EscapingTextBox.KeyBindings>
+                <controls:SpellCheckTextBox.ContextMenu>
+                  <ContextMenu Opening="OnSpellMenuOpening" />
+                </controls:SpellCheckTextBox.ContextMenu>
+                <controls:SpellCheckTextBox.KeyBindings>
                   <KeyBinding Gesture="Ctrl+Z" Command="{Binding UndoCommand}" />
                   <KeyBinding Gesture="Ctrl+Y" Command="{Binding RedoCommand}" />
                   <KeyBinding Gesture="Ctrl+Shift+Z" Command="{Binding RedoCommand}" />
@@ -332,21 +336,25 @@
                   <KeyBinding Gesture="Ctrl+K" Command="{Binding RunChapterQaCommand}" />
                   <KeyBinding Gesture="Alt+Up" Command="{Binding PreviousSegmentCommand}" />
                   <KeyBinding Gesture="Alt+Down" Command="{Binding NextSegmentCommand}" />
-                </controls:EscapingTextBox.KeyBindings>
-              </controls:EscapingTextBox>
+                </controls:SpellCheckTextBox.KeyBindings>
+              </controls:SpellCheckTextBox>
             </Border>
 
-            <Border Grid.Row="2" Classes="sunken" Margin="12,0,12,12" IsVisible="{Binding HasGrammarResult}">
-              <StackPanel Spacing="4">
-                <Grid ColumnDefinitions="*,Auto">
-                  <TextBlock Text="GRAMÁTICA" Classes="caption" />
-                  <Button Grid.Column="1" Classes="link" Content="Fechar"
-                          Command="{Binding ClearGrammarCommand}" />
-                </Grid>
-                <TextBlock Text="{Binding GrammarMessage}" Classes="caption"
-                           TextWrapping="Wrap" MaxHeight="140" />
-              </StackPanel>
-            </Border>
+            <StackPanel Grid.Row="2" Spacing="6" Margin="12,0,12,12">
+              <TextBlock Text="{Binding SpellDictionaryMessage}" Classes="caption"
+                         IsVisible="{Binding IsSpellDictionaryMissing}" TextWrapping="Wrap" />
+              <Border Classes="sunken" IsVisible="{Binding HasGrammarResult}">
+                <StackPanel Spacing="4">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="GRAMÁTICA" Classes="caption" />
+                    <Button Grid.Column="1" Classes="link" Content="Fechar"
+                            Command="{Binding ClearGrammarCommand}" />
+                  </Grid>
+                  <TextBlock Text="{Binding GrammarMessage}" Classes="caption"
+                             TextWrapping="Wrap" MaxHeight="140" />
+                </StackPanel>
+              </Border>
+            </StackPanel>
           </Grid>
         </Border>
       </Grid>

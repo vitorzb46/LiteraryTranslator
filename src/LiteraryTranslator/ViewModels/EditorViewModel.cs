@@ -21,6 +21,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     private readonly Project _project;
     private readonly Func<TranslationService>? _translationFactory;
     private readonly Func<GrammarService?>? _grammarFactory;
+    private readonly SpellCheckService _spellCheck;
     private Chapter? _loadedChapter;
     private readonly UndoStack _undo = new();
     private readonly AutosaveCoordinator _autosave;
@@ -244,6 +245,15 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private bool _hasGrammarResult;
 
+    [ObservableProperty]
+    private IReadOnlyList<SpellError> _spellErrors = [];
+
+    [ObservableProperty]
+    private bool _isSpellDictionaryMissing;
+
+    [ObservableProperty]
+    private string _spellDictionaryMessage = string.Empty;
+
     public EditorViewModel(MainWindowViewModel shell, Project project)
         : this(shell, project, null)
     {
@@ -253,12 +263,14 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         MainWindowViewModel shell,
         Project project,
         Func<TranslationService>? translationFactory,
-        Func<GrammarService?>? grammarFactory = null)
+        Func<GrammarService?>? grammarFactory = null,
+        SpellCheckService? spellCheck = null)
     {
         _shell = shell;
         _project = project;
         _translationFactory = translationFactory;
         _grammarFactory = grammarFactory;
+        _spellCheck = spellCheck ?? shell.SpellCheck;
         ProjectName = project.Name;
         FixedContext = project.FixedContext;
 
@@ -435,6 +447,25 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         }
     }
 
+    public IReadOnlyList<string> SuggestSpelling(string word)
+        => _spellCheck.Suggest(_project.TargetLanguage, word, 5);
+
+    public void AddSpellingWord(string word)
+    {
+        if (_spellCheck.AddWord(_project.TargetLanguage, word))
+        {
+            RefreshSpelling();
+        }
+    }
+
+    private void RefreshSpelling()
+    {
+        var result = _spellCheck.Check(TargetText, _project.TargetLanguage);
+        SpellErrors = result.Errors;
+        IsSpellDictionaryMissing = !result.Available;
+        SpellDictionaryMessage = result.Available ? string.Empty : result.Error ?? string.Empty;
+    }
+
     [RelayCommand]
     private void ClearGrammar()
     {
@@ -551,6 +582,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         ScheduleSave();
         UpdateProgress();
         RefreshQa();
+        RefreshSpelling();
     }
 
     partial void OnSelectedSegmentationOptionChanged(SegmentationOption? value)
@@ -958,6 +990,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         RefreshGlossary();
         RefreshQa();
         RefreshNotes();
+        RefreshSpelling();
     }
 
     private void RefreshTm()
@@ -1600,6 +1633,9 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         NewNoteText = string.Empty;
         HasGrammarResult = false;
         GrammarMessage = string.Empty;
+        SpellErrors = [];
+        IsSpellDictionaryMissing = false;
+        SpellDictionaryMessage = string.Empty;
         SearchResults.Clear();
         HasSearchResults = false;
         HasSearched = false;

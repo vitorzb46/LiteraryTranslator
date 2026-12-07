@@ -10,7 +10,7 @@ namespace LiteraryTranslator.Views.Controls;
 /// S2-13: literal <c>&lt;</c>/<c>&gt;</c> typed or pasted by the user are stored escaped, so they
 /// never become formatting tags. Programmatic writes (toolbar, undo, TM "Usar") keep their real tags.
 /// </summary>
-public sealed class EscapingTextBox : TextBox
+public class EscapingTextBox : TextBox
 {
     // Without this, Avalonia styles the subclass by its own type and the Fluent TextBox
     // template (text presenter, caret, focus) is never applied.

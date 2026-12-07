@@ -37,6 +37,18 @@ public sealed class SpellCheckService
         return new SpellCheckResult(true, null, errors);
     }
 
+    public IReadOnlyList<string> Suggest(string? language, string? word, int max = 5)
+    {
+        var value = word?.Trim();
+        if (string.IsNullOrEmpty(value))
+        {
+            return [];
+        }
+
+        var wordList = Load(language, out _);
+        return wordList is null ? [] : [.. wordList.Suggest(value).Take(max)];
+    }
+
     public bool AddWord(string? language, string? word)
     {
         var value = word?.Trim();

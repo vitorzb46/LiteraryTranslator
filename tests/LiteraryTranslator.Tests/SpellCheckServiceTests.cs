@@ -48,6 +48,16 @@ public class SpellCheckServiceTests : IDisposable
     }
 
     [Fact]
+    public void Suggest_ReturnsAtMostFiveSuggestions()
+    {
+        var service = new SpellCheckService(_directory);
+
+        var suggestions = service.Suggest("pt-BR", "mundoo", 5);
+
+        Assert.True(suggestions.Count <= 5);
+    }
+
+    [Fact]
     public void AddWord_MakesTheWordKnownAndPersistsIt()
     {
         var service = new SpellCheckService(_directory);

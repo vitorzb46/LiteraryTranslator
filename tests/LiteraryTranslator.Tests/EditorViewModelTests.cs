@@ -64,11 +64,12 @@ public class EditorViewModelTests : IDisposable
 
     private EditorViewModel CreateEditor(
         Func<TranslationService>? factory = null,
-        Func<GrammarService?>? grammarFactory = null)
+        Func<GrammarService?>? grammarFactory = null,
+        SpellCheckService? spellCheck = null)
     {
         var import = new ChapterImportService(_shell.Chapters, _shell.Segments);
         import.Import(_project.Id, "Cap 1", "Parágrafo A.\n\nParágrafo B.", SegmentationMode.Paragraphs);
-        return new EditorViewModel(_shell, _project, factory, grammarFactory);
+        return new EditorViewModel(_shell, _project, factory, grammarFactory, spellCheck);
     }
 
     [Fact]
@@ -445,6 +446,50 @@ public class EditorViewModelTests : IDisposable
 
         editor.TmSearchResults[0].UseCommand.Execute(null);
         Assert.Equal("charneco", editor.TargetText);
+    }
+
+    [Fact]
+    public void SpellErrors_AreComputedForTheTarget()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "lt-spell-vm-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        File.WriteAllText(Path.Combine(directory, "pt-BR.aff"), "SET UTF-8\n");
+        File.WriteAllText(Path.Combine(directory, "pt-BR.dic"), "1\ncasa\n");
+
+        try
+        {
+            using var editor = CreateEditor(spellCheck: new SpellCheckService(directory));
+            editor.TargetText = "casa mundoo";
+
+            var error = Assert.Single(editor.SpellErrors);
+            Assert.Equal("mundoo", error.Word);
+            Assert.False(editor.IsSpellDictionaryMissing);
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
+
+    [Fact]
+    public void MissingSpellDictionary_ShowsTheMessage()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "lt-spell-missing-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+
+        try
+        {
+            using var editor = CreateEditor(spellCheck: new SpellCheckService(directory));
+            editor.TargetText = "casa";
+
+            Assert.True(editor.IsSpellDictionaryMissing);
+            Assert.Contains("não instalado", editor.SpellDictionaryMessage);
+            Assert.Empty(editor.SpellErrors);
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
     }
 
     [Fact]

@@ -15,6 +15,17 @@ public static class AppPaths
         }
     }
 
+    /// <summary>Folder with the Hunspell dictionaries (<c>&lt;lang&gt;.dic</c>/<c>.aff</c>).</summary>
+    public static string DictionariesDirectory
+    {
+        get
+        {
+            var directory = Path.Combine(DataDirectory, "Dictionaries");
+            Directory.CreateDirectory(directory);
+            return directory;
+        }
+    }
+
     /// <summary>Default backup folder; the user can point it elsewhere in the backup window.</summary>
     public static string BackupDirectory
     {

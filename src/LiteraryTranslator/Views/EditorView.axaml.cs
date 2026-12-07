@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -152,6 +153,50 @@ public partial class EditorView : UserControl
         var window = new GlossaryWindow(viewModel.Shell.Glossary, viewModel.ProjectId);
         await window.ShowDialog(owner);
         viewModel.ReloadGlossary();
+    }
+
+    private void OnSpellMenuOpening(object? sender, CancelEventArgs e)
+    {
+        if (sender is not ContextMenu menu || DataContext is not EditorViewModel viewModel)
+        {
+            return;
+        }
+
+        menu.Items.Clear();
+        var error = TargetBox.ErrorAtCaret;
+        if (error is not null)
+        {
+            var suggestions = viewModel.SuggestSpelling(error.Word);
+            if (suggestions.Count == 0)
+            {
+                menu.Items.Add(new MenuItem { Header = "Sem sugestões", IsEnabled = false });
+            }
+            else
+            {
+                foreach (var suggestion in suggestions)
+                {
+                    var item = new MenuItem { Header = suggestion };
+                    item.Click += (_, _) => TargetBox.ReplaceWord(error, suggestion);
+                    menu.Items.Add(item);
+                }
+            }
+
+            menu.Items.Add(new Separator());
+            var add = new MenuItem { Header = "Adicionar ao dicionário" };
+            add.Click += (_, _) => viewModel.AddSpellingWord(error.Word);
+            menu.Items.Add(add);
+            menu.Items.Add(new Separator());
+        }
+
+        var cut = new MenuItem { Header = "Recortar" };
+        cut.Click += (_, _) => TargetBox.Cut();
+        var copy = new MenuItem { Header = "Copiar" };
+        copy.Click += (_, _) => TargetBox.Copy();
+        var paste = new MenuItem { Header = "Colar" };
+        paste.Click += (_, _) => TargetBox.Paste();
+        menu.Items.Add(cut);
+        menu.Items.Add(copy);
+        menu.Items.Add(paste);
     }
 
     private void OnEditSuggestion(object? sender, RoutedEventArgs e)
