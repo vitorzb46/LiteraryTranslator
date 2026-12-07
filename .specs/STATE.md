@@ -140,7 +140,7 @@ Três commits do usuário, sem testes novos e sem alteração em `.specs`:
 
 ## Próximo passo
 
-1. S5-4..S5-7 (backup, restore e `.ltrproj`), S7 (busca/notas/estatísticas) e S8 (ortografia/atalhos).
+1. Review do S5 com subagente; depois S7 (busca/notas/estatísticas) e S8 (ortografia/atalhos).
 
 ## Build, run, test
 
@@ -225,13 +225,12 @@ estilo DOCX, entidades `&lt;` no texto, export só com o ordinal) e os slices S4
   roundtrip; 169 testes.
 - [x] **S5-3** (`49b248d`): XML malformado reporta linha/coluna e não importa registros (parse antes de
   escrever) para TMX e TBX; 171 testes.
-- [ ] **S5-4**: backup manual + diário por projeto (snapshot + `settings.json`, WAL checkpoint).
-- [ ] **S5-5**: restore com `PRAGMA integrity_check` antes de substituir.
-- [ ] **S5-6**: export `.ltrproj` (zip: `project.db` + `settings.json` + TMX/TBX opcionais).
-- [ ] **S5-7**: import `.ltrproj` (validação + restauração das associações).
-
-> O app usa um `library.db` único; S5-4..S5-7 exigem um snapshot por projeto (schema + linhas do
-> projeto) antes do backup/zip, decisão que precede a implementação.
+- [x] **S5-4** (`7f29b65`): snapshot por projeto (`project.db` + `settings.json`, WAL checkpoint) e
+  backup manual + diário; 174 testes.
+- [x] **S5-5** (`d2a8f4b`): `TryValidate` (`PRAGMA integrity_check`) e import como novo projeto (ids
+  remapeados, original intacto); 176 testes.
+- [x] **S5-6/7** (`079f728`): `.ltrproj` (zip com `project.db` + `settings.json` + TMX/TBX opcionais) e
+  import com validação; 178 testes.
 
 ## Não repetir
 
