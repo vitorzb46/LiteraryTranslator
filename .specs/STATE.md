@@ -140,7 +140,7 @@ Três commits do usuário, sem testes novos e sem alteração em `.specs`:
 
 ## Próximo passo
 
-1. S5 (TMX/TBX completo + backup `.ltrproj`), S7 (busca/notas/estatísticas) e S8 (ortografia/atalhos).
+1. S5-4..S5-7 (backup, restore e `.ltrproj`), S7 (busca/notas/estatísticas) e S8 (ortografia/atalhos).
 
 ## Build, run, test
 
@@ -216,6 +216,22 @@ estilo DOCX, entidades `&lt;` no texto, export só com o ordinal) e os slices S4
 - **Re-review S4 core (2026-12-06):** **APROVADO** — B1/B2/B3 corrigidos, sem bloqueantes. Novos não
   bloqueantes: N14 (rename só de caixa perde a chave), N15 (contagem em unidades UTF-16), N16 (teste
   combinado do contexto) e N17 (S4-6 deve usar o ctor de 4 args do `TranslationService`).
+
+## S5 — sub-tasks (um commit por contexto)
+
+- [x] **S5-1** (`53ed9fe`): exportação TMX 1.4b (`header` + `<tu>`/`<tuv>`/`<seg>`),
+  `TmRepository.GetByProject` e roundtrip com o import; 168 testes.
+- [x] **S5-2** (`75cb0c1`): exportação TBX-Basic (`martif`/`termEntry`/`langSet`/`tig`/`term`) e
+  roundtrip; 169 testes.
+- [x] **S5-3** (`49b248d`): XML malformado reporta linha/coluna e não importa registros (parse antes de
+  escrever) para TMX e TBX; 171 testes.
+- [ ] **S5-4**: backup manual + diário por projeto (snapshot + `settings.json`, WAL checkpoint).
+- [ ] **S5-5**: restore com `PRAGMA integrity_check` antes de substituir.
+- [ ] **S5-6**: export `.ltrproj` (zip: `project.db` + `settings.json` + TMX/TBX opcionais).
+- [ ] **S5-7**: import `.ltrproj` (validação + restauração das associações).
+
+> O app usa um `library.db` único; S5-4..S5-7 exigem um snapshot por projeto (schema + linhas do
+> projeto) antes do backup/zip, decisão que precede a implementação.
 
 ## Não repetir
 
