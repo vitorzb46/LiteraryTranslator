@@ -98,6 +98,43 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     private bool _hasNotes;
 
     [ObservableProperty]
+    private int _statsSegments;
+
+    [ObservableProperty]
+    private int _statsSourceWords;
+
+    [ObservableProperty]
+    private int _statsSourceCharacters;
+
+    [ObservableProperty]
+    private int _statsTargetWords;
+
+    [ObservableProperty]
+    private int _statsTargetCharacters;
+
+    [ObservableProperty]
+    private int _statsPercentTranslated;
+
+    [ObservableProperty]
+    private string _selectedBilingualFormat = "HTML";
+
+    [ObservableProperty]
+    private string _selectedBilingualLayout = "Lado a lado";
+
+    [ObservableProperty]
+    private string _bilingualExportMessage = string.Empty;
+
+    [ObservableProperty]
+    private bool _hasBilingualExportMessage;
+
+    [ObservableProperty]
+    private bool _hasBilingualExportError;
+
+    public IReadOnlyList<string> BilingualFormats { get; } = new[] { "HTML", "DOCX" };
+
+    public IReadOnlyList<string> BilingualLayouts { get; } = new[] { "Lado a lado", "Intercalado" };
+
+    [ObservableProperty]
     private string _searchText = string.Empty;
 
     [ObservableProperty]
@@ -1025,6 +1062,37 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         SegmentLabel = $"{CurrentSegmentNumber} / {SegmentCount}";
         SegmentCounter = $"{CurrentSegmentNumber} de {SegmentCount}";
         ProgressLabel = $"Progresso: {ProgressPercent}%";
+
+        var statistics = StatisticsService.Calculate(_segments);
+        StatsSegments = statistics.TotalSegments;
+        StatsSourceWords = statistics.SourceWords;
+        StatsSourceCharacters = statistics.SourceCharacters;
+        StatsTargetWords = statistics.TargetWords;
+        StatsTargetCharacters = statistics.TargetCharacters;
+        StatsPercentTranslated = statistics.PercentTranslated;
+    }
+
+    public ExportResult ExportBilingual(string path)
+    {
+        if (_segments.Count == 0)
+        {
+            BilingualExportMessage = "Nenhum segmento para exportar.";
+            HasBilingualExportMessage = true;
+            HasBilingualExportError = true;
+            return ExportResult.Fail(BilingualExportMessage);
+        }
+
+        var layout = SelectedBilingualLayout == "Intercalado"
+            ? BilingualLayout.Interleaved
+            : BilingualLayout.SideBySide;
+        var result = SelectedBilingualFormat == "DOCX"
+            ? BilingualExporter.ExportDocx(_segments, path, layout)
+            : BilingualExporter.ExportHtml(_segments, path, layout);
+
+        BilingualExportMessage = result.Success ? "Arquivo exportado." : result.Error!;
+        HasBilingualExportMessage = true;
+        HasBilingualExportError = !result.Success;
+        return result;
     }
 
     [RelayCommand]

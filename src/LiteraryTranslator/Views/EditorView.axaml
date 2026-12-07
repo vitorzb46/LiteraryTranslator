@@ -90,6 +90,8 @@
                 <Separator />
                 <MenuItem Header="Exportar como .txt" InputGesture="Ctrl+E" Click="OnExportTxt" />
                 <MenuItem Header="Exportar como .docx" InputGesture="Ctrl+Shift+E" Click="OnExportDocx" />
+                <MenuItem Header="Exportar bilíngue…" Click="OnExportBilingual"
+                          IsEnabled="{Binding HasSegments}" />
                 <Separator />
                 <MenuItem Header="Backup e migração…" Click="OnBackupMigration"
                           IsEnabled="{Binding !IsBusy}" />
@@ -354,7 +356,7 @@
 
     <!-- ===== Right: TM, dictionary, QA ===== -->
     <ScrollViewer Grid.Column="2" IsVisible="{Binding HasSegments}">
-      <Grid RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="12">
+      <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="12">
 
       <Border Classes="card">
         <StackPanel Spacing="10">
@@ -551,6 +553,25 @@
                    AcceptsReturn="True" TextWrapping="Wrap" MinHeight="52" />
           <Button Classes="ghost" Content="Adicionar nota" Command="{Binding AddNoteCommand}"
                   HorizontalAlignment="Right" />
+        </StackPanel>
+      </Border>
+      <Border Grid.Row="4" Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Text="ESTATÍSTICAS" Classes="section" />
+          <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="4">
+            <TextBlock Text="Segmentos" Classes="caption" />
+            <TextBlock Grid.Column="1" Text="{Binding StatsSegments}" Classes="caption" />
+            <TextBlock Grid.Row="1" Text="Palavras (original)" Classes="caption" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding StatsSourceWords}" Classes="caption" />
+            <TextBlock Grid.Row="2" Text="Palavras (tradução)" Classes="caption" />
+            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding StatsTargetWords}" Classes="caption" />
+            <TextBlock Grid.Row="3" Text="Caracteres (original)" Classes="caption" />
+            <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding StatsSourceCharacters}" Classes="caption" />
+            <TextBlock Grid.Row="4" Text="Caracteres (tradução)" Classes="caption" />
+            <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding StatsTargetCharacters}" Classes="caption" />
+            <TextBlock Grid.Row="5" Text="% traduzido" Classes="caption" />
+            <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding StatsPercentTranslated, StringFormat='{}{0}%'}" Classes="caption" />
+          </Grid>
         </StackPanel>
       </Border>
       </Grid>

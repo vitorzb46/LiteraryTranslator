@@ -1,0 +1,33 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="LiteraryTranslator.Views.BilingualExportWindow"
+        x:CompileBindings="False"
+        Title="Exportar bilíngue"
+        Width="420" Height="310"
+        WindowStartupLocation="CenterOwner">
+  <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Margin="20" RowSpacing="12">
+
+    <TextBlock Text="EXPORTAR BILÍNGUE" Classes="section" />
+
+    <StackPanel Grid.Row="1" Spacing="6">
+      <TextBlock Text="Formato" Classes="caption" />
+      <ComboBox ItemsSource="{Binding BilingualFormats}"
+                SelectedItem="{Binding SelectedBilingualFormat}" />
+    </StackPanel>
+
+    <StackPanel Grid.Row="2" Spacing="6">
+      <TextBlock Text="Modo" Classes="caption" />
+      <ComboBox ItemsSource="{Binding BilingualLayouts}"
+                SelectedItem="{Binding SelectedBilingualLayout}" />
+    </StackPanel>
+
+    <TextBlock Grid.Row="3" Text="{Binding BilingualExportMessage}" Classes="caption"
+               TextWrapping="Wrap" VerticalAlignment="Top"
+               IsVisible="{Binding HasBilingualExportMessage}" />
+
+    <StackPanel Grid.Row="4" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+      <Button Classes="ghost" Content="Cancelar" Click="OnCancel" />
+      <Button Content="Exportar…" Click="OnExport" IsEnabled="{Binding HasSegments}" />
+    </StackPanel>
+  </Grid>
+</Window>

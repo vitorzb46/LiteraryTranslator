@@ -142,6 +142,22 @@ public partial class EditorView : UserControl
         TargetBox.CaretIndex = Math.Clamp(caret, 0, TargetBox.Text?.Length ?? 0);
     }
 
+    private void OnExportBilingual(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not EditorViewModel viewModel)
+        {
+            return;
+        }
+
+        if (TopLevel.GetTopLevel(this) is not Window owner)
+        {
+            return;
+        }
+
+        var window = new BilingualExportWindow { DataContext = viewModel };
+        _ = window.ShowDialog(owner);
+    }
+
     private void OnBackupMigration(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not EditorViewModel viewModel)

@@ -373,6 +373,43 @@ public class EditorViewModelTests : IDisposable
     }
 
     [Fact]
+    public void Statistics_AreRefreshedFromTheChapter()
+    {
+        using var editor = CreateEditor();
+
+        editor.TargetText = "Olá <b>mundo</b>";
+        editor.SelectedStatusOption = editor.StatusOptions.First(option => option.Value == SegmentStatus.Translated);
+
+        Assert.Equal(2, editor.StatsSegments);
+        Assert.Equal(2, editor.StatsTargetWords);
+        Assert.Equal(9, editor.StatsTargetCharacters);
+        Assert.Equal(50, editor.StatsPercentTranslated);
+    }
+
+    [Fact]
+    public void ExportBilingual_WritesTheSelectedFormatAndLayout()
+    {
+        using var editor = CreateEditor();
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".html");
+
+        try
+        {
+            editor.SelectedBilingualFormat = "HTML";
+            editor.SelectedBilingualLayout = "Lado a lado";
+
+            var result = editor.ExportBilingual(path);
+
+            Assert.True(result.Success);
+            Assert.True(File.Exists(path));
+            Assert.Contains("<table", File.ReadAllText(path));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void SearchTm_ListsEntriesFromSourceOrTargetAndAppliesTheTarget()
     {
         _shell.TranslationMemory.Create(new TmUnit
