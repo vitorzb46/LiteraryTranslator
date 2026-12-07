@@ -140,7 +140,7 @@ Três commits do usuário, sem testes novos e sem alteração em `.specs`:
 
 ## Próximo passo
 
-1. Review do S5 com subagente; depois S7 (busca/notas/estatísticas) e S8 (ortografia/atalhos).
+1. Re-review do S5 com subagente; depois S7 (busca/notas/estatísticas) e S8 (ortografia/atalhos).
 
 ## Build, run, test
 
@@ -233,6 +233,9 @@ estilo DOCX, entidades `&lt;` no texto, export só com o ordinal) e os slices S4
   import com validação; 178 testes.
 - [x] **S5-8** (`f85b6af`): janela de backup/migração no `⋯` (pasta configurável, backup manual,
   restaurar, exportar/importar `.ltrproj`, checkboxes TMX/TBX) e backup diário no início; 182 testes.
+- **Review S5 (2026-12-07):** REPROVADO por B1 (owner encadeado C→B→A perdia dicionário/TM no
+  snapshot), B2 (restore de banco multi-projeto mesclava capítulos/TM) e B3 (pasta de backup inválida
+  lançava exceção); o fix pass `16def3a` corrigiu os três, com 3 testes novos (185).
 
 ## Não repetir
 
