@@ -60,6 +60,8 @@ public sealed class ProjectSnapshotService
                 }
             }
 
+            CheckpointSnapshot(databasePath);
+
             var settingsDirectory = Path.GetDirectoryName(settingsPath);
             if (!string.IsNullOrEmpty(settingsDirectory))
             {
@@ -186,6 +188,28 @@ public sealed class ProjectSnapshotService
         catch (Exception exception)
         {
             return new SnapshotImportResult(false, 0, exception.Message);
+        }
+    }
+
+    private static void CheckpointSnapshot(string databasePath)
+    {
+        var database = new AppDatabase(databasePath);
+        using (var connection = database.Open())
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
+            command.ExecuteNonQuery();
+        }
+
+        // The snapshot must be a single self-contained file for the zip/backup.
+        SqliteConnection.ClearAllPools();
+        foreach (var suffix in new[] { "-wal", "-shm" })
+        {
+            var sidecar = databasePath + suffix;
+            if (File.Exists(sidecar))
+            {
+                File.Delete(sidecar);
+            }
         }
     }
 

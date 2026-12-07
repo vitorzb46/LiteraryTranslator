@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using LiteraryTranslator.Core.Data;
 using LiteraryTranslator.Core.Models;
 using LiteraryTranslator.Core.Services;
@@ -114,6 +115,58 @@ public class SnapshotBackupTests : IDisposable
 
         Assert.False(result.Success);
         Assert.False(string.IsNullOrWhiteSpace(result.Error));
+    }
+
+    [Fact]
+    public void LtrProj_RoundTripsAsANewProject()
+    {
+        var snapshots = new ProjectSnapshotService(_test.Db);
+        var export = new ResourceExportService(new TmRepository(_test.Db), new GlossaryRepository(_test.Db));
+        var ltrProj = new LtrProjService(snapshots, export);
+        var path = Path.Combine(_directory, "obra.ltrproj");
+
+        var result = ltrProj.Export(_project, path, includeTmx: true, includeTbx: true);
+        Assert.True(result.Success, result.Error);
+
+        using (var archive = ZipFile.OpenRead(path))
+        {
+            Assert.Contains(archive.Entries, entry => entry.FullName == "project.db");
+            Assert.Contains(archive.Entries, entry => entry.FullName == "settings.json");
+            Assert.Contains(archive.Entries, entry => entry.FullName == "project.tmx");
+            Assert.Contains(archive.Entries, entry => entry.FullName == "glossary.tbx");
+        }
+
+        var target = new AppDatabase(Path.Combine(_directory, "target3.db"));
+        target.EnsureCreated();
+        var imported = ltrProj.Import(path, target);
+
+        Assert.True(imported.Success);
+        Assert.Equal("Obra", new ProjectRepository(target).Get(imported.ProjectId)!.Name);
+        Assert.Single(new ChapterRepository(target).GetByProject(imported.ProjectId));
+        Assert.Single(new GlossaryRepository(target).GetByProject(imported.ProjectId));
+        Assert.Single(new TmRepository(target).GetByProject(imported.ProjectId));
+    }
+
+    [Fact]
+    public void LtrProj_Import_RejectsMissingProjectDb()
+    {
+        Directory.CreateDirectory(_directory);
+        var path = Path.Combine(_directory, "broken.ltrproj");
+        using (var archive = ZipFile.Open(path, ZipArchiveMode.Create))
+        {
+            archive.CreateEntry("settings.json");
+        }
+
+        var target = new AppDatabase(Path.Combine(_directory, "target4.db"));
+        target.EnsureCreated();
+        var service = new LtrProjService(
+            new ProjectSnapshotService(_test.Db),
+            new ResourceExportService(new TmRepository(_test.Db), new GlossaryRepository(_test.Db)));
+
+        var result = service.Import(path, target);
+
+        Assert.False(result.Success);
+        Assert.Contains("project.db", result.Error);
     }
 
     [Fact]
