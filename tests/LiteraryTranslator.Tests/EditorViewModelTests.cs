@@ -373,6 +373,90 @@ public class EditorViewModelTests : IDisposable
     }
 
     [Fact]
+    public void ReplaceAll_FindsOnlyTheSelectedScopeAndCounts()
+    {
+        using var editor = CreateEditor();
+        editor.TargetText = "Maria mar";
+        editor.FlushNow();
+
+        editor.ReplaceFind = "mar";
+        editor.ReplaceWith = "x";
+        editor.SelectedReplaceScope = "Traduzido";
+        editor.ReplaceAllCommand.Execute(null);
+
+        Assert.Equal("xia x", editor.TargetText);
+        Assert.Contains("2 substituições", editor.ReplaceSummary);
+        Assert.Equal("Parágrafo A.", editor.SourceText);
+    }
+
+    [Fact]
+    public void ReplaceAll_OriginalScope_ChangesTheSource()
+    {
+        using var editor = CreateEditor();
+
+        editor.ReplaceFind = "Parágrafo";
+        editor.ReplaceWith = "Bloco";
+        editor.SelectedReplaceScope = "Original";
+        editor.ReplaceAllCommand.Execute(null);
+
+        Assert.Equal("Bloco A.", editor.SourceText);
+        Assert.Contains("2 substituições", editor.ReplaceSummary);
+        Assert.Equal(string.Empty, editor.TargetText);
+    }
+
+    [Fact]
+    public void ReplaceAll_WithEmptyFind_ReportsItAndKeepsTheText()
+    {
+        using var editor = CreateEditor();
+        editor.TargetText = "Maria";
+        editor.FlushNow();
+
+        editor.ReplaceFind = "   ";
+        editor.ReplaceAllCommand.Execute(null);
+
+        Assert.Equal("Maria", editor.TargetText);
+        Assert.Equal("Informe o texto a localizar.", editor.ReplaceSummary);
+    }
+
+    [Fact]
+    public void ReplaceNext_OnlyReplacesAfterConfirmation()
+    {
+        using var editor = CreateEditor();
+        editor.TargetText = "Maria mar";
+        editor.FlushNow();
+        editor.ReplaceFind = "mar";
+        editor.ReplaceWith = "x";
+        editor.SelectedReplaceScope = "Traduzido";
+
+        editor.ReplaceNextCommand.Execute(null);
+        Assert.True(editor.IsReplacePending);
+        Assert.Equal("Maria mar", editor.TargetText);
+        Assert.Contains("segmento 1", editor.PendingReplaceLabel);
+
+        editor.ConfirmReplaceCommand.Execute(null);
+        Assert.False(editor.IsReplacePending);
+        Assert.Equal("xia mar", editor.TargetText);
+        Assert.Contains("1 substituição", editor.ReplaceSummary);
+    }
+
+    [Fact]
+    public void ReplaceNext_CanBeCancelled()
+    {
+        using var editor = CreateEditor();
+        editor.TargetText = "Maria";
+        editor.FlushNow();
+        editor.ReplaceFind = "mar";
+        editor.ReplaceWith = "x";
+        editor.SelectedReplaceScope = "Traduzido";
+        editor.ReplaceNextCommand.Execute(null);
+
+        editor.CancelReplaceCommand.Execute(null);
+
+        Assert.False(editor.IsReplacePending);
+        Assert.Equal("Maria", editor.TargetText);
+    }
+
+    [Fact]
     public void Search_ListsHitsAndActivatesTheSegment()
     {
         using var editor = CreateEditor();

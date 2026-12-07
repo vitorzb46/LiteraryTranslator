@@ -50,6 +50,15 @@ public partial class EditorView : UserControl
         Avalonia.Threading.Dispatcher.UIThread.Post(() => SearchBox?.Focus());
     }
 
+    private void OnReplaceFlyoutOpened(object? sender, EventArgs e)
+        => Avalonia.Threading.Dispatcher.UIThread.Post(() => ReplaceFindBox?.Focus());
+
+    private void OpenReplace()
+    {
+        ReplaceButton.Flyout?.ShowAt(ReplaceButton);
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => ReplaceFindBox?.Focus());
+    }
+
     /// <summary>Chapter commands live in the overflow menu; the shortcuts keep them one key away.</summary>
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
@@ -75,6 +84,10 @@ public partial class EditorView : UserControl
             case Key.F:
                 e.Handled = true;
                 OpenSearch();
+                break;
+            case Key.H:
+                e.Handled = true;
+                OpenReplace();
                 break;
         }
     }

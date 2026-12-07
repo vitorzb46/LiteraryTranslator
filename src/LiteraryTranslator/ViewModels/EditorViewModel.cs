@@ -98,6 +98,37 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     private string _searchSummary = string.Empty;
 
     [ObservableProperty]
+    private string _replaceFind = string.Empty;
+
+    [ObservableProperty]
+    private string _replaceWith = string.Empty;
+
+    [ObservableProperty]
+    private string _selectedReplaceScope = "Traduzido";
+
+    [ObservableProperty]
+    private string _replaceSummary = string.Empty;
+
+    [ObservableProperty]
+    private bool _hasReplaceSummary;
+
+    [ObservableProperty]
+    private bool _isReplacePending;
+
+    [ObservableProperty]
+    private string _pendingReplaceLabel = string.Empty;
+
+    public IReadOnlyList<string> ReplaceScopes { get; } = new[] { "Traduzido", "Original" };
+
+    private PendingReplace? _pendingReplace;
+    private int _replaceCursorSegment;
+    private int _replaceCursorIndex;
+
+    private sealed record PendingReplace(int SegmentIndex, bool Source, int MatchIndex, int MatchLength);
+
+    private bool ReplacingSource => SelectedReplaceScope == "Original";
+
+    [ObservableProperty]
     private string _chapterQaSummary = "QA do capítulo ainda não executado";
 
     [ObservableProperty]
@@ -729,6 +760,13 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         HasSearchResults = false;
         HasSearched = false;
         SearchSummary = string.Empty;
+        ReplaceFind = string.Empty;
+        ReplaceSummary = string.Empty;
+        HasReplaceSummary = false;
+        IsReplacePending = false;
+        _pendingReplace = null;
+        _replaceCursorSegment = 0;
+        _replaceCursorIndex = 0;
         _currentIndex = 0;
         HasSegments = _segments.Count > 0;
         ErrorMessage = null;
@@ -1019,6 +1057,224 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         SearchHitActivated?.Invoke(hit.Hit);
     }
 
+    partial void OnReplaceFindChanged(string value) => ResetReplaceCursor();
+
+    partial void OnSelectedReplaceScopeChanged(string value) => ResetReplaceCursor();
+
+    private void ResetReplaceCursor()
+    {
+        _replaceCursorSegment = 0;
+        _replaceCursorIndex = 0;
+        _pendingReplace = null;
+        IsReplacePending = false;
+    }
+
+    [RelayCommand]
+    private void ReplaceAll()
+    {
+        if (string.IsNullOrWhiteSpace(ReplaceFind))
+        {
+            ReplaceSummary = "Informe o texto a localizar.";
+            HasReplaceSummary = true;
+            return;
+        }
+
+        var source = ReplacingSource;
+        var total = 0;
+        for (var i = 0; i < _segments.Count; i++)
+        {
+            var segment = _segments[i];
+            var original = source ? segment.Source : segment.Target;
+            var result = ReplaceService.ReplaceAll(original, ReplaceFind.Trim(), ReplaceWith);
+            if (result.Replacements == 0)
+            {
+                continue;
+            }
+
+            total += result.Replacements;
+            if (source)
+            {
+                segment.Source = result.Text;
+                _shell.Segments.UpdateSource(segment.Id, result.Text);
+            }
+            else
+            {
+                segment.Target = result.Text;
+                segment.Status = SegmentEditing.StatusForText(result.Text, segment.Status);
+                _shell.Segments.UpdateTarget(segment.Id, result.Text, segment.Status);
+            }
+
+            segment.UpdatedAt = DateTimeOffset.UtcNow;
+        }
+
+        if (total == 0)
+        {
+            ReplaceSummary = "Nenhuma ocorrência.";
+            HasReplaceSummary = true;
+            return;
+        }
+
+        ReplaceSummary = total == 1 ? "1 substituição." : $"{total} substituições.";
+        HasReplaceSummary = true;
+        IsReplacePending = false;
+        _pendingReplace = null;
+
+        if (source)
+        {
+            RebuildSegmentRows();
+            _suppress = true;
+            SelectedRow = SegmentRows.Count > _currentIndex ? SegmentRows[_currentIndex] : null;
+            SourceText = _segments.Count > 0 ? _segments[_currentIndex].Source : string.Empty;
+            _suppress = false;
+        }
+        else
+        {
+            for (var i = 0; i < _segments.Count; i++)
+            {
+                SegmentRows[i].Sync(_segments[i].Target, _segments[i].Status);
+            }
+
+            _suppress = true;
+            TargetText = _segments.Count > 0 ? _segments[_currentIndex].Target : string.Empty;
+            _suppress = false;
+            SyncStatusOption(_segments.Count > 0 ? _segments[_currentIndex].Status : SegmentStatus.Empty);
+            UpdateProgress();
+            RefreshQa();
+        }
+
+        if (!string.IsNullOrWhiteSpace(SearchText))
+        {
+            Search();
+        }
+    }
+
+    [RelayCommand]
+    private void ReplaceNext()
+    {
+        if (string.IsNullOrWhiteSpace(ReplaceFind))
+        {
+            ReplaceSummary = "Informe o texto a localizar.";
+            HasReplaceSummary = true;
+            return;
+        }
+
+        if (!TryFindNextReplace(out var pending))
+        {
+            ReplaceSummary = "Nenhuma ocorrência.";
+            HasReplaceSummary = true;
+            return;
+        }
+
+        _pendingReplace = pending;
+        if (pending.SegmentIndex != _currentIndex)
+        {
+            _currentIndex = pending.SegmentIndex;
+            LoadCurrent();
+        }
+
+        var segment = _segments[pending.SegmentIndex];
+        SearchHitActivated?.Invoke(new SearchHit(
+            segment.Id,
+            segment.Ordinal,
+            pending.Source ? SearchService.Original : SearchService.Translated,
+            string.Empty,
+            0,
+            pending.MatchLength,
+            pending.MatchIndex));
+
+        PendingReplaceLabel = $"Substituir no segmento {pending.SegmentIndex + 1}?";
+        IsReplacePending = true;
+        ReplaceSummary = string.Empty;
+        HasReplaceSummary = false;
+    }
+
+    [RelayCommand]
+    private void ConfirmReplace()
+    {
+        if (_pendingReplace is not { } pending)
+        {
+            return;
+        }
+
+        var segment = _segments[pending.SegmentIndex];
+        var text = pending.Source ? segment.Source : segment.Target;
+        if (pending.MatchIndex < 0 || pending.MatchIndex + pending.MatchLength > text.Length)
+        {
+            _pendingReplace = null;
+            IsReplacePending = false;
+            return;
+        }
+
+        var updated = text[..pending.MatchIndex] + (ReplaceWith ?? string.Empty) + text[(pending.MatchIndex + pending.MatchLength)..];
+
+        if (pending.Source)
+        {
+            segment.Source = updated;
+            _shell.Segments.UpdateSource(segment.Id, updated);
+            RebuildSegmentRows();
+            _suppress = true;
+            SelectedRow = SegmentRows.Count > _currentIndex ? SegmentRows[_currentIndex] : null;
+            SourceText = _segments.Count > 0 ? _segments[_currentIndex].Source : string.Empty;
+            _suppress = false;
+        }
+        else
+        {
+            segment.Target = updated;
+            segment.Status = SegmentEditing.StatusForText(updated, segment.Status);
+            _shell.Segments.UpdateTarget(segment.Id, updated, segment.Status);
+            SegmentRows[pending.SegmentIndex].Sync(updated, segment.Status);
+
+            if (pending.SegmentIndex == _currentIndex)
+            {
+                _suppress = true;
+                TargetText = updated;
+                _suppress = false;
+                SyncStatusOption(segment.Status);
+                UpdateProgress();
+                RefreshQa();
+            }
+        }
+
+        segment.UpdatedAt = DateTimeOffset.UtcNow;
+        _replaceCursorSegment = pending.SegmentIndex;
+        _replaceCursorIndex = pending.MatchIndex + (ReplaceWith?.Length ?? 0);
+        _pendingReplace = null;
+        IsReplacePending = false;
+        ReplaceSummary = "1 substituição.";
+        HasReplaceSummary = true;
+    }
+
+    [RelayCommand]
+    private void CancelReplace()
+    {
+        _pendingReplace = null;
+        IsReplacePending = false;
+        ReplaceSummary = "Substituição cancelada.";
+        HasReplaceSummary = true;
+    }
+
+    private bool TryFindNextReplace(out PendingReplace pending)
+    {
+        var source = ReplacingSource;
+        var needle = ReplaceFind.Trim();
+        var start = Math.Clamp(_replaceCursorSegment, 0, Math.Max(0, _segments.Count - 1));
+
+        for (var i = start; i < _segments.Count; i++)
+        {
+            var text = source ? _segments[i].Source : _segments[i].Target;
+            var from = i == start ? Math.Clamp(_replaceCursorIndex, 0, text.Length) : 0;
+            var index = text.IndexOf(needle, from, StringComparison.OrdinalIgnoreCase);
+            if (index >= 0)
+            {
+                pending = new PendingReplace(i, source, index, needle.Length);
+                return true;
+            }
+        }
+
+        pending = null!;
+        return false;
+    }
+
     private static string NoteAuthor =>
         string.IsNullOrWhiteSpace(Environment.UserName) ? "Tradutor" : Environment.UserName;
 
@@ -1095,6 +1351,13 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         HasSearchResults = false;
         HasSearched = false;
         SearchSummary = string.Empty;
+        ReplaceFind = string.Empty;
+        ReplaceSummary = string.Empty;
+        HasReplaceSummary = false;
+        IsReplacePending = false;
+        _pendingReplace = null;
+        _replaceCursorSegment = 0;
+        _replaceCursorIndex = 0;
         HasTmSuggestions = false;
         HasGlossaryHits = false;
         HasQaIssues = false;

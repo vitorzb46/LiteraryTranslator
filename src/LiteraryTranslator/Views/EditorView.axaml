@@ -210,6 +210,44 @@
             <Path Classes="icon" Data="{StaticResource IconSearch}" />
           </Button>
 
+          <Button x:Name="ReplaceButton" Classes="ghost" Content="Substituir"
+                  ToolTip.Tip="Localizar e substituir (Ctrl+H)"
+                  AutomationProperties.Name="Localizar e substituir">
+            <Button.Flyout>
+              <Flyout Placement="BottomEdgeAlignedRight" Opened="OnReplaceFlyoutOpened">
+                <Border Classes="card" Width="420">
+                  <StackPanel Spacing="8">
+                    <TextBlock Text="LOCALIZAR E SUBSTITUIR" Classes="section" />
+                    <TextBox x:Name="ReplaceFindBox" Text="{Binding ReplaceFind}"
+                             PlaceholderText="Localizar…" />
+                    <TextBox Text="{Binding ReplaceWith}" PlaceholderText="Substituir por…" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <TextBlock Text="Escopo" Classes="caption" VerticalAlignment="Center" />
+                      <ComboBox ItemsSource="{Binding ReplaceScopes}"
+                                SelectedItem="{Binding SelectedReplaceScope}"
+                                MinWidth="140" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <Button Classes="ghost" Content="Substituir" Command="{Binding ReplaceNextCommand}" />
+                      <Button Classes="ghost" Content="Substituir tudo" Command="{Binding ReplaceAllCommand}" />
+                    </StackPanel>
+                    <Border Classes="sunken" Padding="10,8" IsVisible="{Binding IsReplacePending}">
+                      <StackPanel Spacing="6">
+                        <TextBlock Text="{Binding PendingReplaceLabel}" Classes="caption" TextWrapping="Wrap" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                          <Button Classes="primary" Content="Confirmar" Command="{Binding ConfirmReplaceCommand}" />
+                          <Button Classes="ghost" Content="Cancelar" Command="{Binding CancelReplaceCommand}" />
+                        </StackPanel>
+                      </StackPanel>
+                    </Border>
+                    <TextBlock Text="{Binding ReplaceSummary}" Classes="caption"
+                               IsVisible="{Binding HasReplaceSummary}" TextWrapping="Wrap" />
+                  </StackPanel>
+                </Border>
+              </Flyout>
+            </Button.Flyout>
+          </Button>
+
           <Border Width="1" Height="20" Background="{DynamicResource HairlineBrush}" Margin="8,0" />
 
           <Button Classes="ghost" Command="{Binding PreviousSegmentCommand}" IsEnabled="{Binding !IsBusy}">

@@ -90,6 +90,17 @@ public sealed class SegmentRepository
         command.ExecuteNonQuery();
     }
 
+    public void UpdateSource(long id, string source)
+    {
+        using var connection = _db.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE segments SET source = $source, updated_at = $updated WHERE id = $id;";
+        command.Parameters.AddWithValue("$source", source);
+        command.Parameters.AddWithValue("$updated", DateTimeOffset.UtcNow.ToString("O"));
+        command.Parameters.AddWithValue("$id", id);
+        command.ExecuteNonQuery();
+    }
+
     public void UpdateStatus(long id, SegmentStatus status)
     {
         using var connection = _db.Open();
