@@ -291,10 +291,13 @@
         </Border>
 
         <Border Grid.Row="1" Classes="card" Padding="0">
-          <Grid RowDefinitions="Auto,*">
+          <Grid RowDefinitions="Auto,*,Auto">
             <Grid ColumnDefinitions="*,Auto" Margin="16,12,16,6">
               <TextBlock Text="TRADUÇÃO" Classes="section" VerticalAlignment="Center" />
               <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
+                <Button Classes="ghost" Content="Gramática" Command="{Binding CheckGrammarCommand}"
+                        IsEnabled="{Binding !IsGrammarBusy}" Margin="0,0,8,0"
+                        ToolTip.Tip="Verificar gramática (LLM)" />
                 <Button Classes="ghost" Content="Traduzir" Command="{Binding TranslateCommand}"
                         IsEnabled="{Binding !IsBusy}" Margin="0,0,8,0" ToolTip.Tip="TM → LLM/MyMemory" />
                 <Button Classes="tool" Click="OnBold" ToolTip.Tip="Negrito"
@@ -331,6 +334,18 @@
                   <KeyBinding Gesture="Alt+Down" Command="{Binding NextSegmentCommand}" />
                 </controls:EscapingTextBox.KeyBindings>
               </controls:EscapingTextBox>
+            </Border>
+
+            <Border Grid.Row="2" Classes="sunken" Margin="12,0,12,12" IsVisible="{Binding HasGrammarResult}">
+              <StackPanel Spacing="4">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Text="GRAMÁTICA" Classes="caption" />
+                  <Button Grid.Column="1" Classes="link" Content="Fechar"
+                          Command="{Binding ClearGrammarCommand}" />
+                </Grid>
+                <TextBlock Text="{Binding GrammarMessage}" Classes="caption"
+                           TextWrapping="Wrap" MaxHeight="140" />
+              </StackPanel>
             </Border>
           </Grid>
         </Border>

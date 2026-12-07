@@ -48,11 +48,27 @@ public class EditorViewModelTests : IDisposable
             => Gate.Task;
     }
 
-    private EditorViewModel CreateEditor(Func<TranslationService>? factory = null)
+    private sealed class FakeGrammarClient(string message) : IChatCompletionClient
+    {
+        public int Calls { get; private set; }
+
+        public Task<ChatCompletionResult> CompleteAsync(
+            string systemPrompt,
+            string userPrompt,
+            CancellationToken cancellationToken = default)
+        {
+            Calls++;
+            return Task.FromResult(new ChatCompletionResult(true, message, 1, 1, 0, null));
+        }
+    }
+
+    private EditorViewModel CreateEditor(
+        Func<TranslationService>? factory = null,
+        Func<GrammarService?>? grammarFactory = null)
     {
         var import = new ChapterImportService(_shell.Chapters, _shell.Segments);
         import.Import(_project.Id, "Cap 1", "Parágrafo A.\n\nParágrafo B.", SegmentationMode.Paragraphs);
-        return new EditorViewModel(_shell, _project, factory);
+        return new EditorViewModel(_shell, _project, factory, grammarFactory);
     }
 
     [Fact]
@@ -429,6 +445,43 @@ public class EditorViewModelTests : IDisposable
 
         editor.TmSearchResults[0].UseCommand.Execute(null);
         Assert.Equal("charneco", editor.TargetText);
+    }
+
+    [Fact]
+    public async Task CheckGrammar_WithoutLlm_ShowsUnavailable()
+    {
+        using var editor = CreateEditor();
+        editor.TargetText = "Ele vaiu.";
+
+        await editor.CheckGrammarCommand.ExecuteAsync(null);
+
+        Assert.Equal("Verificação gramatical indisponível", editor.GrammarMessage);
+        Assert.True(editor.HasGrammarResult);
+    }
+
+    [Fact]
+    public async Task CheckGrammar_WithLlm_ShowsTheSuggestions()
+    {
+        var client = new FakeGrammarClient("Ajuste: \"Ele foi\".");
+        using var editor = CreateEditor(grammarFactory: () => new GrammarService(client));
+        editor.TargetText = "Ele vaiu.";
+
+        await editor.CheckGrammarCommand.ExecuteAsync(null);
+
+        Assert.Contains("Ajuste", editor.GrammarMessage);
+        Assert.Equal(1, client.Calls);
+    }
+
+    [Fact]
+    public async Task CheckGrammar_WithNoTarget_ShowsNothingToCheck()
+    {
+        var client = new FakeGrammarClient("x");
+        using var editor = CreateEditor(grammarFactory: () => new GrammarService(client));
+
+        await editor.CheckGrammarCommand.ExecuteAsync(null);
+
+        Assert.Equal("Nada para verificar.", editor.GrammarMessage);
+        Assert.Equal(0, client.Calls);
     }
 
     [Fact]

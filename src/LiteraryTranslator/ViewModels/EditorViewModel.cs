@@ -20,6 +20,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     private readonly MainWindowViewModel _shell;
     private readonly Project _project;
     private readonly Func<TranslationService>? _translationFactory;
+    private readonly Func<GrammarService?>? _grammarFactory;
     private Chapter? _loadedChapter;
     private readonly UndoStack _undo = new();
     private readonly AutosaveCoordinator _autosave;
@@ -234,16 +235,30 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private bool _isBusy;
 
+    [ObservableProperty]
+    private bool _isGrammarBusy;
+
+    [ObservableProperty]
+    private string _grammarMessage = string.Empty;
+
+    [ObservableProperty]
+    private bool _hasGrammarResult;
+
     public EditorViewModel(MainWindowViewModel shell, Project project)
         : this(shell, project, null)
     {
     }
 
-    public EditorViewModel(MainWindowViewModel shell, Project project, Func<TranslationService>? translationFactory)
+    public EditorViewModel(
+        MainWindowViewModel shell,
+        Project project,
+        Func<TranslationService>? translationFactory,
+        Func<GrammarService?>? grammarFactory = null)
     {
         _shell = shell;
         _project = project;
         _translationFactory = translationFactory;
+        _grammarFactory = grammarFactory;
         ProjectName = project.Name;
         FixedContext = project.FixedContext;
 
@@ -383,6 +398,71 @@ public partial class EditorViewModel : ObservableObject, IDisposable
 
     [RelayCommand]
     private void Flush() => FlushNow();
+
+    [RelayCommand]
+    private async Task CheckGrammarAsync()
+    {
+        if (IsGrammarBusy)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(TargetText))
+        {
+            GrammarMessage = "Nada para verificar.";
+            HasGrammarResult = true;
+            return;
+        }
+
+        var service = _grammarFactory?.Invoke() ?? BuildGrammarService();
+        if (service is null)
+        {
+            GrammarMessage = "Verificação gramatical indisponível";
+            HasGrammarResult = true;
+            return;
+        }
+
+        IsGrammarBusy = true;
+        try
+        {
+            var result = await service.CheckAsync(TargetText, _project.TargetLanguage);
+            GrammarMessage = result.Message;
+            HasGrammarResult = true;
+        }
+        finally
+        {
+            IsGrammarBusy = false;
+        }
+    }
+
+    [RelayCommand]
+    private void ClearGrammar()
+    {
+        GrammarMessage = string.Empty;
+        HasGrammarResult = false;
+    }
+
+    private GrammarService? BuildGrammarService()
+    {
+        if (IsOffline)
+        {
+            return null;
+        }
+
+        var provider = _shell.ProviderSettings.GetActive();
+        if (provider is null)
+        {
+            return null;
+        }
+
+        var key = _shell.ProviderSettings.GetApiKey(provider);
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            return null;
+        }
+
+        return new GrammarService(new OpenAiChatCompletionClient(key, provider.Endpoint, provider.Model));
+    }
 
     public void Dispose() => _autosave.Dispose();
 
@@ -861,6 +941,8 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     {
         HasSuggestion = false;
         PendingSuggestion = null;
+        HasGrammarResult = false;
+        GrammarMessage = string.Empty;
         var segment = _segments[_currentIndex];
         _suppress = true;
         SourceText = segment.Source;
@@ -1516,6 +1598,8 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         SegmentNotes.Clear();
         HasNotes = false;
         NewNoteText = string.Empty;
+        HasGrammarResult = false;
+        GrammarMessage = string.Empty;
         SearchResults.Clear();
         HasSearchResults = false;
         HasSearched = false;
