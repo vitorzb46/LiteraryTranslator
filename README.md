@@ -30,6 +30,7 @@ O estado exato e as pendências de aceitação ficam em [`.specs/STATE.md`](.spe
 ### O que ainda não existe
 
 
+- UI/startup de backup, restauração e `.ltrproj` (pasta configurável; o núcleo do S5 está pronto) (S5-8).
 - Busca, notas, estatísticas e export bilíngue (S7); ortografia/gramática e atalhos globais (S8).
 - Chrome de janela próprio: a barra de título é a do sistema (AD-013).
 
