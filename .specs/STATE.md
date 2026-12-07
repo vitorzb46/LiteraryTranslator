@@ -140,7 +140,7 @@ Três commits do usuário, sem testes novos e sem alteração em `.specs`:
 
 ## Próximo passo
 
-1. Review do S7 com subagente; depois S8 (ortografia/gramática e atalhos).
+1. Re-review do S7 com subagente; depois S8 (ortografia/gramática e atalhos).
 
 ## Build, run, test
 
@@ -260,8 +260,12 @@ estilo DOCX, entidades `&lt;` no texto, export só com o ordinal) e os slices S4
 - [x] **S7-9** (`222b244`): card de estatísticas (segmentos, palavras/caracteres, % traduzido) e
   janela de export bilíngue (HTML/DOCX, lado a lado/intercalado, desabilitada com 0 segmentos);
   218 testes.
+- **Review S7 (2026-12-07):** REPROVADO em S7-2 (B1/B2), S7-3 (B1/B2/B3) e S7-5 (B1); S7-1/4/6/7/8/9
+  aprovados. Fix pass `05d06f8` (IsBusy + flush na busca/replace, revalidação da confirmação, UI de
+  export) e `e464392` (notas no snapshot/.ltrproj); 218 → 224 testes.
 
-> S7 completo (S7-1..S7-9): busca, replace, TM, notas, estatísticas e export bilíngue, com testes.
+> S7 completo (S7-1..S7-9): busca, replace, TM, notas, estatísticas e export bilíngue, com testes;
+> review REPROVADO com fix pass aplicado — re-review pendente.
 
 ## Não repetir
 
