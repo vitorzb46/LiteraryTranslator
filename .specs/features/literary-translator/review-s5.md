@@ -355,3 +355,103 @@ pasta que é arquivo (`D.unwritable.manual=IOException`). Mas o startup envolve 
    manual do diário), N4 (snapshot atômico/validado), N5 (tirar `CreateDirectory` do getter),
    N6 (mover o pré-trabalho do startup para o `Task.Run`), N7/N8 (checkpoint/ATTACH read-only),
    N12 (fechar as lacunas de teste acima).
+
+## Re-review (2026-12-07)
+
+**VEREDITO DO RE-REVIEW: APROVADO.**
+
+**Escopo.** `master` em `d32f9de` (fix `16def3a`; `d32f9de` é docs + este review), árvore limpa no
+início. O review original acima foi preservado; esta seção só registra o re-review. Binários de
+HEAD: Core `18:26:11`, UI `18:26:15`, Tests `18:26:20`; fonte rastreado mais novo `18:10:41/48`;
+`16def3a` é `18:26:47` e `d32f9de` é `18:43:33` (docs). As sondas usam essas assemblies.
+
+### Per-finding status
+
+| Finding | Status | Evidência |
+| --- | --- | --- |
+| **B1 — owner encadeado perdia glossário/TM no snapshot** | **fechado** | `CreateSnapshot` resolve `glossaryOwner`/`tmOwner` com `ProjectResourceRepository.GetOwner` e passa os dois a `CopyProject` (`ProjectSnapshotService.cs:53-58,421-473`); o helper antigo de um nível não existe mais. Teste novo `Snapshot_FollowsAChainedResourceOwner` (`SnapshotBackupTests.cs:173-211`). Sonda `A←B←C`: `B1.owner.C=2`, `B1.live.glossary.C=1`, `B1.live.tm.C=1`, `B1.snapshot.success=True`, `B1.snap.glossary.C=1`, `B1.snap.tm.C=1`, `B1.snap.projects=1`. O `.ltrproj` de `C` também foi verificado ponta-a-ponta: `chain.ltr.export=true`, `chain.ltr.import=true`, `glossary=1`, `tm=1`, com `project.db` + `settings.json` + `project.tmx` + `glossary.tbx`. |
+| **B2 — import de banco multi-projeto mesclava tudo** | **fechado** | `Import` conta `src.projects` e rejeita `!= 1` com a mensagem pedida (`ProjectSnapshotService.cs:167-178`); `SnapshotProject` carrega `Id` (`:249-289`) e `CopyChapters`/`CopyEntries`/`CopyUsage` filtram por ele (`:315-412`). Teste novo `Import_RejectsADatabaseWithMoreThanOneProject` (`SnapshotBackupTests.cs:213-225`). Sonda com `M1`/`M2`: `B2.import.success=False`, `B2.import.projectid=0`, `B2.import.error=O banco precisa conter exatamente um projeto para ser restaurado.`, `B2.import.target.projects=0`, `B2.import.target.integrity=ok`. O caminho de um projeto só continua funcionando (abaixo). |
+| **B3 — pasta de backup inválida lançava exceção não tratada** | **fechado** | `CreateManualBackup` e `EnsureDailyBackup` envolvem `Directory.CreateDirectory`/enumeração/snapshot em `try/catch` e devolvem `ExportResult.Fail` (`BackupService.cs:13-28,30-59`); `BackupViewModel.ManualBackup` só faz `Report(result.Success, ...)`. Teste novo `ManualBackup_WithAnInvalidDirectory_ReturnsAnError` (`SnapshotBackupTests.cs:227-235`). Sondas de serviço: `B3.manual.empty.success=False` (erro de path vazio), `B3.manual.file.success=False` (arquivo no lugar da pasta), `B3.daily.empty.success=False`. Sonda de VM: `UI.manual.empty.result=False`, `UI.manual.empty.haserror=True` — sem exceção no clique. |
+
+### New blockers
+
+Nenhum bloqueante novo encontrado. O fix pass não alterou a UI de S5-8, o schema, os serviços de
+XML/TMX/TBX, a exportação/importação `.ltrproj` nem os slices S1–S4; os três caminhos fechados acima
+foram reproduzidos nas assemblies de HEAD.
+
+### New non-blocking findings
+
+- **N15 — Backup manual e exportação `.ltrproj` não fazem flush do editor aberto.** `BackupViewModel.ManualBackup`
+  (`BackupViewModel.cs:70-75`) e `ExportLtrProjTo` (`:84-89`) leem o banco sem chamar
+  `_shell.FlushActiveEditor()`; se houver autosave pendente no debounce (padrão 1,5 s), o snapshot
+  pode não incluir as últimas edições. O `.ltrproj`/backup manual deve chamar o flush antes de
+  criar o snapshot; teste fixaria. Não bloqueia o S5 porque o fluxo normal de abrir a janela e
+  clicar leva mais que o debounce, mas é uma janela real de perda.
+- **N16 — `TryValidate` continua aceitando banco multi-projeto.** A rejeição de B2 foi colocada em
+  `Import` (`ProjectSnapshotService.cs:167-178`), não em `TryValidate` (`:99-141`). Quem usar
+  `TryValidate` isoladamente (o nome sugere validação de restore) recebe `true` para um banco com
+  dois projetos. Mover a contagem para `TryValidate` (ou documentar que ela só vale no `Import`)
+  evita a assimetria; não há outro chamador em `src` hoje.
+- **N17 — `BackupService` captura `Exception` genérica.** Os `catch (Exception)` de
+  `BackupService.cs:24,55` convertem qualquer falha em mensagem de UI, inclusive erros de
+  programação; específicos (`ArgumentException`, `IOException`, `SqliteException`) seriam mais
+  informativos. Não é bloqueante e o comportamento de erro é o desejado para pasta inválida.
+- **N18 — Testes novos cobrem o serviço, não a UI/janela.** `ManualBackup_WithAnInvalidDirectory...`
+  testa só `BackupService`; `Snapshot_FollowsAChainedResourceOwner` testa só o snapshot. A sonda de
+  VM acima e a sonda de `.ltrproj` encadeado fecham a lacuna manualmente, mas não há teste
+  automatizado para o caminho `BackupViewModel`/janela nem para o `.ltrproj` de `C→B→A`.
+- **N19 — Resolução do owner fora da transação do snapshot.** `CreateSnapshot` resolve os owners
+  (`:53-55`) antes do `BeginTransaction` (`:57`); em uma escrita concorrente entre a resolução e a
+  cópia, o owner e as linhas copiadas podem divergir. No fluxo de UI é single-thread e o risco é
+  baixo; manter a resolução dentro da transação (ou congelar a leitura) eliminaria a janela.
+- **N1–N14 do review original seguem, com as ressalvas:** **N2** (manual suprime o diário), **N4**
+  (snapshot parcial aceito como diário), **N5** (`AppPaths.BackupDirectory` cria pasta no getter),
+  **N6** (pré-trabalho do startup na UI thread), **N7** (`ClearAllPools`/checkpoint), **N8** (ATTACH
+  read-write), **N9** (TBX perde `Note`), **N10** (sem validação de raiz/idioma), **N11** (zip sem
+  limites/temp best effort), **N13** (restore volta à lista, não abre o projeto) e **N14** (sem tabela
+  de notas no S5). **N1** (diário só no início) e **N3** (`settings.json` só por presença) continuam
+  iguais. **N12** (lacunas de teste) foi reduzida pelos três testes novos, mas ainda faltam: uso/FTS/
+  thresholds no snapshot, `.ltrproj` sem `settings.json`/corrompido/zip-slip, pasta não gravável e o
+  caminho de VM/janela do backup manual.
+
+### Regressões e caminhos felizes (sondas de HEAD)
+
+- **Snapshot/restore de um projeto (A/H):** `H.snapshot.success=True`; `H.import.success=True`;
+  `H.import.newid=1`; `H.import.name=Alpha`; `H.import.chapters=1`, `tm=1`, `glossary=1`, `fts=1`,
+  `usage=1`, `fk=0`. Sonda de settings em HEAD: `settings.snapshot=true`;
+  `name=P theme=Dark seg=sentences debounce=900 tm=0.55 gloss=0.82 context=ctx` — os campos não
+  regrediram com o fix.
+- **Backup diário:** `H.daily.first.success=True`, `count=1`; segunda chamada no mesmo dia
+  `success=True`, `count=1` (continua no máximo uma cópia diária).
+- **`.ltrproj`:** `H.ltrproj.export.success=True`; entradas `glossary.tbx|project.db|project.tmx|settings.json`;
+  `H.ltrproj.import.success=True` com `chapters=1`, `tm=1`, `glossary=1`.
+- **Cadeia `A←B←C` no `.ltrproj`:** export/import `true`, `glossary=1`, `tm=1` (B1 fechado também no
+  bundle, não só no snapshot).
+- **Suíte antiga:** os 182 testes originais continuam dentro dos 185; nenhuma falha.
+- **Não reexecutado:** os probes de XML malformado e de zip-slip do review original não foram
+  repetidos; `16def3a` não toca `ResourceExportService`/`ResourceImportService`/`LtrProjService`, e
+  os testes correspondentes (TMX/TBX e `.ltrproj`) continuam passando dentro dos 185.
+
+### Build/test realmente observados
+
+- **Build prescrito.**
+  `dotnet build "LiteraryTranslator.slnx" --no-restore -p:UseSharedCompilation=false -nodeReuse:false -maxcpucount:1 -v:m`
+  → **exit 1**, `MSB3883 ... Access to the path '\\.\pipe\LOCAL\dotnet_...' is denied` em
+  `LiteraryTranslator.Core.csproj`; **0 avisos, 2 erros** (os dois MSB3883), sem compilar. O 0/0
+  local do lead não é reproduzível neste sandbox `workspace-write` com approvals desabilitados; os
+  binários de `18:26` correspondem a `16def3a` (fonte `18:10`, commit `18:26:47`; `d32f9de` é só
+  docs/review).
+- **Teste prescrito.**
+  `dotnet test "tests/LiteraryTranslator.Tests/LiteraryTranslator.Tests.csproj" --no-build
+  -p:UseSharedCompilation=false -nodeReuse:false --logger "console;verbosity=minimal"` → **exit 1
+  antes de qualquer teste**: `Falha ao iniciar o host de teste ... UnauthorizedAccessException:
+  Access to the path '\\.\pipe\LOCAL\dotnet_...' is denied` (testhost/named pipe do sandbox).
+- **Runner in-process (FSI) sobre `tests/LiteraryTranslator.Tests/bin/Debug/net10.0/LiteraryTranslator.Tests.dll`,**
+  com `runtimes/win-x64/native` no `PATH` para o `e_sqlite3`: **`TOTAL=185 PASSED=185 FAILED=0`**
+  (exit 0). Contagem estática: **185 `[Fact]`, 0 `[Theory]`, 0 `Skip`**; bate com o 185/185 local.
+
+### Veredito do re-review
+
+**APROVADO.** B1, B2 e B3 estão fechados e foram reproduzidos nas assemblies de HEAD; os caminhos
+felizes (snapshot/restore simples, backup diário, `.ltrproj`, cadeia `A←B←C`) não regrediram; a
+suíte executa **185/185**. Os achados N1–N19 são não bloqueantes e não impedem a aceitação do S5.

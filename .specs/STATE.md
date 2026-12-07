@@ -140,7 +140,7 @@ Três commits do usuário, sem testes novos e sem alteração em `.specs`:
 
 ## Próximo passo
 
-1. Re-review do S5 com subagente; depois S7 (busca/notas/estatísticas) e S8 (ortografia/atalhos).
+1. S7 (busca/notas/estatísticas/export bilíngue) e S8 (ortografia/atalhos).
 
 ## Build, run, test
 
@@ -236,6 +236,10 @@ estilo DOCX, entidades `&lt;` no texto, export só com o ordinal) e os slices S4
 - **Review S5 (2026-12-07):** REPROVADO por B1 (owner encadeado C→B→A perdia dicionário/TM no
   snapshot), B2 (restore de banco multi-projeto mesclava capítulos/TM) e B3 (pasta de backup inválida
   lançava exceção); o fix pass `16def3a` corrigiu os três, com 3 testes novos (185).
+- **Re-review S5 (2026-12-07):** **APROVADO** — B1/B2/B3 fechados e caminhos felizes preservados, sem
+  novos bloqueantes. Não bloqueantes: N15 (backup manual/`.ltrproj` não fazem flush do editor), N16
+  (`TryValidate` aceita banco multi-projeto), N17 (`catch` amplo no backup), N18 (testes cobrem
+  serviços, não a VM/janela), N19 (resolução de owner fora da transação).
 
 ## Não repetir
 
