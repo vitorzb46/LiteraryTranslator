@@ -50,6 +50,8 @@ public partial class MainWindowViewModel : ObservableObject
 
     public UsageService UsageService { get; }
 
+    public BackupService Backups { get; }
+
     public HttpClient Http { get; } = new() { BaseAddress = new Uri("https://api.mymemory.translated.net/") };
 
     public MainWindowViewModel() : this(new AppDatabase(AppPaths.DatabasePath))
@@ -72,9 +74,34 @@ public partial class MainWindowViewModel : ObservableObject
         ProviderSettings = new ProviderService(LlmProviders, new WindowsCredentialStore());
         Usage = new UsageRepository(Database);
         UsageService = new UsageService(Usage);
+        Backups = new BackupService(new ProjectSnapshotService(Database));
 
         LoadTheme();
         CurrentView = new ProjectsViewModel(this);
+    }
+
+    public string BackupDirectory =>
+        Settings.Get("backup_directory") is { Length: > 0 } custom ? custom : AppPaths.BackupDirectory;
+
+    /// <summary>S5-8: catches up the daily per-project backup without blocking the UI.</summary>
+    public void RunStartupBackup()
+    {
+        var directory = BackupDirectory;
+        var projects = Projects.GetAll();
+        _ = Task.Run(() =>
+        {
+            foreach (var project in projects)
+            {
+                try
+                {
+                    Backups.EnsureDailyBackup(project.Id, directory, DateTimeOffset.Now);
+                }
+                catch
+                {
+                    // A backup failure must never block the editor.
+                }
+            }
+        });
     }
 
     private EditorViewModel? _activeEditor;

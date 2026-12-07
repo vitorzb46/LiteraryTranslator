@@ -280,6 +280,8 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>Wraps (or toggles off) the current selection in an inline tag (AD-001) and returns the caret.</summary>
     public MainWindowViewModel Shell => _shell;
 
+    public Project Project => _project;
+
     public long ProjectId => _project.Id;
 
     /// <summary>Called after the glossary manager closes so the panel reflects the new terms.</summary>

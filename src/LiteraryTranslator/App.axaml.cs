@@ -16,6 +16,7 @@ public partial class App : Application
         {
             var viewModel = new MainWindowViewModel();
             desktop.MainWindow = new MainWindow { DataContext = viewModel };
+            viewModel.RunStartupBackup();
         }
 
         base.OnFrameworkInitializationCompleted();

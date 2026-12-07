@@ -86,6 +86,9 @@
                 <Separator />
                 <MenuItem Header="Exportar como .txt" InputGesture="Ctrl+E" Click="OnExportTxt" />
                 <MenuItem Header="Exportar como .docx" InputGesture="Ctrl+Shift+E" Click="OnExportDocx" />
+                <Separator />
+                <MenuItem Header="Backup e migração…" Click="OnBackupMigration"
+                          IsEnabled="{Binding !IsBusy}" />
               </MenuFlyout>
             </Button.Flyout>
             <Path Classes="icon" Data="{StaticResource IconEllipsis}" />

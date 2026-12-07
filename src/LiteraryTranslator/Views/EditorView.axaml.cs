@@ -86,6 +86,24 @@ public partial class EditorView : UserControl
         TargetBox.CaretIndex = Math.Clamp(caret, 0, TargetBox.Text?.Length ?? 0);
     }
 
+    private void OnBackupMigration(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not EditorViewModel viewModel)
+        {
+            return;
+        }
+
+        var window = new BackupWindow { DataContext = new BackupViewModel(viewModel.Shell, viewModel.Project) };
+        if (TopLevel.GetTopLevel(this) is Window owner)
+        {
+            _ = window.ShowDialog(owner);
+        }
+        else
+        {
+            window.Show();
+        }
+    }
+
     private async void OnImportClick(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not EditorViewModel viewModel)
