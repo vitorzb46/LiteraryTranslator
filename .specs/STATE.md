@@ -140,7 +140,7 @@ Três commits do usuário, sem testes novos e sem alteração em `.specs`:
 
 ## Próximo passo
 
-1. S8-4 (UI de sublinhado/menu de sugestões); depois review do S8.
+1. Review do S8 com subagente.
 
 ## Build, run, test
 
@@ -281,10 +281,12 @@ estilo DOCX, entidades `&lt;` no texto, export só com o ordinal) e os slices S4
   tradução, “Verificação gramatical indisponível” offline/sem provedor); 233 testes.
 - [x] **S8-3** (`7c40ef4`): atalhos `Ctrl+S` (flush), `Ctrl+Enter` (traduzir), `Ctrl+K` (QA),
   `Ctrl+F`/`Ctrl+H` (S7), `Alt+↑`/`Alt+↓` (navegar com flush).
-- [ ] **S8-4**: UI de ortografia (sublinhado vermelho + menu de contexto com até 5 sugestões e
-  “Adicionar ao dicionário”) e botão “Verificar gramática”.
+- [x] **S8-4** (`b5d77b8`): UI de ortografia — sublinhado vermelho via `SpellCheckTextBox` (Render
+  sobre o `TextPresenter`, acompanha wrap/scroll), menu de contexto com até 5 sugestões +
+  “Adicionar ao dicionário” (+ recortar/copiar/colar) e aviso de dicionário ausente; 236 testes.
 
-> Núcleo Hunspell, gramática e atalhos prontos; falta a UI de sublinhado/menu de sugestões (S8-4).
+> S8 completo (S8-1..S8-4): ortografia Hunspell com sublinhado/menu, gramática sob demanda e
+> atalhos; review pendente.
 
 ## Não repetir
 
