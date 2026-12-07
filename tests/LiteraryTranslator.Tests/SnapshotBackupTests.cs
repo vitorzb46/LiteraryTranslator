@@ -79,6 +79,44 @@ public class SnapshotBackupTests : IDisposable
     }
 
     [Fact]
+    public void ImportSnapshot_RestoresTheContentAsANewProject()
+    {
+        var source = new ProjectSnapshotService(_test.Db);
+        var databasePath = Path.Combine(_directory, "source.db");
+        var settingsPath = Path.Combine(_directory, "source.json");
+        Assert.True(source.CreateSnapshot(_project.Id, databasePath, settingsPath).Success);
+
+        var target = new AppDatabase(Path.Combine(_directory, "target.db"));
+        target.EnsureCreated();
+        var result = source.Import(databasePath, target);
+
+        Assert.True(result.Success);
+        Assert.True(result.ProjectId > 0);
+        Assert.Equal("Obra", new ProjectRepository(target).Get(result.ProjectId)!.Name);
+        var chapters = new ChapterRepository(target).GetByProject(result.ProjectId);
+        Assert.Single(chapters);
+        Assert.Single(new SegmentRepository(target).GetByChapter(chapters[0].Id));
+        Assert.Single(new GlossaryRepository(target).GetByProject(result.ProjectId));
+        Assert.Single(new TmRepository(target).GetByProject(result.ProjectId));
+        Assert.Single(new ChapterRepository(_test.Db).GetByProject(_project.Id));
+    }
+
+    [Fact]
+    public void ImportSnapshot_RejectsACorruptFile()
+    {
+        Directory.CreateDirectory(_directory);
+        var bad = Path.Combine(_directory, "bad.db");
+        File.WriteAllText(bad, "not a database");
+        var target = new AppDatabase(Path.Combine(_directory, "target2.db"));
+        target.EnsureCreated();
+
+        var result = new ProjectSnapshotService(_test.Db).Import(bad, target);
+
+        Assert.False(result.Success);
+        Assert.False(string.IsNullOrWhiteSpace(result.Error));
+    }
+
+    [Fact]
     public void DailyBackup_IsCreatedAtMostOncePerDay()
     {
         var service = new BackupService(new ProjectSnapshotService(_test.Db));
