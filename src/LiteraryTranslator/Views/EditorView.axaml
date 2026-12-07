@@ -324,6 +324,11 @@
                   <KeyBinding Gesture="Ctrl+Z" Command="{Binding UndoCommand}" />
                   <KeyBinding Gesture="Ctrl+Y" Command="{Binding RedoCommand}" />
                   <KeyBinding Gesture="Ctrl+Shift+Z" Command="{Binding RedoCommand}" />
+                  <KeyBinding Gesture="Ctrl+S" Command="{Binding FlushCommand}" />
+                  <KeyBinding Gesture="Ctrl+Enter" Command="{Binding TranslateCommand}" />
+                  <KeyBinding Gesture="Ctrl+K" Command="{Binding RunChapterQaCommand}" />
+                  <KeyBinding Gesture="Alt+Up" Command="{Binding PreviousSegmentCommand}" />
+                  <KeyBinding Gesture="Alt+Down" Command="{Binding NextSegmentCommand}" />
                 </controls:EscapingTextBox.KeyBindings>
               </controls:EscapingTextBox>
             </Border>

@@ -72,6 +72,28 @@ public partial class EditorView : UserControl
     /// <summary>Chapter commands live in the overflow menu; the shortcuts keep them one key away.</summary>
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
+        if (DataContext is not EditorViewModel viewModel)
+        {
+            return;
+        }
+
+        if (e.KeyModifiers.HasFlag(KeyModifiers.Alt))
+        {
+            switch (e.Key)
+            {
+                case Key.Down:
+                    e.Handled = true;
+                    viewModel.NextSegmentCommand.Execute(null);
+                    break;
+                case Key.Up:
+                    e.Handled = true;
+                    viewModel.PreviousSegmentCommand.Execute(null);
+                    break;
+            }
+
+            return;
+        }
+
         if (!e.KeyModifiers.HasFlag(KeyModifiers.Control))
         {
             return;
@@ -98,6 +120,18 @@ public partial class EditorView : UserControl
             case Key.H:
                 e.Handled = true;
                 OpenReplace();
+                break;
+            case Key.S:
+                e.Handled = true;
+                viewModel.FlushNow();
+                break;
+            case Key.Enter:
+                e.Handled = true;
+                viewModel.TranslateCommand.Execute(null);
+                break;
+            case Key.K:
+                e.Handled = true;
+                viewModel.RunChapterQaCommand.Execute(null);
                 break;
         }
     }

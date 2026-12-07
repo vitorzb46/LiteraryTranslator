@@ -381,6 +381,9 @@ public partial class EditorViewModel : ObservableObject, IDisposable
 
     public void FlushNow() => _autosave.FlushOnce();
 
+    [RelayCommand]
+    private void Flush() => FlushNow();
+
     public void Dispose() => _autosave.Dispose();
 
     /// <summary>Wraps (or toggles off) the current selection in an inline tag (AD-001) and returns the caret.</summary>
