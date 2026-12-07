@@ -1072,6 +1072,19 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         StatsPercentTranslated = statistics.PercentTranslated;
     }
 
+    public bool HasBilingualExportSuccess => HasBilingualExportMessage && !HasBilingualExportError;
+
+    partial void OnHasBilingualExportMessageChanged(bool value) => OnPropertyChanged(nameof(HasBilingualExportSuccess));
+
+    partial void OnHasBilingualExportErrorChanged(bool value) => OnPropertyChanged(nameof(HasBilingualExportSuccess));
+
+    public void ResetBilingualExportState()
+    {
+        BilingualExportMessage = string.Empty;
+        HasBilingualExportMessage = false;
+        HasBilingualExportError = false;
+    }
+
     public ExportResult ExportBilingual(string path)
     {
         if (_segments.Count == 0)
@@ -1151,6 +1164,11 @@ public partial class EditorViewModel : ObservableObject, IDisposable
 
     public void ActivateSearchHit(SearchHitViewModel hit)
     {
+        if (IsBusy)
+        {
+            return;
+        }
+
         var index = _segments.FindIndex(segment => segment.Id == hit.Hit.SegmentId);
         if (index < 0)
         {
@@ -1159,6 +1177,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
 
         if (index != _currentIndex)
         {
+            FlushNow();
             _currentIndex = index;
             LoadCurrent();
         }
@@ -1181,6 +1200,13 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void ReplaceAll()
     {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        FlushNow();
+
         if (string.IsNullOrWhiteSpace(ReplaceFind))
         {
             ReplaceSummary = "Informe o texto a localizar.";
@@ -1235,6 +1261,8 @@ public partial class EditorViewModel : ObservableObject, IDisposable
             SelectedRow = SegmentRows.Count > _currentIndex ? SegmentRows[_currentIndex] : null;
             SourceText = _segments.Count > 0 ? _segments[_currentIndex].Source : string.Empty;
             _suppress = false;
+            UpdateProgress();
+            RefreshQa();
         }
         else
         {
@@ -1260,6 +1288,13 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void ReplaceNext()
     {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        FlushNow();
+
         if (string.IsNullOrWhiteSpace(ReplaceFind))
         {
             ReplaceSummary = "Informe o texto a localizar.";
@@ -1300,6 +1335,13 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void ConfirmReplace()
     {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        FlushNow();
+
         if (_pendingReplace is not { } pending)
         {
             return;
@@ -1307,10 +1349,18 @@ public partial class EditorViewModel : ObservableObject, IDisposable
 
         var segment = _segments[pending.SegmentIndex];
         var text = pending.Source ? segment.Source : segment.Target;
-        if (pending.MatchIndex < 0 || pending.MatchIndex + pending.MatchLength > text.Length)
+        var expected = ReplaceFind.Trim();
+        if (pending.MatchIndex < 0 ||
+            pending.MatchIndex + pending.MatchLength > text.Length ||
+            !string.Equals(
+                text.Substring(pending.MatchIndex, pending.MatchLength),
+                expected,
+                StringComparison.OrdinalIgnoreCase))
         {
             _pendingReplace = null;
             IsReplacePending = false;
+            ReplaceSummary = "O texto mudou; execute a busca novamente.";
+            HasReplaceSummary = true;
             return;
         }
 
@@ -1325,6 +1375,8 @@ public partial class EditorViewModel : ObservableObject, IDisposable
             SelectedRow = SegmentRows.Count > _currentIndex ? SegmentRows[_currentIndex] : null;
             SourceText = _segments.Count > 0 ? _segments[_currentIndex].Source : string.Empty;
             _suppress = false;
+            UpdateProgress();
+            RefreshQa();
         }
         else
         {
@@ -1351,6 +1403,11 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         IsReplacePending = false;
         ReplaceSummary = "1 substituição.";
         HasReplaceSummary = true;
+
+        if (!string.IsNullOrWhiteSpace(SearchText))
+        {
+            Search();
+        }
     }
 
     [RelayCommand]

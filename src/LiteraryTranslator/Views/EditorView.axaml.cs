@@ -46,6 +46,11 @@ public partial class EditorView : UserControl
 
     private void OpenSearch()
     {
+        if (DataContext is not EditorViewModel { HasSegments: true })
+        {
+            return;
+        }
+
         SearchButton.Flyout?.ShowAt(SearchButton);
         Avalonia.Threading.Dispatcher.UIThread.Post(() => SearchBox?.Focus());
     }
@@ -55,6 +60,11 @@ public partial class EditorView : UserControl
 
     private void OpenReplace()
     {
+        if (DataContext is not EditorViewModel { HasSegments: true })
+        {
+            return;
+        }
+
         ReplaceButton.Flyout?.ShowAt(ReplaceButton);
         Avalonia.Threading.Dispatcher.UIThread.Post(() => ReplaceFindBox?.Focus());
     }
@@ -154,6 +164,7 @@ public partial class EditorView : UserControl
             return;
         }
 
+        viewModel.ResetBilingualExportState();
         var window = new BilingualExportWindow { DataContext = viewModel };
         _ = window.ShowDialog(owner);
     }

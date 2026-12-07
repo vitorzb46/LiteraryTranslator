@@ -23,7 +23,10 @@
 
     <TextBlock Grid.Row="3" Text="{Binding BilingualExportMessage}" Classes="caption"
                TextWrapping="Wrap" VerticalAlignment="Top"
-               IsVisible="{Binding HasBilingualExportMessage}" />
+               IsVisible="{Binding HasBilingualExportSuccess}" />
+    <TextBlock Grid.Row="3" Text="{Binding BilingualExportMessage}" Classes="caption danger"
+               TextWrapping="Wrap" VerticalAlignment="Top"
+               IsVisible="{Binding HasBilingualExportError}" />
 
     <StackPanel Grid.Row="4" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
       <Button Classes="ghost" Content="Cancelar" Click="OnCancel" />

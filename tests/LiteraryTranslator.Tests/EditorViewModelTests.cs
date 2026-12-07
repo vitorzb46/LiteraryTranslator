@@ -432,6 +432,114 @@ public class EditorViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task SearchAndReplace_AreBlockedWhileTranslating()
+    {
+        var gate = new BlockingTranslator();
+        using var editor = CreateEditor(() => new TranslationService(
+            _shell.TranslationMemory, gate, null, () => false));
+        var translation = editor.TranslateCommand.ExecuteAsync(null);
+        Assert.True(editor.IsBusy);
+
+        editor.SearchText = "Parágrafo";
+        editor.SearchCommand.Execute(null);
+        var second = editor.SearchResults.Single(result => result.Hit.Ordinal == 1);
+        editor.ActivateSearchHit(second);
+        Assert.Equal(1, editor.CurrentSegmentNumber);
+
+        editor.ReplaceFind = "Parágrafo";
+        editor.ReplaceWith = "Bloco";
+        editor.SelectedReplaceScope = "Original";
+        editor.ReplaceNextCommand.Execute(null);
+        Assert.Equal(1, editor.CurrentSegmentNumber);
+        Assert.False(editor.IsReplacePending);
+
+        gate.Gate.SetResult(TranslationResult.Ok("Traduzido."));
+        await translation;
+        editor.FlushNow();
+    }
+
+    [Fact]
+    public void ReplaceAll_PersistsAfterAFlush()
+    {
+        using var editor = CreateEditor();
+        editor.TargetText = "Maria mar";
+
+        editor.ReplaceFind = "mar";
+        editor.ReplaceWith = "x";
+        editor.SelectedReplaceScope = "Traduzido";
+        editor.ReplaceAllCommand.Execute(null);
+        editor.FlushNow();
+
+        Assert.Equal("xia x", _shell.Segments.Get(editor.SegmentRows[0].Id)!.Target);
+    }
+
+    [Fact]
+    public void ReplaceNext_RejectsAConfirmedMatchAfterTheTextChanges()
+    {
+        using var editor = CreateEditor();
+        editor.TargetText = "Maria";
+        editor.FlushNow();
+        editor.ReplaceFind = "mar";
+        editor.ReplaceWith = "x";
+        editor.SelectedReplaceScope = "Traduzido";
+        editor.ReplaceNextCommand.Execute(null);
+        Assert.True(editor.IsReplacePending);
+
+        editor.TargetText = "ABMaria";
+        editor.ConfirmReplaceCommand.Execute(null);
+
+        Assert.False(editor.IsReplacePending);
+        Assert.Equal("ABMaria", editor.TargetText);
+        Assert.Contains("mudou", editor.ReplaceSummary);
+    }
+
+    [Fact]
+    public void ReplaceAll_InTheSource_RefreshesTheStatistics()
+    {
+        using var editor = CreateEditor();
+
+        editor.ReplaceFind = "Parágrafo";
+        editor.ReplaceWith = "Bloco novo";
+        editor.SelectedReplaceScope = "Original";
+        editor.ReplaceAllCommand.Execute(null);
+
+        Assert.Equal(6, editor.StatsSourceWords);
+    }
+
+    [Fact]
+    public void ExportBilingual_WithNoSegments_Fails()
+    {
+        using var editor = new EditorViewModel(_shell, _project);
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".html");
+
+        var result = editor.ExportBilingual(path);
+
+        Assert.False(result.Success);
+        Assert.Contains("Nenhum segmento", editor.BilingualExportMessage);
+        Assert.False(File.Exists(path));
+    }
+
+    [Fact]
+    public void ExportBilingual_WritesDocxInTheInterleavedMode()
+    {
+        using var editor = CreateEditor();
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".docx");
+
+        try
+        {
+            editor.SelectedBilingualFormat = "DOCX";
+            editor.SelectedBilingualLayout = "Intercalado";
+
+            Assert.True(editor.ExportBilingual(path).Success);
+            Assert.True(File.Exists(path));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void ReplaceAll_FindsOnlyTheSelectedScopeAndCounts()
     {
         using var editor = CreateEditor();
