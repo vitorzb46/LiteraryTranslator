@@ -373,6 +373,28 @@ public class EditorViewModelTests : IDisposable
     }
 
     [Fact]
+    public void SearchTm_ListsEntriesFromSourceOrTargetAndAppliesTheTarget()
+    {
+        _shell.TranslationMemory.Create(new TmUnit
+        {
+            ProjectId = _project.Id,
+            Source = "moor",
+            Target = "charneco"
+        });
+        using var editor = CreateEditor();
+
+        editor.TmSearchText = "charneco";
+        editor.SearchTmCommand.Execute(null);
+
+        Assert.True(editor.HasTmSearchResults);
+        Assert.Single(editor.TmSearchResults);
+        Assert.Contains("1 entrada", editor.TmSearchSummary);
+
+        editor.TmSearchResults[0].UseCommand.Execute(null);
+        Assert.Equal("charneco", editor.TargetText);
+    }
+
+    [Fact]
     public void ReplaceAll_FindsOnlyTheSelectedScopeAndCounts()
     {
         using var editor = CreateEditor();

@@ -172,6 +172,48 @@ public class RepositoryTests : IDisposable
     }
 
     [Fact]
+    public void SearchText_FindsSourceOrTargetAndOrdersByScore()
+    {
+        var projects = new ProjectRepository(_test.Db);
+        var tm = new TmRepository(_test.Db);
+        var project = new Project { Name = "A" };
+        projects.Create(project);
+        tm.Create(new TmUnit { ProjectId = project.Id, Source = "the moor", Target = "o charneco" });
+        tm.Create(new TmUnit { ProjectId = project.Id, Source = "other", Target = "moor" });
+        tm.Create(new TmUnit { ProjectId = project.Id, Source = "sea", Target = "o mar" });
+
+        var hits = tm.SearchText(project.Id, "moor");
+
+        Assert.Equal(2, hits.Count);
+        Assert.All(hits, hit => Assert.True(
+            hit.Unit.Source.Contains("moor", StringComparison.OrdinalIgnoreCase) ||
+            hit.Unit.Target.Contains("moor", StringComparison.OrdinalIgnoreCase)));
+        Assert.True(hits[0].Score >= hits[1].Score);
+        Assert.All(hits, hit => Assert.Contains(
+            "moor",
+            hit.SourceContext + hit.TargetContext,
+            StringComparison.OrdinalIgnoreCase));
+        Assert.All(hits, hit => Assert.True(hit.SourceContext.Length <= 100 + "moor".Length + 2));
+    }
+
+    [Fact]
+    public void SearchText_LimitsToFiftyResults()
+    {
+        var projects = new ProjectRepository(_test.Db);
+        var tm = new TmRepository(_test.Db);
+        var project = new Project { Name = "A" };
+        projects.Create(project);
+        for (var i = 0; i < 60; i++)
+        {
+            tm.Create(new TmUnit { ProjectId = project.Id, Source = $"moor {i}", Target = "x" });
+        }
+
+        var hits = tm.SearchText(project.Id, "moor");
+
+        Assert.Equal(50, hits.Count);
+    }
+
+    [Fact]
     public void Glossary_UpdateAndDelete()
     {
         var projects = new ProjectRepository(_test.Db);

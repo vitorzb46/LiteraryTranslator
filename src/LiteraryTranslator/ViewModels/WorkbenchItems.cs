@@ -28,6 +28,25 @@ public sealed class TmSuggestionViewModel
     public IRelayCommand UseCommand { get; }
 }
 
+public sealed class TmSearchHitViewModel
+{
+    public TmSearchHitViewModel(TmTextHit hit, Action<string> use)
+    {
+        SourceContext = hit.SourceContext;
+        TargetContext = hit.TargetContext;
+        ScoreLabel = $"{hit.Score * 100:0}%";
+        UseCommand = new RelayCommand(() => use(hit.Unit.Target));
+    }
+
+    public string SourceContext { get; }
+
+    public string TargetContext { get; }
+
+    public string ScoreLabel { get; }
+
+    public IRelayCommand UseCommand { get; }
+}
+
 public sealed class GlossaryHitViewModel
 {
     public GlossaryHitViewModel(GlossaryMatch match)

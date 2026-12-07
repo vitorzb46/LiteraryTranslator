@@ -6,6 +6,8 @@ namespace LiteraryTranslator.Core.Data;
 
 public sealed record TmCandidate(string Source, string Target, double Score);
 
+public sealed record TmTextHit(TmUnit Unit, double Score, string SourceContext, string TargetContext);
+
 public sealed class TmRepository(AppDatabase db)
 {
     private readonly AppDatabase _db = db;
@@ -68,6 +70,75 @@ public sealed class TmRepository(AppDatabase db)
         }
 
         return units;
+    }
+
+    /// <summary>
+    /// S7-8: returns the units whose source or target contains <paramref name="term"/>, with up to
+    /// 100 characters of context around the match, ordered by descending similarity (max 50).
+    /// </summary>
+    public IReadOnlyList<TmTextHit> SearchText(long projectId, string term, int max = 50)
+    {
+        var needle = (term ?? string.Empty).Trim();
+        if (needle.Length == 0)
+        {
+            return [];
+        }
+
+        var normalized = TextSimilarity.Normalize(needle);
+        var hits = new List<TmTextHit>();
+        foreach (var unit in GetByProject(projectId))
+        {
+            var sourceIndex = unit.Source.IndexOf(needle, StringComparison.OrdinalIgnoreCase);
+            var targetIndex = unit.Target.IndexOf(needle, StringComparison.OrdinalIgnoreCase);
+            if (sourceIndex < 0 && targetIndex < 0)
+            {
+                continue;
+            }
+
+            var score = Math.Max(
+                TextSimilarity.Score(normalized, unit.Source),
+                TextSimilarity.Score(normalized, unit.Target));
+
+            hits.Add(new TmTextHit(
+                unit,
+                Math.Round(score, 4),
+                BuildContext(unit.Source, needle, sourceIndex),
+                BuildContext(unit.Target, needle, targetIndex)));
+        }
+
+        return [.. hits
+            .OrderByDescending(hit => hit.Score)
+            .ThenBy(hit => hit.Unit.Id)
+            .Take(max)];
+    }
+
+    private static string BuildContext(string text, string term, int index)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            return string.Empty;
+        }
+
+        if (index < 0)
+        {
+            return text.Length <= 100 ? text : text[..100] + "…";
+        }
+
+        const int before = 50;
+        var start = Math.Max(0, index - before);
+        var end = Math.Min(text.Length, index + term.Length + before);
+        var snippet = text[start..end];
+        if (start > 0)
+        {
+            snippet = "…" + snippet;
+        }
+
+        if (end < text.Length)
+        {
+            snippet += "…";
+        }
+
+        return snippet;
     }
 
     /// <summary>

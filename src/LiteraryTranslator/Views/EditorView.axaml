@@ -363,6 +363,30 @@
             <TextBlock Grid.Column="1" Text="{Binding TmSuggestions.Count}" Classes="caption" VerticalAlignment="Center" />
           </Grid>
 
+          <TextBox Text="{Binding TmSearchText}" PlaceholderText="Buscar na TM…">
+            <TextBox.KeyBindings>
+              <KeyBinding Gesture="Enter" Command="{Binding SearchTmCommand}" />
+            </TextBox.KeyBindings>
+          </TextBox>
+          <TextBlock Text="{Binding TmSearchSummary}" Classes="caption"
+                     IsVisible="{Binding HasTmSearch}" />
+          <ItemsControl ItemsSource="{Binding TmSearchResults}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Classes="sunken" Padding="10,8" Margin="0,0,0,6">
+                  <StackPanel Spacing="4">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Text="{Binding ScoreLabel}" Classes="caption" />
+                      <Button Grid.Column="1" Classes="link" Content="Usar" Command="{Binding UseCommand}" />
+                    </Grid>
+                    <TextBlock Text="{Binding SourceContext}" Classes="caption" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding TargetContext}" Classes="body" TextWrapping="Wrap" />
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
           <Border Classes="sunken" Padding="10,8" IsVisible="{Binding HasSuggestion}">
             <StackPanel Spacing="6">
               <TextBlock Text="{Binding SuggestionLabel}" Classes="caption" />

@@ -71,6 +71,18 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     private bool _hasTmSuggestions;
 
     [ObservableProperty]
+    private string _tmSearchText = string.Empty;
+
+    [ObservableProperty]
+    private bool _hasTmSearchResults;
+
+    [ObservableProperty]
+    private bool _hasTmSearch;
+
+    [ObservableProperty]
+    private string _tmSearchSummary = string.Empty;
+
+    [ObservableProperty]
     private bool _hasGlossaryHits;
 
     [ObservableProperty]
@@ -218,6 +230,8 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     public ObservableCollection<SegmentRowViewModel> SegmentRows { get; } = new();
 
     public ObservableCollection<TmSuggestionViewModel> TmSuggestions { get; } = new();
+
+    public ObservableCollection<TmSearchHitViewModel> TmSearchResults { get; } = new();
 
     public ObservableCollection<GlossaryHitViewModel> GlossaryHits { get; } = new();
 
@@ -1011,6 +1025,33 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         SegmentLabel = $"{CurrentSegmentNumber} / {SegmentCount}";
         SegmentCounter = $"{CurrentSegmentNumber} de {SegmentCount}";
         ProgressLabel = $"Progresso: {ProgressPercent}%";
+    }
+
+    [RelayCommand]
+    private void SearchTm()
+    {
+        TmSearchResults.Clear();
+        HasTmSearchResults = false;
+        HasTmSearch = true;
+
+        if (string.IsNullOrWhiteSpace(TmSearchText))
+        {
+            TmSearchSummary = "Informe o termo a buscar.";
+            return;
+        }
+
+        foreach (var hit in _shell.TranslationMemory.SearchText(_project.Id, TmSearchText.Trim(), 50))
+        {
+            TmSearchResults.Add(new TmSearchHitViewModel(hit, ApplySuggestion));
+        }
+
+        HasTmSearchResults = TmSearchResults.Count > 0;
+        TmSearchSummary = TmSearchResults.Count switch
+        {
+            0 => "Nenhuma entrada.",
+            1 => "1 entrada.",
+            var count => $"{count} entradas."
+        };
     }
 
     [RelayCommand]
