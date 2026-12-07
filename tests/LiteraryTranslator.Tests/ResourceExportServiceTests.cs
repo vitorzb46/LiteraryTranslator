@@ -26,6 +26,46 @@ public class ResourceExportServiceTests : IDisposable
     public void Dispose() => _test.Dispose();
 
     [Fact]
+    public void MalformedTmx_FailsWithPositionAndImportsNothing()
+    {
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".tmx");
+        File.WriteAllText(path, "<tmx><body><tu>");
+
+        try
+        {
+            var result = new ResourceImportService(_glossary, _tm).ImportTm(_project.Id, path, "en", "pt-BR");
+
+            Assert.False(result.Success);
+            Assert.Contains("linha", result.Error!);
+            Assert.Equal(0, _tm.CountByProject(_project.Id));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void MalformedTbx_FailsWithPositionAndImportsNothing()
+    {
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".tbx");
+        File.WriteAllText(path, "<martif><text><body>");
+
+        try
+        {
+            var result = new ResourceImportService(_glossary, _tm).ImportGlossary(_project.Id, path, "en", "pt-BR");
+
+            Assert.False(result.Success);
+            Assert.Contains("linha", result.Error!);
+            Assert.Equal(0, _glossary.CountByProject(_project.Id));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void ExportGlossary_WritesTbxAndRoundTrips()
     {
         _glossary.Create(new GlossaryEntry { ProjectId = _project.Id, Source = "moor", Target = "charneco" });

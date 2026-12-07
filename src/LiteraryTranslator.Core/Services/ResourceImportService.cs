@@ -77,6 +77,12 @@ public sealed class ResourceImportService
 
             return ResourceImportResult.Ok(0, count);
         }
+        catch (XmlException exception)
+        {
+            // The document is parsed before any write, so an invalid XML leaves the project untouched.
+            return ResourceImportResult.Fail(
+                $"Falha ao importar TMX: XML inválido na linha {exception.LineNumber}, coluna {exception.LinePosition}.");
+        }
         catch (Exception exception)
         {
             return ResourceImportResult.Fail($"Falha ao importar TMX: {exception.Message}");
@@ -120,6 +126,11 @@ public sealed class ResourceImportService
             }
 
             return ResourceImportResult.Ok(count, 0);
+        }
+        catch (XmlException exception)
+        {
+            return ResourceImportResult.Fail(
+                $"Falha ao importar TBX: XML inválido na linha {exception.LineNumber}, coluna {exception.LinePosition}.");
         }
         catch (Exception exception)
         {
