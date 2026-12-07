@@ -29,6 +29,7 @@ O estado exato e as pendências de aceitação ficam em [`.specs/STATE.md`](.spe
 ### O que ainda não existe
 
 
+- Backup diário/manual, restauração validada e migração `.ltrproj` (S5-4..S5-7).
 - Busca, notas, estatísticas e export bilíngue (S7); ortografia/gramática e atalhos globais (S8).
 - Chrome de janela próprio: a barra de título é a do sistema (AD-013).
 
