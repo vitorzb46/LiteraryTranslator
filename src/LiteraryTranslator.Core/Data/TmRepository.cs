@@ -45,6 +45,31 @@ public sealed class TmRepository(AppDatabase db)
         return (long)(command.ExecuteScalar() ?? 0L);
     }
 
+    /// <summary>Returns every translation unit of the project (for TMX export).</summary>
+    public IReadOnlyList<TmUnit> GetByProject(long projectId)
+    {
+        var owner = ResolveOwner(projectId);
+        using var connection = _db.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT id, project_id, source, target FROM tm_units WHERE project_id = $project ORDER BY id;";
+        command.Parameters.AddWithValue("$project", owner);
+        using var reader = command.ExecuteReader();
+
+        var units = new List<TmUnit>();
+        while (reader.Read())
+        {
+            units.Add(new TmUnit
+            {
+                Id = reader.GetInt64(0),
+                ProjectId = reader.GetInt64(1),
+                Source = reader.GetString(2),
+                Target = reader.GetString(3)
+            });
+        }
+
+        return units;
+    }
+
     /// <summary>
     /// Finds the best-matching translation units for <paramref name="source"/>.
     /// FTS5 trigram narrows the candidates, then N-Gram / Levenshtein scoring filters by
