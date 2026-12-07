@@ -28,12 +28,13 @@ O estado exato e as pendências de aceitação ficam em [`.specs/STATE.md`](.spe
 - **Notas por segmento**: adicionar, resolver/reabrir e excluir, com autor/data; indicador na lista de segmentos e painel NOTAS no editor.
 - **Busca no capítulo**: flyout no toolbar ou `Ctrl+F`, ocorrências com 60 caracteres de contexto e indicação original/traduzido; clicar seleciona o segmento e destaca o termo no editor.
 - **Localizar e substituir**: flyout no toolbar ou `Ctrl+H`, escopo original/traduzido, "Substituir tudo" com contagem e "Substituir" uma a uma com confirmação.
+- **Busca na TM**: procura em source/target, contexto de até 100 caracteres, score decrescente (50 resultados) e "Usar" para aplicar a tradução.
 - **Design system em tokens** (superfícies, tinta, acento, hairlines, tipografia, espaçamento 4pt, raio) com variantes clara/escura; o Fluent segue o tema e o acento do produto. O nome do projeto aberto aparece na barra, junto do estado do tema.
 
 ### O que ainda não existe
 
 
-- Busca na TM com contexto, estatísticas e export bilíngue (S7-4/S7-9; o núcleo de estatísticas/export está pronto); ortografia/gramática e atalhos globais (S8).
+- Estatísticas e export bilíngue na UI (S7-9; o núcleo de estatísticas/export está pronto); ortografia/gramática e atalhos globais (S8).
 - Chrome de janela próprio: a barra de título é a do sistema (AD-013).
 
 ## Requisitos
@@ -57,7 +58,7 @@ O banco fica em `%LocalAppData%\LiteraryTranslator\library.db` (criado automatic
 dotnet test tests/LiteraryTranslator.Tests
 ```
 
-213 testes: segmentação (parágrafos/sentenças, abreviações, decimais, `?!`), importação de `.txt`/`.docx`, exportação `.txt`/`.docx`, tags inline,
+216 testes: segmentação (parágrafos/sentenças, abreviações, decimais, `?!`), importação de `.txt`/`.docx`, exportação `.txt`/`.docx`, tags inline,
 autosave (debounce/flush/erro/hint "Salvando…"), undo/redo, repositórios/reabertura, transições de
 status, progresso (incluindo arredondamento para baixo), reuso e importação de TMX/TBX, tokenizador
 FTS5 `trigram`, e a camada de consulta da estação de trabalho (similaridade de texto, busca na TM com
@@ -94,4 +95,4 @@ tests/
   usam named pipes que o sandbox bloqueia; em uma máquina normal os comandos acima rodam sem ajustes.
   Ver `.specs/LESSONS.md`.
 - As capturas de tela usadas para revisar o visual ficam fora do versionamento (`.dsh/`).
-- A suíte (213 testes) roda verde quando o testhost tem acesso ampliado; em sandbox confinado ela aborta em `Process.set_EnableRaisingEvents` (ver `.specs/LESSONS.md` §1).
+- A suíte (216 testes) roda verde quando o testhost tem acesso ampliado; em sandbox confinado ela aborta em `Process.set_EnableRaisingEvents` (ver `.specs/LESSONS.md` §1).
