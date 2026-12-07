@@ -140,7 +140,7 @@ Três commits do usuário, sem testes novos e sem alteração em `.specs`:
 
 ## Próximo passo
 
-1. S8 (ortografia/gramática e atalhos).
+1. S8-2 e S8-4 (gramática e UI de sublinhado); depois review do S8.
 
 ## Build, run, test
 
@@ -271,6 +271,20 @@ estilo DOCX, entidades `&lt;` no texto, export só com o ordinal) e os slices S4
 
 > S7 completo (S7-1..S7-9): busca, replace, TM, notas, estatísticas e export bilíngue, com testes;
 > review REPROVADO, fix pass e re-review APROVADO.
+
+## S8 — sub-tasks (um commit por contexto)
+
+- [x] **S8-1** (`7c86246`): núcleo de ortografia com WeCantSpell.Hunspell 7.0.1 — dicionário por idioma
+  em `Dictionaries` (`<lang>.dic/.aff`), palavras desconhecidas com posição, tags/escapes ignorados,
+  “Adicionar ao dicionário” persistido em `custom-<lang>.txt`; 227 testes.
+- [ ] **S8-2**: gramática sob demanda via LLM, com “Verificação gramatical indisponível” offline/sem
+  provedor.
+- [x] **S8-3** (`7c40ef4`): atalhos `Ctrl+S` (flush), `Ctrl+Enter` (traduzir), `Ctrl+K` (QA),
+  `Ctrl+F`/`Ctrl+H` (S7), `Alt+↑`/`Alt+↓` (navegar com flush).
+- [ ] **S8-4**: UI de ortografia (sublinhado vermelho + menu de contexto com até 5 sugestões e
+  “Adicionar ao dicionário”) e botão “Verificar gramática”.
+
+> O núcleo Hunspell e os atalhos estão prontos; falta a UI de sublinhado/menu e a gramática sob demanda.
 
 ## Não repetir
 

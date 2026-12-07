@@ -28,6 +28,7 @@ O estado exato e as pendências de aceitação ficam em [`.specs/STATE.md`](.spe
 - **Notas por segmento**: adicionar, resolver/reabrir e excluir, com autor/data; indicador na lista de segmentos e painel NOTAS no editor.
 - **Busca no capítulo**: flyout no toolbar ou `Ctrl+F`, ocorrências com 60 caracteres de contexto e indicação original/traduzido; clicar seleciona o segmento e destaca o termo no editor.
 - **Localizar e substituir**: flyout no toolbar ou `Ctrl+H`, escopo original/traduzido, "Substituir tudo" com contagem e "Substituir" uma a uma com confirmação.
+- **Atalhos do editor**: `Ctrl+S` (flush), `Ctrl+Enter` (traduzir), `Ctrl+K` (QA), `Ctrl+F`/`Ctrl+H` (busca/replace) e `Alt+↑`/`Alt+↓` (navegar com flush). O núcleo Hunspell (ortografia) já está pronto; falta a UI de sublinhado.
 - **Busca na TM**: procura em source/target, contexto de até 100 caracteres, score decrescente (50 resultados) e "Usar" para aplicar a tradução.
 - **Estatísticas do capítulo**: segmentos, palavras e caracteres do original e da tradução (sem tags) e % traduzido.
 - **Export bilíngue**: HTML ou DOCX, lado a lado ou intercalado, com formatação inline, bloqueio de tags não pareadas e desabilitado com 0 segmentos.
@@ -36,7 +37,7 @@ O estado exato e as pendências de aceitação ficam em [`.specs/STATE.md`](.spe
 ### O que ainda não existe
 
 
-- Ortografia/gramática e atalhos globais (S8).
+- UI de ortografia (sublinhado/menu) e verificação gramatical (S8-2/S8-4); o núcleo Hunspell e os atalhos estão prontos.
 - Chrome de janela próprio: a barra de título é a do sistema (AD-013).
 
 ## Requisitos
@@ -60,7 +61,7 @@ O banco fica em `%LocalAppData%\LiteraryTranslator\library.db` (criado automatic
 dotnet test tests/LiteraryTranslator.Tests
 ```
 
-224 testes: segmentação (parágrafos/sentenças, abreviações, decimais, `?!`), importação de `.txt`/`.docx`, exportação `.txt`/`.docx`, tags inline,
+227 testes: segmentação (parágrafos/sentenças, abreviações, decimais, `?!`), importação de `.txt`/`.docx`, exportação `.txt`/`.docx`, tags inline,
 autosave (debounce/flush/erro/hint "Salvando…"), undo/redo, repositórios/reabertura, transições de
 status, progresso (incluindo arredondamento para baixo), reuso e importação de TMX/TBX, tokenizador
 FTS5 `trigram`, e a camada de consulta da estação de trabalho (similaridade de texto, busca na TM com
@@ -97,4 +98,4 @@ tests/
   usam named pipes que o sandbox bloqueia; em uma máquina normal os comandos acima rodam sem ajustes.
   Ver `.specs/LESSONS.md`.
 - As capturas de tela usadas para revisar o visual ficam fora do versionamento (`.dsh/`).
-- A suíte (224 testes) roda verde quando o testhost tem acesso ampliado; em sandbox confinado ela aborta em `Process.set_EnableRaisingEvents` (ver `.specs/LESSONS.md` §1).
+- A suíte (227 testes) roda verde quando o testhost tem acesso ampliado; em sandbox confinado ela aborta em `Process.set_EnableRaisingEvents` (ver `.specs/LESSONS.md` §1).
