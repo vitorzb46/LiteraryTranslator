@@ -170,6 +170,71 @@ public class SnapshotBackupTests : IDisposable
     }
 
     [Fact]
+    public void Snapshot_FollowsAChainedResourceOwner()
+    {
+        var a = new Project { Name = "A" };
+        var b = new Project { Name = "B" };
+        var c = new Project { Name = "C" };
+        var projects = new ProjectRepository(_test.Db);
+        projects.Create(a);
+        projects.Create(b);
+        projects.Create(c);
+
+        new GlossaryRepository(_test.Db).Create(new GlossaryEntry
+        {
+            ProjectId = a.Id,
+            Source = "moor",
+            Target = "charneco"
+        });
+        new TmRepository(_test.Db).Create(new TmUnit
+        {
+            ProjectId = a.Id,
+            Source = "Hello.",
+            Target = "Olá."
+        });
+
+        var resources = new ProjectResourceRepository(_test.Db);
+        resources.Ensure(b.Id, ProjectResourceRepository.Glossary, a.Id);
+        resources.Ensure(b.Id, ProjectResourceRepository.TranslationMemory, a.Id);
+        resources.Ensure(c.Id, ProjectResourceRepository.Glossary, b.Id);
+        resources.Ensure(c.Id, ProjectResourceRepository.TranslationMemory, b.Id);
+
+        var databasePath = Path.Combine(_directory, "chain.db");
+        var settingsPath = Path.Combine(_directory, "chain.json");
+        var result = new ProjectSnapshotService(_test.Db).CreateSnapshot(c.Id, databasePath, settingsPath);
+
+        Assert.True(result.Success);
+        var snapshot = new AppDatabase(databasePath);
+        Assert.Single(new GlossaryRepository(snapshot).GetByProject(c.Id));
+        Assert.Single(new TmRepository(snapshot).GetByProject(c.Id));
+    }
+
+    [Fact]
+    public void Import_RejectsADatabaseWithMoreThanOneProject()
+    {
+        new ProjectRepository(_test.Db).Create(new Project { Name = "Outra" });
+        var target = new AppDatabase(Path.Combine(_directory, "target5.db"));
+        target.EnsureCreated();
+
+        var result = new ProjectSnapshotService(_test.Db).Import(_test.Db.Path, target);
+
+        Assert.False(result.Success);
+        Assert.Contains("um projeto", result.Error!);
+        Assert.Empty(new ProjectRepository(target).GetAll());
+    }
+
+    [Fact]
+    public void ManualBackup_WithAnInvalidDirectory_ReturnsAnError()
+    {
+        var service = new BackupService(new ProjectSnapshotService(_test.Db));
+
+        var result = service.CreateManualBackup(_project.Id, string.Empty, DateTimeOffset.Now);
+
+        Assert.False(result.Success);
+        Assert.False(string.IsNullOrWhiteSpace(result.Error));
+    }
+
+    [Fact]
     public void DailyBackup_IsCreatedAtMostOncePerDay()
     {
         var service = new BackupService(new ProjectSnapshotService(_test.Db));

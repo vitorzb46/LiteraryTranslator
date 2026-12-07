@@ -12,35 +12,49 @@ public sealed class BackupService
 
     public ExportResult CreateManualBackup(long projectId, string directory, DateTimeOffset now)
     {
-        Directory.CreateDirectory(directory);
-        var baseName = $"project-{projectId}-{now:yyyyMMdd'T'HHmmss}";
-        return _snapshots.CreateSnapshot(
-            projectId,
-            Path.Combine(directory, baseName + ".db"),
-            Path.Combine(directory, baseName + ".json"));
+        try
+        {
+            Directory.CreateDirectory(directory);
+            var baseName = $"project-{projectId}-{now:yyyyMMdd'T'HHmmss}";
+            return _snapshots.CreateSnapshot(
+                projectId,
+                Path.Combine(directory, baseName + ".db"),
+                Path.Combine(directory, baseName + ".json"));
+        }
+        catch (Exception exception)
+        {
+            return ExportResult.Fail($"Falha ao criar o backup: {exception.Message}");
+        }
     }
 
     public ExportResult EnsureDailyBackup(long projectId, string directory, DateTimeOffset now)
     {
-        Directory.CreateDirectory(directory);
-
-        var today = Path.Combine(directory, $"project-{projectId}-{now:yyyyMMdd}.db");
-        if (File.Exists(today))
+        try
         {
-            return ExportResult.Ok();
+            Directory.CreateDirectory(directory);
+
+            var today = Path.Combine(directory, $"project-{projectId}-{now:yyyyMMdd}.db");
+            if (File.Exists(today))
+            {
+                return ExportResult.Ok();
+            }
+
+            var latest = Directory
+                .EnumerateFiles(directory, $"project-{projectId}-*.db")
+                .Select(File.GetLastWriteTimeUtc)
+                .DefaultIfEmpty(DateTime.MinValue)
+                .Max();
+
+            if (latest != DateTime.MinValue && now.UtcDateTime - latest < TimeSpan.FromHours(24))
+            {
+                return ExportResult.Ok();
+            }
+
+            return _snapshots.CreateSnapshot(projectId, today, Path.ChangeExtension(today, ".json"));
         }
-
-        var latest = Directory
-            .EnumerateFiles(directory, $"project-{projectId}-*.db")
-            .Select(File.GetLastWriteTimeUtc)
-            .DefaultIfEmpty(DateTime.MinValue)
-            .Max();
-
-        if (latest != DateTime.MinValue && now.UtcDateTime - latest < TimeSpan.FromHours(24))
+        catch (Exception exception)
         {
-            return ExportResult.Ok();
+            return ExportResult.Fail($"Falha no backup diário: {exception.Message}");
         }
-
-        return _snapshots.CreateSnapshot(projectId, today, Path.ChangeExtension(today, ".json"));
     }
 }

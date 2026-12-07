@@ -50,8 +50,12 @@ public sealed class ProjectSnapshotService
                 AttachSource(connection);
                 try
                 {
+                    var resources = new ProjectResourceRepository(_source);
+                    var glossaryOwner = resources.GetOwner(projectId, ProjectResourceRepository.Glossary);
+                    var tmOwner = resources.GetOwner(projectId, ProjectResourceRepository.TranslationMemory);
+
                     using var transaction = connection.BeginTransaction();
-                    CopyProject(connection, transaction, project);
+                    CopyProject(connection, transaction, project, glossaryOwner, tmOwner);
                     transaction.Commit();
                 }
                 finally
@@ -160,11 +164,24 @@ public sealed class ProjectSnapshotService
             try
             {
                 using var transaction = connection.BeginTransaction();
+                using (var count = connection.CreateCommand())
+                {
+                    count.Transaction = transaction;
+                    count.CommandText = "SELECT COUNT(*) FROM src.projects;";
+                    if ((long)(count.ExecuteScalar() ?? 0L) != 1)
+                    {
+                        return new SnapshotImportResult(
+                            false,
+                            0,
+                            "O banco precisa conter exatamente um projeto para ser restaurado.");
+                    }
+                }
+
                 var project = ReadSnapshotProject(connection, transaction);
                 var newId = InsertProject(connection, transaction, project);
-                CopyChapters(connection, transaction, newId);
-                CopyEntries(connection, transaction, newId);
-                CopyUsage(connection, transaction, newId);
+                CopyChapters(connection, transaction, newId, project.Id);
+                CopyEntries(connection, transaction, newId, project.Id);
+                CopyUsage(connection, transaction, newId, project.Id);
 
                 using (var resources = connection.CreateCommand())
                 {
@@ -230,6 +247,7 @@ public sealed class ProjectSnapshotService
     }
 
     private sealed record SnapshotProject(
+        long Id,
         string Name,
         string SourceLanguage,
         string TargetLanguage,
@@ -246,7 +264,7 @@ public sealed class ProjectSnapshotService
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = """
-            SELECT name, source_lang, target_lang, segmentation_mode, fixed_context,
+            SELECT id, name, source_lang, target_lang, segmentation_mode, fixed_context,
                    autosave_debounce_ms, theme, tm_threshold, glossary_threshold, created_at
             FROM src.projects LIMIT 1;
             """;
@@ -257,16 +275,17 @@ public sealed class ProjectSnapshotService
         }
 
         return new SnapshotProject(
-            reader.GetString(0),
+            reader.GetInt64(0),
             reader.GetString(1),
             reader.GetString(2),
             reader.GetString(3),
             reader.GetString(4),
-            reader.GetInt32(5),
-            reader.GetString(6),
-            reader.GetDouble(7),
+            reader.GetString(5),
+            reader.GetInt32(6),
+            reader.GetString(7),
             reader.GetDouble(8),
-            reader.GetString(9));
+            reader.GetDouble(9),
+            reader.GetString(10));
     }
 
     private static long InsertProject(SqliteConnection connection, SqliteTransaction transaction, SnapshotProject project)
@@ -293,13 +312,18 @@ public sealed class ProjectSnapshotService
         return (long)(command.ExecuteScalar() ?? 0L);
     }
 
-    private static void CopyChapters(SqliteConnection connection, SqliteTransaction transaction, long newProjectId)
+    private static void CopyChapters(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        long newProjectId,
+        long oldProjectId)
     {
         var chapters = new List<(long Id, string Title, string CreatedAt)>();
         using (var read = connection.CreateCommand())
         {
             read.Transaction = transaction;
-            read.CommandText = "SELECT id, title, created_at FROM src.chapters ORDER BY id;";
+            read.CommandText = "SELECT id, title, created_at FROM src.chapters WHERE project_id = $old ORDER BY id;";
+            read.Parameters.AddWithValue("$old", oldProjectId);
             using var reader = read.ExecuteReader();
             while (reader.Read())
             {
@@ -337,16 +361,21 @@ public sealed class ProjectSnapshotService
         }
     }
 
-    private static void CopyEntries(SqliteConnection connection, SqliteTransaction transaction, long newProjectId)
+    private static void CopyEntries(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        long newProjectId,
+        long oldProjectId)
     {
         using (var glossary = connection.CreateCommand())
         {
             glossary.Transaction = transaction;
             glossary.CommandText = """
                 INSERT INTO glossary_entries (project_id, source, target, note)
-                SELECT $id, source, target, note FROM src.glossary_entries;
+                SELECT $id, source, target, note FROM src.glossary_entries WHERE project_id = $old;
                 """;
             glossary.Parameters.AddWithValue("$id", newProjectId);
+            glossary.Parameters.AddWithValue("$old", oldProjectId);
             glossary.ExecuteNonQuery();
         }
 
@@ -354,13 +383,18 @@ public sealed class ProjectSnapshotService
         tm.Transaction = transaction;
         tm.CommandText = """
             INSERT INTO tm_units (project_id, source, target, source_normalized)
-            SELECT $id, source, target, source_normalized FROM src.tm_units;
+            SELECT $id, source, target, source_normalized FROM src.tm_units WHERE project_id = $old;
             """;
         tm.Parameters.AddWithValue("$id", newProjectId);
+        tm.Parameters.AddWithValue("$old", oldProjectId);
         tm.ExecuteNonQuery();
     }
 
-    private static void CopyUsage(SqliteConnection connection, SqliteTransaction transaction, long newProjectId)
+    private static void CopyUsage(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        long newProjectId,
+        long oldProjectId)
     {
         using var usage = connection.CreateCommand();
         usage.Transaction = transaction;
@@ -370,9 +404,10 @@ public sealed class ProjectSnapshotService
                  cached_tokens, cost, created_at)
             SELECT $id, session_id, provider, model, prompt_tokens, completion_tokens,
                    cached_tokens, cost, created_at
-            FROM src.usage_records;
+            FROM src.usage_records WHERE project_id = $old;
             """;
         usage.Parameters.AddWithValue("$id", newProjectId);
+        usage.Parameters.AddWithValue("$old", oldProjectId);
         usage.ExecuteNonQuery();
     }
 
@@ -383,7 +418,12 @@ public sealed class ProjectSnapshotService
         command.ExecuteNonQuery();
     }
 
-    private static void CopyProject(SqliteConnection connection, SqliteTransaction transaction, Project project)
+    private static void CopyProject(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        Project project,
+        long glossaryOwner,
+        long tmOwner)
     {
         Exec(connection, transaction, """
             INSERT INTO projects
@@ -406,9 +446,6 @@ public sealed class ProjectSnapshotService
             JOIN src.chapters c ON c.id = s.chapter_id
             WHERE c.project_id = $id;
             """, project.Id);
-
-        var glossaryOwner = Owner(connection, transaction, project.Id, ProjectResourceRepository.Glossary);
-        var tmOwner = Owner(connection, transaction, project.Id, ProjectResourceRepository.TranslationMemory);
 
         Exec(connection, transaction, """
             INSERT INTO glossary_entries (id, project_id, source, target, note)
@@ -433,20 +470,6 @@ public sealed class ProjectSnapshotService
                    cached_tokens, cost, created_at
             FROM src.usage_records WHERE project_id = $id;
             """, project.Id);
-    }
-
-    private static long Owner(
-        SqliteConnection connection,
-        SqliteTransaction transaction,
-        long projectId,
-        string kind)
-    {
-        using var command = connection.CreateCommand();
-        command.Transaction = transaction;
-        command.CommandText = "SELECT owner_project_id FROM src.project_resources WHERE project_id = $id AND kind = $kind;";
-        command.Parameters.AddWithValue("$id", projectId);
-        command.Parameters.AddWithValue("$kind", kind);
-        return command.ExecuteScalar() is long owner ? owner : projectId;
     }
 
     private static void Exec(
