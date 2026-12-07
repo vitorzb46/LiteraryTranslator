@@ -171,6 +171,45 @@
             <Path Classes="icon" Data="{StaticResource IconSettings}" />
           </Button>
 
+          <Button x:Name="SearchButton" Classes="tool" ToolTip.Tip="Buscar (Ctrl+F)"
+                  AutomationProperties.Name="Buscar">
+            <Button.Flyout>
+              <Flyout Placement="BottomEdgeAlignedRight" Opened="OnSearchFlyoutOpened">
+                <Border Classes="card" Width="460">
+                  <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+                    <TextBox x:Name="SearchBox" Text="{Binding SearchText}"
+                             PlaceholderText="Buscar no capítulo…">
+                      <TextBox.KeyBindings>
+                        <KeyBinding Gesture="Enter" Command="{Binding SearchCommand}" />
+                      </TextBox.KeyBindings>
+                    </TextBox>
+                    <TextBlock Grid.Row="1" Text="{Binding SearchSummary}" Classes="caption"
+                               IsVisible="{Binding HasSearched}" />
+                    <ScrollViewer Grid.Row="2" MaxHeight="320" IsVisible="{Binding HasSearchResults}">
+                      <ItemsControl ItemsSource="{Binding SearchResults}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <Button Classes="link" Command="{Binding ActivateCommand}"
+                                    HorizontalContentAlignment="Left" Padding="0" Margin="0,4">
+                              <StackPanel Spacing="2">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                  <TextBlock Text="{Binding OrdinalLabel}" Classes="caption" />
+                                  <TextBlock Text="{Binding FieldLabel}" Classes="caption" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding Context}" Classes="caption" TextWrapping="Wrap" />
+                              </StackPanel>
+                            </Button>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </ScrollViewer>
+                  </Grid>
+                </Border>
+              </Flyout>
+            </Button.Flyout>
+            <Path Classes="icon" Data="{StaticResource IconSearch}" />
+          </Button>
+
           <Border Width="1" Height="20" Background="{DynamicResource HairlineBrush}" Margin="8,0" />
 
           <Button Classes="ghost" Command="{Binding PreviousSegmentCommand}" IsEnabled="{Binding !IsBusy}">
@@ -197,7 +236,8 @@
               <TextBlock Grid.Column="1" Text="somente leitura" Classes="caption" />
             </Grid>
             <Border Grid.Row="1" Classes="field muted" Margin="12,0,12,12">
-              <TextBox Classes="editor"
+              <TextBox x:Name="SourceBox"
+                       Classes="editor"
                        Text="{Binding SourceText}"
                        IsReadOnly="True"
                        AcceptsReturn="True"

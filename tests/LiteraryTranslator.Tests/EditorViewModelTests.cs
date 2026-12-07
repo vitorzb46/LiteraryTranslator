@@ -373,6 +373,42 @@ public class EditorViewModelTests : IDisposable
     }
 
     [Fact]
+    public void Search_ListsHitsAndActivatesTheSegment()
+    {
+        using var editor = CreateEditor();
+
+        editor.SearchText = "Parágrafo";
+        editor.SearchCommand.Execute(null);
+
+        Assert.True(editor.HasSearchResults);
+        Assert.Equal(2, editor.SearchResults.Count);
+        Assert.Contains("2 ocorrências", editor.SearchSummary);
+
+        SearchHit? activated = null;
+        editor.SearchHitActivated += hit => activated = hit;
+        var second = editor.SearchResults.Single(result => result.Hit.Ordinal == 1);
+        editor.ActivateSearchHit(second);
+
+        Assert.Equal(2, editor.CurrentSegmentNumber);
+        Assert.NotNull(activated);
+        Assert.Equal(second.Hit.MatchIndex, activated!.MatchIndex);
+        Assert.Equal("original", activated.Field);
+    }
+
+    [Fact]
+    public void Search_WithNoMatches_ReportsIt()
+    {
+        using var editor = CreateEditor();
+
+        editor.SearchText = "inexistente";
+        editor.SearchCommand.Execute(null);
+
+        Assert.False(editor.HasSearchResults);
+        Assert.True(editor.HasSearched);
+        Assert.Contains("Nenhuma", editor.SearchSummary);
+    }
+
+    [Fact]
     public void Notes_FollowTheCurrentSegment()
     {
         using var editor = CreateEditor();

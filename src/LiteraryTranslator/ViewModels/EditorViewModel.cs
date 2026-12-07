@@ -86,6 +86,18 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     private bool _hasNotes;
 
     [ObservableProperty]
+    private string _searchText = string.Empty;
+
+    [ObservableProperty]
+    private bool _hasSearchResults;
+
+    [ObservableProperty]
+    private bool _hasSearched;
+
+    [ObservableProperty]
+    private string _searchSummary = string.Empty;
+
+    [ObservableProperty]
     private string _chapterQaSummary = "QA do capítulo ainda não executado";
 
     [ObservableProperty]
@@ -183,6 +195,10 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     public ObservableCollection<ChapterQaGroupViewModel> ChapterQaGroups { get; } = new();
 
     public ObservableCollection<SegmentNoteViewModel> SegmentNotes { get; } = new();
+
+    public ObservableCollection<SearchHitViewModel> SearchResults { get; } = new();
+
+    public event Action<SearchHit>? SearchHitActivated;
 
     public IReadOnlyList<int> DebounceOptions { get; } = new[] { 500, 1000, 1500, 2000 };
 
@@ -709,6 +725,10 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         _loadedChapter = chapter;
         _segments = _shell.Segments.GetByChapter(chapter.Id).ToList();
         ClearChapterQa();
+        SearchResults.Clear();
+        HasSearchResults = false;
+        HasSearched = false;
+        SearchSummary = string.Empty;
         _currentIndex = 0;
         HasSegments = _segments.Count > 0;
         ErrorMessage = null;
@@ -955,6 +975,50 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         ProgressLabel = $"Progresso: {ProgressPercent}%";
     }
 
+    [RelayCommand]
+    private void Search()
+    {
+        SearchResults.Clear();
+        HasSearchResults = false;
+        HasSearched = true;
+
+        if (string.IsNullOrWhiteSpace(SearchText))
+        {
+            SearchSummary = "Informe o termo a buscar.";
+            return;
+        }
+
+        foreach (var hit in SearchService.Search(_segments, SearchText))
+        {
+            SearchResults.Add(new SearchHitViewModel(hit, ActivateSearchHit));
+        }
+
+        HasSearchResults = SearchResults.Count > 0;
+        SearchSummary = SearchResults.Count switch
+        {
+            0 => "Nenhuma ocorrência.",
+            1 => "1 ocorrência.",
+            var count => $"{count} ocorrências."
+        };
+    }
+
+    public void ActivateSearchHit(SearchHitViewModel hit)
+    {
+        var index = _segments.FindIndex(segment => segment.Id == hit.Hit.SegmentId);
+        if (index < 0)
+        {
+            return;
+        }
+
+        if (index != _currentIndex)
+        {
+            _currentIndex = index;
+            LoadCurrent();
+        }
+
+        SearchHitActivated?.Invoke(hit.Hit);
+    }
+
     private static string NoteAuthor =>
         string.IsNullOrWhiteSpace(Environment.UserName) ? "Tradutor" : Environment.UserName;
 
@@ -1027,6 +1091,10 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         SegmentNotes.Clear();
         HasNotes = false;
         NewNoteText = string.Empty;
+        SearchResults.Clear();
+        HasSearchResults = false;
+        HasSearched = false;
+        SearchSummary = string.Empty;
         HasTmSuggestions = false;
         HasGlossaryHits = false;
         HasQaIssues = false;

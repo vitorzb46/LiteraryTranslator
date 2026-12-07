@@ -8,7 +8,8 @@ public sealed record SearchHit(
     string Field,
     string Context,
     int ContextMatchIndex,
-    int MatchLength);
+    int MatchLength,
+    int MatchIndex);
 
 /// <summary>
 /// S7-1..4: case-insensitive substring search over the chapter's original and translated text,
@@ -73,7 +74,7 @@ public static class SearchService
             }
 
             var matchIndex = (start > 0 ? 1 : 0) + (index - start);
-            hits.Add(new SearchHit(segment.Id, segment.Ordinal, field, context, matchIndex, needle.Length));
+            hits.Add(new SearchHit(segment.Id, segment.Ordinal, field, context, matchIndex, needle.Length, index));
             index += needle.Length;
         }
     }

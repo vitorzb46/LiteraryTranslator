@@ -39,6 +39,7 @@ public class SearchServiceTests
         Assert.Equal("NEEDLE", hit.Context.Substring(hit.ContextMatchIndex, hit.MatchLength));
         Assert.Equal(1 + 60 + 6 + 60 + 1, hit.Context.Length);
         Assert.Equal(61, hit.ContextMatchIndex);
+        Assert.Equal(100, hit.MatchIndex);
     }
 
     [Fact]

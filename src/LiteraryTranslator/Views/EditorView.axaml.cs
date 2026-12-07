@@ -9,7 +9,46 @@ namespace LiteraryTranslator.Views;
 
 public partial class EditorView : UserControl
 {
-    public EditorView() => InitializeComponent();
+    private EditorViewModel? _searchBound;
+
+    public EditorView()
+    {
+        InitializeComponent();
+        DataContextChanged += (_, _) => BindSearch();
+    }
+
+    private void BindSearch()
+    {
+        if (_searchBound is not null)
+        {
+            _searchBound.SearchHitActivated -= OnSearchHitActivated;
+        }
+
+        _searchBound = DataContext as EditorViewModel;
+        if (_searchBound is not null)
+        {
+            _searchBound.SearchHitActivated += OnSearchHitActivated;
+        }
+    }
+
+    private void OnSearchHitActivated(SearchHit hit)
+    {
+        var box = hit.Field == SearchService.Original ? SourceBox : TargetBox;
+        box.Focus();
+        box.SelectionStart = hit.MatchIndex;
+        box.SelectionEnd = hit.MatchIndex + hit.MatchLength;
+        box.CaretIndex = hit.MatchIndex + hit.MatchLength;
+        SearchButton.Flyout?.Hide();
+    }
+
+    private void OnSearchFlyoutOpened(object? sender, EventArgs e)
+        => Avalonia.Threading.Dispatcher.UIThread.Post(() => SearchBox?.Focus());
+
+    private void OpenSearch()
+    {
+        SearchButton.Flyout?.ShowAt(SearchButton);
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => SearchBox?.Focus());
+    }
 
     /// <summary>Chapter commands live in the overflow menu; the shortcuts keep them one key away.</summary>
     private void OnKeyDown(object? sender, KeyEventArgs e)
@@ -32,6 +71,10 @@ public partial class EditorView : UserControl
             case Key.E:
                 e.Handled = true;
                 OnExportTxt(sender, new RoutedEventArgs());
+                break;
+            case Key.F:
+                e.Handled = true;
+                OpenSearch();
                 break;
         }
     }
