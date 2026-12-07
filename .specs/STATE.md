@@ -140,7 +140,7 @@ Três commits do usuário, sem testes novos e sem alteração em `.specs`:
 
 ## Próximo passo
 
-1. S7-9 (UI de estatísticas/export bilíngue); depois review do S7 e S8 (ortografia/atalhos).
+1. Review do S7 com subagente; depois S8 (ortografia/gramática e atalhos).
 
 ## Build, run, test
 
@@ -257,10 +257,11 @@ estilo DOCX, entidades `&lt;` no texto, export só com o ordinal) e os slices S4
   arredondado para baixo).
 - [x] **S7-7/8** (`de6edc1`): export bilíngue HTML/DOCX (lado a lado/intercalado, formatação inline,
   bloqueio de tags não pareadas).
-- [ ] **S7-9**: UI de estatísticas e export bilíngue (modo, desabilitar com 0 segmentos).
+- [x] **S7-9** (`222b244`): card de estatísticas (segmentos, palavras/caracteres, % traduzido) e
+  janela de export bilíngue (HTML/DOCX, lado a lado/intercalado, desabilitada com 0 segmentos);
+  218 testes.
 
-> O núcleo de S7-1/S7-6/S7-7/S7-8 está pronto e testado; faltam a UI (busca/replace/TM/notas/
-> estatísticas/export) e a persistência das notas.
+> S7 completo (S7-1..S7-9): busca, replace, TM, notas, estatísticas e export bilíngue, com testes.
 
 ## Não repetir
 
