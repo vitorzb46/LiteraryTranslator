@@ -57,7 +57,8 @@ public static partial class SegmentQa
     public static IReadOnlyList<QaIssue> Check(
         Segment segment,
         IReadOnlyList<GlossaryEntry> glossary,
-        double glossaryThreshold = GlossaryMatcher.Threshold)
+        double glossaryThreshold = GlossaryMatcher.Threshold,
+        IReadOnlyList<GlossaryMatch>? glossaryMatches = null)
     {
         var issues = new List<QaIssue>();
         var target = segment.Target ?? string.Empty;
@@ -114,7 +115,7 @@ public static partial class SegmentQa
 
         // S6-2: Terminology, whole word only ("mar" must not match "maravilha").
         var paddedTarget = " " + TextSimilarity.Normalize(target) + " ";
-        foreach (var match in GlossaryMatcher.Find(glossary, sourceText, glossaryThreshold))
+        foreach (var match in glossaryMatches ?? GlossaryMatcher.Find(glossary, sourceText, glossaryThreshold))
         {
             var expected = TextSimilarity.Normalize(match.Entry.Target);
             if (expected.Length > 0 && !paddedTarget.Contains(" " + expected + " ", StringComparison.Ordinal))

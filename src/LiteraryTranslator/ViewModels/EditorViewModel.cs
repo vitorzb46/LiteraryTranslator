@@ -30,6 +30,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     private readonly AutosaveCoordinator _autosave;
     private List<Segment> _segments = new();
     private IReadOnlyList<GlossaryEntry> _glossary = Array.Empty<GlossaryEntry>();
+    private IReadOnlyList<GlossaryMatch> _glossaryMatches = Array.Empty<GlossaryMatch>();
     private int _currentIndex;
     private bool _suppress;
 
@@ -551,6 +552,9 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     public void ReloadGlossary()
     {
         _glossary = _shell.Glossary.GetByProject(_project.Id);
+        _glossaryMatches = _segments.Count == 0
+            ? Array.Empty<GlossaryMatch>()
+            : GlossaryMatcher.Find(_glossary, _segments[_currentIndex].Source, _project.GlossaryThreshold);
         RefreshGlossary();
         RefreshQa();
     }
@@ -686,6 +690,9 @@ public partial class EditorViewModel : ObservableObject, IDisposable
 
         _project.GlossaryThreshold = value.Value;
         ErrorMessage = null;
+        _glossaryMatches = _segments.Count == 0
+            ? Array.Empty<GlossaryMatch>()
+            : GlossaryMatcher.Find(_glossary, _segments[_currentIndex].Source, _project.GlossaryThreshold);
         RefreshGlossary();
         RefreshQa();
     }
@@ -1078,6 +1085,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         HasGrammarResult = false;
         GrammarMessage = string.Empty;
         var segment = _segments[_currentIndex];
+        _glossaryMatches = GlossaryMatcher.Find(_glossary, segment.Source, _project.GlossaryThreshold);
         _suppress = true;
         SourceText = segment.Source;
         TargetText = segment.Target;
@@ -1133,7 +1141,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
-        foreach (var match in GlossaryMatcher.Find(_glossary, _segments[_currentIndex].Source, _project.GlossaryThreshold))
+        foreach (var match in _glossaryMatches)
         {
             GlossaryHits.Add(new GlossaryHitViewModel(match));
         }
@@ -1152,7 +1160,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         var segment = _segments[_currentIndex];
-        var issues = SegmentQa.Check(segment, _glossary, _project.GlossaryThreshold);
+        var issues = SegmentQa.Check(segment, _glossary, _project.GlossaryThreshold, _glossaryMatches);
         foreach (var issue in issues)
         {
             QaIssues.Add(new QaIssueViewModel(issue, CurrentSegmentNumber, () => GoToSegment(CurrentSegmentNumber)));
