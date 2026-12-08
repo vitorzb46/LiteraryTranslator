@@ -205,7 +205,7 @@ public static class BilingualExporter
     private static TableCell Cell(string text)
     {
         var paragraph = new Paragraph();
-        AppendRuns(paragraph, text);
+        DocxRuns.AppendRuns(paragraph, text);
         return new TableCell(paragraph);
     }
 
@@ -213,38 +213,7 @@ public static class BilingualExporter
     {
         var paragraph = new Paragraph();
         paragraph.Append(new Run(new RunProperties(new Bold()), new Text(label + ": ")));
-        AppendRuns(paragraph, text);
+        DocxRuns.AppendRuns(paragraph, text);
         body.Append(paragraph);
-    }
-
-    private static void AppendRuns(Paragraph paragraph, string? text)
-    {
-        foreach (var run in InlineTags.ToRuns(text))
-        {
-            var properties = new RunProperties();
-            if (run.Bold)
-            {
-                properties.Append(new Bold());
-            }
-
-            if (run.Italic)
-            {
-                properties.Append(new Italic());
-            }
-
-            if (run.Underline)
-            {
-                properties.Append(new Underline { Val = UnderlineValues.Single });
-            }
-
-            var element = new Run();
-            if (properties.HasChildren)
-            {
-                element.Append(properties);
-            }
-
-            element.Append(new Text(InlineTags.Unescape(run.Text)) { Space = SpaceProcessingModeValues.Preserve });
-            paragraph.Append(element);
-        }
     }
 }

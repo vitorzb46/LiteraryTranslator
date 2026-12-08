@@ -33,34 +33,7 @@ public static class DocxExporter
             foreach (var segment in segments)
             {
                 var paragraph = new Paragraph();
-                foreach (var run in InlineTags.ToRuns(segment.EffectiveText))
-                {
-                    var properties = new RunProperties();
-                    if (run.Bold)
-                    {
-                        properties.Append(new Bold());
-                    }
-
-                    if (run.Italic)
-                    {
-                        properties.Append(new Italic());
-                    }
-
-                    if (run.Underline)
-                    {
-                        properties.Append(new Underline { Val = UnderlineValues.Single });
-                    }
-
-                    var element = new Run();
-                    if (properties.HasChildren)
-                    {
-                        element.Append(properties);
-                    }
-
-                    element.Append(new Text(InlineTags.Unescape(run.Text)) { Space = SpaceProcessingModeValues.Preserve });
-                    paragraph.Append(element);
-                }
-
+                DocxRuns.AppendRuns(paragraph, segment.EffectiveText);
                 body.Append(paragraph);
             }
 
