@@ -1,4 +1,6 @@
+using System.ClientModel.Primitives;
 using AgentFrameworkToolkit.OpenAI;
+using OpenAI;
 using OpenAI.Chat;
 
 namespace LiteraryTranslator.Core.Services;
@@ -10,15 +12,35 @@ namespace LiteraryTranslator.Core.Services;
 /// </summary>
 public sealed class OpenAiChatCompletionClient : IChatCompletionClient
 {
-    private readonly OpenAIConnection _connection;
+    // Option D: one handler/HttpClient/transport for the whole process. Without this the toolkit
+    // builds a fresh HttpClient per GetClient, which loses connection reuse and socket keep-alive.
+    // The transport is key/endpoint-agnostic; each OpenAIClient keeps its own key and endpoint.
+    private static readonly HttpClient SharedHttpClient = new(
+        new SocketsHttpHandler
+        {
+            PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+            MaxConnectionsPerServer = 32
+        },
+        disposeHandler: true)
+    {
+        // NetworkTimeout is enforced by the SDK's retry pipeline; the HttpClient cap would override it.
+        Timeout = System.Threading.Timeout.InfiniteTimeSpan
+    };
+
+    private static readonly HttpClientPipelineTransport SharedTransport = new(SharedHttpClient);
+
+    private readonly OpenAIClient _client;
     private readonly string _model;
 
     public OpenAiChatCompletionClient(string apiKey, string endpoint, string model)
     {
-        _connection = new OpenAIConnection(apiKey)
+        var connection = new OpenAIConnection(apiKey)
         {
-            Endpoint = endpoint
+            Endpoint = endpoint,
+            NetworkTimeout = TimeSpan.FromSeconds(100),
+            AdditionalOpenAIClientOptions = options => options.Transport = SharedTransport
         };
+        _client = connection.GetClient(_ => { });
         _model = model;
     }
 
@@ -29,8 +51,7 @@ public sealed class OpenAiChatCompletionClient : IChatCompletionClient
     {
         try
         {
-            var client = _connection.GetClient(_ => { });
-            var chat = client.GetChatClient(_model);
+            var chat = _client.GetChatClient(_model);
             var messages = new ChatMessage[]
             {
                 new SystemChatMessage(systemPrompt),
