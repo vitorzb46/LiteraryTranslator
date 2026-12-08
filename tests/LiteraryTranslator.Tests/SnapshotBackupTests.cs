@@ -148,6 +148,7 @@ public class SnapshotBackupTests : IDisposable
 
         var result = ltrProj.Export(_project, path, includeTmx: true, includeTbx: true);
         Assert.True(result.Success, result.Error);
+        Assert.Empty(Directory.GetFiles(_directory, "*.tmp"));
 
         using (var archive = ZipFile.OpenRead(path))
         {

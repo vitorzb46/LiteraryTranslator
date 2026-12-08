@@ -65,13 +65,18 @@ public sealed class LtrProjService
                 Directory.CreateDirectory(destinationDirectory);
             }
 
-            if (File.Exists(path))
+            var temporaryZip = path + ".tmp";
+            try
             {
-                File.Delete(path);
+                ZipFile.CreateFromDirectory(temporaryDirectory, temporaryZip);
+                File.Move(temporaryZip, path, overwrite: true);
+                return ExportResult.Ok();
             }
-
-            ZipFile.CreateFromDirectory(temporaryDirectory, path);
-            return ExportResult.Ok();
+            catch
+            {
+                TryDeleteFile(temporaryZip);
+                throw;
+            }
         }
         catch (Exception exception)
         {
@@ -118,6 +123,21 @@ public sealed class LtrProjService
         finally
         {
             TryDelete(temporaryDirectory);
+        }
+    }
+
+    private static void TryDeleteFile(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+        catch
+        {
+            // Best effort; the next export overwrites the temp file.
         }
     }
 
