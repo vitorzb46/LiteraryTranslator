@@ -630,3 +630,13 @@ Protege: posição, tag e motivo do erro (base da mensagem mostrada ao usuário)
 - **Headless**: os 3 testes de interface cobrem teclado real (`Alt+↓`), bloqueio durante `IsBusy` e hit-test do overlay de ortografia — o nível certo de profundidade para testes de UI.
 
 **Fora do escopo desta auditoria (não avaliado):** cobertura de linhas/ramos, mutação executada, tempos de execução, nomes de teste que prometem mais do que entregam (ex.: `Translate_SuggestionShowsTheThreeActions` e `GlossaryMatcher_FindsTermVerbatimAndSuggestsNearMiss` são citados apenas porque o nome promete um contrato que a asserção não fixa).
+
+---
+
+## 5. Correções aplicadas (pós-auditoria)
+
+- **5 fracos** corrigidos em `7dcdf79`; **40 parciais** corrigidos em quatro commits: `fb839d2` (editor/import), `254968c` (query/backup), `e1ec12c` (exporters/tags), `896ae4a` (repos/prompt).
+- Duas sugestões deste relatório estavam numericamente incorretas e foram ajustadas na aplicação:
+  - `WorkbenchQueryTests.TmSearch_DropsCandidatesBelowThreshold`: o score do fixture é **0.75**; a asserção aplicada é `Assert.Equal(0.75, kept.Score, 4)` — o `InRange(0.30, 0.70)` sugerido falharia.
+  - `RepositoryTests.SearchText_ContextIsCappedAtOneHundredCharacters`: o score do fixture é **0.0099**, não 1.0; a igualdade de contexto foi aplicada e a de score não.
+- Verificação final: **261/261** na suíte principal + **3/3** headless; build **0 avisos / 0 erros**.
