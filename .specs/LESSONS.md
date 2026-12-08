@@ -4,7 +4,7 @@ Registro do que quebrou nesta máquina/projeto e como foi resolvido. Leia antes 
 antes de rodar build e antes de escrever script de shell. Cada item custou pelo menos uma rodada
 de tentativa e erro.
 
-Última atualização: 2026-12-05.
+Última atualização: 2026-12-07.
 
 ## 1. Build e teste neste ambiente
 

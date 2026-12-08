@@ -120,6 +120,8 @@ Esforço: **P** pequeno (< 1 h), **M** médio (~1 dia), **G** grande (> 1 dia).
 | S8-N1 | Nenhum dicionário é distribuído de propósito (licenças/tamanho); a mensagem de ausência cobre o caso. |
 | S8-N7/R6 (parte) | `AddWord` já tem `try/catch`; a persistência silenciosa em falha de IO fica como P2-35. |
 
+> Acompanhamento das rodadas: [top10.md](top10.md). A lista abaixo é a rodada 1 (concluída).
+
 ## Top 10 para a próxima rodada
 
 1. **P1-11** — flush antes de backup/export (perda silenciosa).
