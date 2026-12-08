@@ -36,5 +36,6 @@ public class AutosaveCoordinatorTests
         var coordinator = new AutosaveCoordinator(1000, new ManualTimer(), TimeSpan.Zero);
 
         Assert.True(await coordinator.FlushAsync());
+        Assert.False(coordinator.HasPendingSave);
     }
 }

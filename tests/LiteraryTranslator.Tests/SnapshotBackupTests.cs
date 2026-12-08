@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Text.Json;
 using LiteraryTranslator.Core.Data;
 using LiteraryTranslator.Core.Models;
 using LiteraryTranslator.Core.Services;
@@ -27,7 +28,7 @@ public class SnapshotBackupTests : IDisposable
         var chapters = new ChapterRepository(_test.Db);
         var chapter = new Chapter { ProjectId = _project.Id, Title = "Cap 1" };
         chapters.Create(chapter);
-        _segment = new Segment { Source = "Hello.", Target = "Olá." };
+        _segment = new Segment { Source = "Hello.", Target = "Olá.", Status = SegmentStatus.Approved };
         new SegmentRepository(_test.Db).CreateMany(chapter.Id, new[] { _segment });
         new SegmentNoteRepository(_test.Db).Create(new SegmentNote
         {
@@ -82,8 +83,16 @@ public class SnapshotBackupTests : IDisposable
         Assert.Single(new GlossaryRepository(snapshot).GetByProject(_project.Id));
         Assert.Single(new TmRepository(snapshot).GetByProject(_project.Id));
         Assert.Single(new SegmentNoteRepository(snapshot).GetBySegment(_segment.Id));
-        Assert.Contains("Obra", File.ReadAllText(settingsPath));
-        Assert.Contains("A novel.", File.ReadAllText(settingsPath));
+
+        using var settings = JsonDocument.Parse(File.ReadAllText(settingsPath));
+        var root = settings.RootElement;
+        Assert.Equal("Obra", root.GetProperty("Name").GetString());
+        Assert.Equal("en", root.GetProperty("SourceLanguage").GetString());
+        Assert.Equal("pt-BR", root.GetProperty("TargetLanguage").GetString());
+        Assert.Equal("A novel.", root.GetProperty("FixedContext").GetString());
+        Assert.Equal("paragraphs", root.GetProperty("Segmentation").GetString());
+        Assert.Equal(0.70, root.GetProperty("TmThreshold").GetDouble(), 3);
+        Assert.Equal(0.85, root.GetProperty("GlossaryThreshold").GetDouble(), 3);
     }
 
     [Fact]
@@ -108,6 +117,9 @@ public class SnapshotBackupTests : IDisposable
         Assert.Single(new TmRepository(target).GetByProject(result.ProjectId));
         var importedSegments = new SegmentRepository(target).GetByChapter(chapters[0].Id);
         Assert.Single(new SegmentNoteRepository(target).GetBySegment(importedSegments[0].Id));
+        Assert.Equal("Hello.", importedSegments[0].Source);
+        Assert.Equal("Olá.", importedSegments[0].Target);
+        Assert.Equal(SegmentStatus.Approved, importedSegments[0].Status);
         Assert.Single(new ChapterRepository(_test.Db).GetByProject(_project.Id));
     }
 
@@ -157,6 +169,9 @@ public class SnapshotBackupTests : IDisposable
         var importedChapters = new ChapterRepository(target).GetByProject(imported.ProjectId);
         var importedSegments = new SegmentRepository(target).GetByChapter(importedChapters[0].Id);
         Assert.Single(new SegmentNoteRepository(target).GetBySegment(importedSegments[0].Id));
+        Assert.Equal("charneco", new GlossaryRepository(target).GetByProject(imported.ProjectId).Single().Target);
+        Assert.Equal("Olá.", importedSegments[0].Target);
+        Assert.Equal("Olá.", new TmRepository(target).GetByProject(imported.ProjectId).Single().Target);
     }
 
     [Fact]

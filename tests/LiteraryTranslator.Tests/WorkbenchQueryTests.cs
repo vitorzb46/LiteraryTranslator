@@ -41,7 +41,8 @@ public class WorkbenchQueryTests : IDisposable
         tm.Create(new TmUnit { ProjectId = projectId, Source = "The Wang family owned shops.", Target = "A família Wang possuía lojas." });
 
         Assert.Empty(tm.Search(projectId, "Completely unrelated sentence about weather.", 0.70));
-        Assert.NotEmpty(tm.Search(projectId, "The Wang family owned shops and land.", 0.30));
+        var kept = Assert.Single(tm.Search(projectId, "The Wang family owned shops and land.", 0.30));
+        Assert.Equal(0.75, kept.Score, 4);
     }
 
     [Fact]
@@ -98,8 +99,9 @@ public class WorkbenchQueryTests : IDisposable
 
         var matches = GlossaryMatcher.Find(entries, "Tie Zhu looked at the blue sky in a daze, near the village.");
 
-        Assert.Equal(2, matches.Count);
-        Assert.All(matches, match => Assert.Equal(1.0, match.Score));
+        Assert.Equal(
+            new[] { ("village", "vila"), ("daze", "devaneio") },
+            matches.Select(m => (m.Entry.Source, m.Entry.Target)));
     }
 
     [Fact]
@@ -127,7 +129,9 @@ public class WorkbenchQueryTests : IDisposable
 
         var issues = SegmentQa.Check(segment, Array.Empty<GlossaryEntry>());
 
-        Assert.Contains(issues, issue => issue.Category == QaCategory.Tags);
+        var issue = Assert.Single(issues, i => i.Category == QaCategory.Tags);
+        Assert.Equal("Tags <b> não pareadas ou cruzadas", issue.Message);
+        Assert.True(issue.IsBlocking);
     }
 
     [Fact]
@@ -252,7 +256,8 @@ public class WorkbenchQueryTests : IDisposable
 
         var issues = SegmentQa.Check(segment, Array.Empty<GlossaryEntry>());
 
-        Assert.Contains(issues, issue => issue.Category == QaCategory.Date);
+        var issue = Assert.Single(issues, i => i.Category == QaCategory.Date);
+        Assert.Equal("Data ausente ou incorreta no destino: 2024-02-01", issue.Message);
     }
 
     [Fact]
@@ -286,7 +291,9 @@ public class WorkbenchQueryTests : IDisposable
 
         var issues = SegmentQa.Check(segment, Array.Empty<GlossaryEntry>());
 
-        Assert.Contains(issues, issue => issue.Category == QaCategory.Tags);
+        var issue = Assert.Single(issues, i => i.Category == QaCategory.Tags);
+        Assert.Equal("Tags <b> não pareadas ou cruzadas", issue.Message);
+        Assert.True(issue.IsBlocking);
     }
 
     [Fact]
@@ -358,8 +365,19 @@ public class WorkbenchQueryTests : IDisposable
 
         var groups = SegmentQa.CheckChapter(segments, glossary);
 
-        Assert.Contains(groups, group => group.Category == QaCategory.EmptyTarget);
-        Assert.Contains(groups, group => group.Category == QaCategory.Date);
+        Assert.Collection(
+            groups,
+            g =>
+            {
+                Assert.Equal(QaCategory.EmptyTarget, g.Category);
+                var f = Assert.Single(g.Findings);
+                Assert.Equal(1, f.SegmentNumber);
+            },
+            g =>
+            {
+                Assert.Equal(QaCategory.Date, g.Category);
+                Assert.Equal(2, Assert.Single(g.Findings).SegmentNumber);
+            });
     }
 
     [Fact]
