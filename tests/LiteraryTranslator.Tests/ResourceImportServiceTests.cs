@@ -92,6 +92,81 @@ public class ResourceImportServiceTests : IDisposable
         }
     }
 
+    [Fact]
+    public void Validate_RejectsAFileWithTheWrongRoot()
+    {
+        var path = WriteTemp(".tmx", "<martif><text/></martif>");
+
+        try
+        {
+            var result = Service().Validate(path);
+
+            Assert.False(result.Success);
+            Assert.Contains("raiz", result.Error);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void ImportMany_WithAnInvalidFile_ImportsNothing()
+    {
+        var project = CreateProject();
+        var valid = WriteTemp(".tmx", Tmx("Hello", "Olá"));
+        var invalid = WriteTemp(".tmx", "<tmx><body>");
+
+        try
+        {
+            var result = Service().ImportMany(project.Id, new[] { valid, invalid }, "en", "pt-BR");
+
+            Assert.False(result.Success);
+            Assert.Equal(0, new TmRepository(_test.Db).CountByProject(project.Id));
+        }
+        finally
+        {
+            File.Delete(valid);
+            File.Delete(invalid);
+        }
+    }
+
+    [Fact]
+    public void ImportMany_WithTwoValidFiles_ImportsBoth()
+    {
+        var project = CreateProject();
+        var first = WriteTemp(".tmx", Tmx("One", "Um"));
+        var second = WriteTemp(".tmx", Tmx("Two", "Dois"));
+
+        try
+        {
+            var result = Service().ImportMany(project.Id, new[] { first, second }, "en", "pt-BR");
+
+            Assert.True(result.Success);
+            Assert.Equal(2, result.TmUnits);
+            Assert.Equal(2, new TmRepository(_test.Db).CountByProject(project.Id));
+        }
+        finally
+        {
+            File.Delete(first);
+            File.Delete(second);
+        }
+    }
+
+    private static string Tmx(string source, string target) => $"""
+        <?xml version="1.0" encoding="UTF-8"?>
+        <tmx version="1.4">
+          <header creationtool="test" creationtoolversion="1" segtype="sentence"
+                  o-tmf="test" adminlang="en" srclang="en" datatype="plaintext"/>
+          <body>
+            <tu>
+              <tuv xml:lang="en"><seg>{source}</seg></tuv>
+              <tuv xml:lang="pt-BR"><seg>{target}</seg></tuv>
+            </tu>
+          </body>
+        </tmx>
+        """;
+
     private Project CreateProject()
     {
         var project = new Project { Name = "A" };

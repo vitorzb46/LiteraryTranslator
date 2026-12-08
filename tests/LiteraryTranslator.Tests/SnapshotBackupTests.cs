@@ -247,6 +247,59 @@ public class SnapshotBackupTests : IDisposable
     }
 
     [Fact]
+    public void Snapshot_LeavesNoTempFiles()
+    {
+        var database = Path.Combine(_directory, "project.db");
+        var settings = Path.Combine(_directory, "settings.json");
+
+        Assert.True(new ProjectSnapshotService(_test.Db).CreateSnapshot(_project.Id, database, settings).Success);
+
+        Assert.Empty(Directory.GetFiles(_directory, "*.tmp"));
+        Assert.True(File.Exists(database));
+        Assert.True(File.Exists(settings));
+    }
+
+    [Fact]
+    public void DailyBackup_ReplacesACorruptFile()
+    {
+        Directory.CreateDirectory(_directory);
+        var now = new DateTimeOffset(2026, 12, 7, 10, 0, 0, TimeSpan.FromHours(-3));
+        var today = Path.Combine(_directory, $"project-{_project.Id}-{now:yyyyMMdd}.db");
+        File.WriteAllText(today, "não é um banco");
+
+        var snapshots = new ProjectSnapshotService(_test.Db);
+        var backup = new BackupService(snapshots);
+
+        Assert.True(backup.EnsureDailyBackup(_project.Id, _directory, now).Success);
+        Assert.True(snapshots.TryValidate(today, out _));
+    }
+
+    [Fact]
+    public void LtrProj_Import_RejectsInvalidSettings()
+    {
+        Directory.CreateDirectory(_directory);
+        var bundle = Path.Combine(_directory, "bundle");
+        Directory.CreateDirectory(bundle);
+        var database = Path.Combine(bundle, "project.db");
+        var settings = Path.Combine(bundle, "settings.json");
+        Assert.True(new ProjectSnapshotService(_test.Db).CreateSnapshot(_project.Id, database, settings).Success);
+        File.WriteAllText(settings, "not json");
+        var path = Path.Combine(_directory, "invalid-settings.ltrproj");
+        ZipFile.CreateFromDirectory(bundle, path);
+
+        var target = new AppDatabase(Path.Combine(_directory, "target-invalid.db"));
+        target.EnsureCreated();
+        var service = new LtrProjService(
+            new ProjectSnapshotService(_test.Db),
+            new ResourceExportService(new TmRepository(_test.Db), new GlossaryRepository(_test.Db)));
+
+        var result = service.Import(path, target);
+
+        Assert.False(result.Success);
+        Assert.Contains("settings.json", result.Error);
+    }
+
+    [Fact]
     public void DailyBackup_IsCreatedAtMostOncePerDay()
     {
         var service = new BackupService(new ProjectSnapshotService(_test.Db));

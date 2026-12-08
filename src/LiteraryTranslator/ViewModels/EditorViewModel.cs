@@ -393,10 +393,12 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>S3-10: imports a TMX/TBX into the open project's dictionary/TM.</summary>
-    public ResourceImportResult ImportResources(string path)
+    public ResourceImportResult ImportResources(string path) => ImportResources(new[] { path });
+
+    public ResourceImportResult ImportResources(IReadOnlyList<string> paths)
     {
         var importer = new ResourceImportService(_shell.Glossary, _shell.TranslationMemory);
-        var result = importer.ImportAuto(_project.Id, path, _project.SourceLanguage, _project.TargetLanguage);
+        var result = importer.ImportMany(_project.Id, paths, _project.SourceLanguage, _project.TargetLanguage);
         if (result.Success)
         {
             ReloadGlossary();
@@ -406,7 +408,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         return result;
     }
 
-    public void FlushNow() => _autosave.FlushOnce();
+    public bool FlushNow() => _autosave.FlushOnce();
 
     [RelayCommand]
     private void Flush() => FlushNow();
@@ -434,10 +436,16 @@ public partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
+        var segmentId = _segments.Count > 0 ? _segments[_currentIndex].Id : 0;
         IsGrammarBusy = true;
         try
         {
             var result = await service.CheckAsync(TargetText, _project.TargetLanguage);
+            if (_segments.Count == 0 || _segments[_currentIndex].Id != segmentId)
+            {
+                return;
+            }
+
             GrammarMessage = result.Message;
             HasGrammarResult = true;
         }
@@ -560,7 +568,13 @@ public partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
-        FlushNow();
+        if (!FlushNow())
+        {
+            ErrorMessage = "Não foi possível salvar o segmento; a navegação foi mantida.";
+            HasError = true;
+            return;
+        }
+
         _currentIndex = index;
         LoadCurrent();
     }
@@ -583,6 +597,14 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         UpdateProgress();
         RefreshQa();
         RefreshSpelling();
+
+        if (HasSearched)
+        {
+            SearchResults.Clear();
+            HasSearchResults = false;
+            HasSearched = false;
+            SearchSummary = string.Empty;
+        }
     }
 
     partial void OnSelectedSegmentationOptionChanged(SegmentationOption? value)
@@ -903,7 +925,12 @@ public partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
-        await _autosave.FlushAsync();
+        if (!await _autosave.FlushAsync())
+        {
+            ErrorMessage = "Não foi possível salvar o segmento; a navegação foi mantida.";
+            HasError = true;
+            return;
+        }
 
         var next = _currentIndex + delta;
         if (next < 0 || next >= _segments.Count)
@@ -984,6 +1011,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         _suppress = false;
 
         _undo.Reset(segment.Target);
+        NewNoteText = string.Empty;
         CurrentSegmentNumber = _currentIndex + 1;
         UpdateProgress();
         RefreshTm();
@@ -1061,7 +1089,15 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void RunChapterQa()
     {
+        FlushNow();
         ChapterQaGroups.Clear();
+        if (_segments.Count == 0)
+        {
+            HasChapterQa = false;
+            ChapterQaSummary = "Nenhum segmento para verificar";
+            return;
+        }
+
         var groups = SegmentQa.CheckChapter(_segments, _glossary, _project.GlossaryThreshold);
         foreach (var group in groups)
         {
@@ -1105,7 +1141,13 @@ public partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
-        FlushNow();
+        if (!FlushNow())
+        {
+            ErrorMessage = "Não foi possível salvar o segmento; a navegação foi mantida.";
+            HasError = true;
+            return;
+        }
+
         _currentIndex = index;
         LoadCurrent();
     }
@@ -1139,6 +1181,14 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         UpdateProgress();
         RefreshQa();
         RefreshSpelling();
+
+        if (HasSearched)
+        {
+            SearchResults.Clear();
+            HasSearchResults = false;
+            HasSearched = false;
+            SearchSummary = string.Empty;
+        }
     }
 
     private void ScheduleSave()

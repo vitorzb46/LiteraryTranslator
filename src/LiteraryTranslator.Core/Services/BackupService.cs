@@ -36,7 +36,17 @@ public sealed class BackupService
             var today = Path.Combine(directory, $"project-{projectId}-{now:yyyyMMdd}.db");
             if (File.Exists(today))
             {
-                return ExportResult.Ok();
+                if (_snapshots.TryValidate(today, out _))
+                {
+                    return ExportResult.Ok();
+                }
+
+                File.Delete(today);
+                var settings = Path.ChangeExtension(today, ".json");
+                if (File.Exists(settings))
+                {
+                    File.Delete(settings);
+                }
             }
 
             var latest = Directory

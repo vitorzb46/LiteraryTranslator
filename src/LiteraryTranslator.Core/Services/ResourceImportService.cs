@@ -39,6 +39,76 @@ public sealed class ResourceImportService
         };
     }
 
+    /// <summary>Parses the file and checks it is a TMX/TBX before any write.</summary>
+    public ResourceImportResult Validate(string path)
+    {
+        try
+        {
+            var extension = Path.GetExtension(path).ToLowerInvariant();
+            if (extension is not (".tmx" or ".tbx"))
+            {
+                return ResourceImportResult.Fail("Formato não suportado. Use .tmx (memória) ou .tbx (dicionário).");
+            }
+
+            var document = LoadSecure(path);
+            var root = document.Root?.Name.LocalName;
+            return (extension, root) switch
+            {
+                (".tmx", "tmx") or (".tbx", "martif") => ResourceImportResult.Ok(0, 0),
+                _ => ResourceImportResult.Fail($"O arquivo {Path.GetFileName(path)} não tem a raiz esperada.")
+            };
+        }
+        catch (XmlException exception)
+        {
+            return ResourceImportResult.Fail(
+                $"XML inválido em {Path.GetFileName(path)}: linha {exception.LineNumber}, coluna {exception.LinePosition}.");
+        }
+        catch (Exception exception)
+        {
+            return ResourceImportResult.Fail($"Falha ao validar {Path.GetFileName(path)}: {exception.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Validates every file first and only then imports; a malformed file leaves the project untouched.
+    /// </summary>
+    public ResourceImportResult ImportMany(
+        long projectId,
+        IReadOnlyList<string> paths,
+        string sourceLanguage,
+        string targetLanguage)
+    {
+        if (paths.Count == 0)
+        {
+            return ResourceImportResult.Ok(0, 0);
+        }
+
+        foreach (var path in paths)
+        {
+            var validation = Validate(path);
+            if (!validation.Success)
+            {
+                return validation;
+            }
+        }
+
+        var glossary = 0;
+        var tm = 0;
+        foreach (var path in paths)
+        {
+            var result = ImportAuto(projectId, path, sourceLanguage, targetLanguage);
+            if (!result.Success)
+            {
+                return result;
+            }
+
+            glossary += result.GlossaryEntries;
+            tm += result.TmUnits;
+        }
+
+        return ResourceImportResult.Ok(glossary, tm);
+    }
+
     public ResourceImportResult ImportTm(long projectId, string path, string sourceLanguage, string targetLanguage)
     {
         try

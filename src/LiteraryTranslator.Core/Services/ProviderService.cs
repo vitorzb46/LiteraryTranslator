@@ -50,6 +50,16 @@ public sealed class ProviderService
             return false;
         }
 
+        // The Credential Manager target is case-insensitive: names differing only in case would
+        // share (and overwrite/delete) the same key, so reject them.
+        var caseDuplicate = _providers.GetAll().FirstOrDefault(other =>
+            other.Id != provider.Id &&
+            string.Equals(other.Name, provider.Name, StringComparison.OrdinalIgnoreCase));
+        if (caseDuplicate is not null)
+        {
+            return false;
+        }
+
         var existing = provider.Id == 0 ? null : _providers.Get(provider.Id);
         if (provider.Id == 0)
         {
@@ -61,7 +71,9 @@ public sealed class ProviderService
         }
 
         // Renaming the provider must move the credential, not orphan it under the old target.
-        if (existing is not null && !string.Equals(existing.Name, provider.Name, StringComparison.Ordinal))
+        if (existing is not null &&
+            !string.Equals(existing.Name, provider.Name, StringComparison.Ordinal) &&
+            !string.Equals(existing.Name, provider.Name, StringComparison.OrdinalIgnoreCase))
         {
             var oldTarget = TargetPrefix + existing.Name;
             var oldKey = _credentials.Read(oldTarget);

@@ -42,6 +42,17 @@ public partial class ProjectsViewModel : ObservableObject
 
     public void CreateProject(NewProjectResult result)
     {
+        var importer = new ResourceImportService(_shell.Glossary, _shell.TranslationMemory);
+        foreach (var file in result.ImportFiles)
+        {
+            var validation = importer.Validate(file);
+            if (!validation.Success)
+            {
+                Status = validation.Error;
+                return;
+            }
+        }
+
         var service = new ProjectService(_shell.Projects, _shell.ProjectResources);
         var project = service.Create(
             new Project
@@ -59,24 +70,10 @@ public partial class ProjectsViewModel : ObservableObject
         Status = null;
         if (result.ImportFiles.Count > 0)
         {
-            var importer = new ResourceImportService(_shell.Glossary, _shell.TranslationMemory);
-            var glossary = 0;
-            var tm = 0;
-            string? error = null;
-            foreach (var file in result.ImportFiles)
-            {
-                var import = importer.ImportAuto(project.Id, file, project.SourceLanguage, project.TargetLanguage);
-                if (!import.Success)
-                {
-                    error = import.Error;
-                    break;
-                }
-
-                glossary += import.GlossaryEntries;
-                tm += import.TmUnits;
-            }
-
-            Status = error ?? $"Importado: {tm} memórias e {glossary} termos.";
+            var import = importer.ImportMany(project.Id, result.ImportFiles, project.SourceLanguage, project.TargetLanguage);
+            Status = import.Success
+                ? $"Importado: {import.TmUnits} memórias e {import.GlossaryEntries} termos."
+                : import.Error;
         }
 
         Reload();

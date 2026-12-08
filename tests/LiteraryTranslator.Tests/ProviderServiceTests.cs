@@ -9,7 +9,7 @@ public class ProviderServiceTests : IDisposable
 {
     private sealed class InMemoryCredentialStore : ICredentialStore
     {
-        public Dictionary<string, string> Items { get; } = new(StringComparer.Ordinal);
+        public Dictionary<string, string> Items { get; } = new(StringComparer.OrdinalIgnoreCase);
 
         public void Save(string target, string secret) => Items[target] = secret;
 
@@ -77,6 +77,27 @@ public class ProviderServiceTests : IDisposable
         Assert.True(_service.Save(provider, null));
         Assert.True(_service.HasKey(provider));
         Assert.False(_credentials.Items.ContainsKey("LiteraryTranslator/OpenAI"));
+    }
+
+    [Fact]
+    public void RenameCaseOnly_KeepsTheKey()
+    {
+        var provider = Provider("OpenAI", "gpt-4o");
+        _service.Save(provider, "k");
+
+        provider.Name = "openai";
+
+        Assert.True(_service.Save(provider, null));
+        Assert.True(_service.HasKey(provider));
+        Assert.Equal("k", _credentials.Items["LiteraryTranslator/openai"]);
+    }
+
+    [Fact]
+    public void Save_RejectsNamesThatDifferOnlyInCase()
+    {
+        Assert.True(_service.Save(Provider("Alpha", "m"), null));
+
+        Assert.False(_service.Save(Provider("alpha", "m"), null));
     }
 
     [Fact]

@@ -42,53 +42,66 @@ public sealed class ProjectSnapshotService
 
             CheckpointSource();
 
-            var destination = new AppDatabase(databasePath);
-            destination.EnsureCreated();
-
-            using (var connection = destination.Open())
+            var databaseTemp = databasePath + ".tmp";
+            var settingsTemp = settingsPath + ".tmp";
+            try
             {
-                AttachSource(connection);
-                try
-                {
-                    var resources = new ProjectResourceRepository(_source);
-                    var glossaryOwner = resources.GetOwner(projectId, ProjectResourceRepository.Glossary);
-                    var tmOwner = resources.GetOwner(projectId, ProjectResourceRepository.TranslationMemory);
+                var destination = new AppDatabase(databaseTemp);
+                destination.EnsureCreated();
 
-                    using var transaction = connection.BeginTransaction();
-                    CopyProject(connection, transaction, project, glossaryOwner, tmOwner);
-                    transaction.Commit();
-                }
-                finally
+                using (var connection = destination.Open())
                 {
-                    DetachSource(connection);
+                    AttachSource(connection);
+                    try
+                    {
+                        var resources = new ProjectResourceRepository(_source);
+                        var glossaryOwner = resources.GetOwner(projectId, ProjectResourceRepository.Glossary);
+                        var tmOwner = resources.GetOwner(projectId, ProjectResourceRepository.TranslationMemory);
+
+                        using var transaction = connection.BeginTransaction();
+                        CopyProject(connection, transaction, project, glossaryOwner, tmOwner);
+                        transaction.Commit();
+                    }
+                    finally
+                    {
+                        DetachSource(connection);
+                    }
                 }
+
+                CheckpointSnapshot(databaseTemp);
+
+                var settingsDirectory = Path.GetDirectoryName(settingsPath);
+                if (!string.IsNullOrEmpty(settingsDirectory))
+                {
+                    Directory.CreateDirectory(settingsDirectory);
+                }
+
+                var document = new ProjectSettingsDocument(
+                    project.Id,
+                    project.Name,
+                    project.SourceLanguage,
+                    project.TargetLanguage,
+                    project.Segmentation == SegmentationMode.Sentences ? "sentences" : "paragraphs",
+                    project.FixedContext,
+                    project.Theme,
+                    project.AutoSaveDebounceMs,
+                    project.TmThreshold,
+                    project.GlossaryThreshold,
+                    project.CreatedAt);
+
+                File.WriteAllText(
+                    settingsTemp,
+                    JsonSerializer.Serialize(document, new JsonSerializerOptions { WriteIndented = true }));
+
+                File.Move(databaseTemp, databasePath, overwrite: true);
+                File.Move(settingsTemp, settingsPath, overwrite: true);
+                return ExportResult.Ok();
             }
-
-            CheckpointSnapshot(databasePath);
-
-            var settingsDirectory = Path.GetDirectoryName(settingsPath);
-            if (!string.IsNullOrEmpty(settingsDirectory))
+            finally
             {
-                Directory.CreateDirectory(settingsDirectory);
+                TryDelete(databaseTemp);
+                TryDelete(settingsTemp);
             }
-
-            var document = new ProjectSettingsDocument(
-                project.Id,
-                project.Name,
-                project.SourceLanguage,
-                project.TargetLanguage,
-                project.Segmentation == SegmentationMode.Sentences ? "sentences" : "paragraphs",
-                project.FixedContext,
-                project.Theme,
-                project.AutoSaveDebounceMs,
-                project.TmThreshold,
-                project.GlossaryThreshold,
-                project.CreatedAt);
-
-            File.WriteAllText(
-                settingsPath,
-                JsonSerializer.Serialize(document, new JsonSerializerOptions { WriteIndented = true }));
-            return ExportResult.Ok();
         }
         catch (Exception exception)
         {
@@ -215,7 +228,11 @@ public sealed class ProjectSnapshotService
         using (var command = connection.CreateCommand())
         {
             command.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
-            command.ExecuteNonQuery();
+            var busy = Convert.ToInt64(command.ExecuteScalar() ?? 0L);
+            if (busy != 0)
+            {
+                throw new InvalidOperationException("O checkpoint do WAL está ocupado.");
+            }
         }
 
         // The snapshot must be a single self-contained file for the zip/backup.
@@ -452,6 +469,24 @@ public sealed class ProjectSnapshotService
         usage.Parameters.AddWithValue("$id", newProjectId);
         usage.Parameters.AddWithValue("$old", oldProjectId);
         usage.ExecuteNonQuery();
+    }
+
+    private static void TryDelete(string path)
+    {
+        foreach (var suffix in new[] { "", "-wal", "-shm" })
+        {
+            try
+            {
+                if (File.Exists(path + suffix))
+                {
+                    File.Delete(path + suffix);
+                }
+            }
+            catch
+            {
+                // The temp file is cleaned on the next attempt; the final file is intact.
+            }
+        }
     }
 
     private static void DetachSource(SqliteConnection connection)

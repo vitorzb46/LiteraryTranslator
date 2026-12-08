@@ -61,7 +61,14 @@ public sealed class TranslationService
             var best = candidates[0];
             if (best.Score >= 1.0)
             {
-                return new TranslationOutcome(TranslationOutcomeKind.Exact, best.Target, best.Score, null);
+                // S4-38: the TM must not hand back an empty target either.
+                return string.IsNullOrWhiteSpace(best.Target)
+                    ? new TranslationOutcome(
+                        TranslationOutcomeKind.Error,
+                        null,
+                        best.Score,
+                        "A memória retornou uma tradução vazia.")
+                    : new TranslationOutcome(TranslationOutcomeKind.Exact, best.Target, best.Score, null);
             }
 
             if (best.Score >= threshold)

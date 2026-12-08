@@ -69,6 +69,7 @@ public partial class BackupViewModel : ObservableObject
 
     public bool ManualBackup()
     {
+        _shell.FlushActiveEditor();
         var result = _backups.CreateManualBackup(Project.Id, Directory, DateTimeOffset.Now);
         Report(result.Success, result.Success ? "Backup criado." : result.Error!);
         return result.Success;
@@ -83,6 +84,7 @@ public partial class BackupViewModel : ObservableObject
 
     public bool ExportLtrProjTo(string path)
     {
+        _shell.FlushActiveEditor();
         var result = _ltrProj.Export(Project, path, IncludeTmx, IncludeTbx);
         Report(result.Success, result.Success ? "Projeto exportado." : result.Error!);
         return result.Success;

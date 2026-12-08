@@ -9,8 +9,8 @@ using LiteraryTranslator.Core.Services;
 namespace LiteraryTranslator.Views.Controls;
 
 /// <summary>
-/// S8-1/3: red underlines for the Hunspell errors and the word under the caret for the context menu.
-/// The underline is drawn by the TextBox over its text presenter, so it follows wrapping and scroll.
+/// S8-1/3: the word under the caret for the context menu. The red underlines are drawn by
+/// <see cref="SpellUnderlineOverlay"/> above the template, so the focused border cannot hide them.
 /// </summary>
 public sealed class SpellCheckTextBox : EscapingTextBox
 {
@@ -18,6 +18,7 @@ public sealed class SpellCheckTextBox : EscapingTextBox
         AvaloniaProperty.Register<SpellCheckTextBox, IReadOnlyList<SpellError>?>(nameof(SpellErrors));
 
     private TextPresenter? _presenter;
+    private bool _contextMenuOnError;
 
     public IReadOnlyList<SpellError>? SpellErrors
     {
@@ -25,8 +26,9 @@ public sealed class SpellCheckTextBox : EscapingTextBox
         set => SetValue(SpellErrorsProperty, value);
     }
 
-    public SpellError? ErrorAtCaret => SpellErrors?.FirstOrDefault(error =>
-        CaretIndex >= error.Start && CaretIndex <= error.Start + error.Length);
+    public SpellError? ErrorAtCaret => _contextMenuOnError
+        ? SpellErrors?.FirstOrDefault(error => CaretIndex >= error.Start && CaretIndex < error.Start + error.Length)
+        : null;
 
     internal TextPresenter? PresenterForOverlay => _presenter;
 
@@ -45,20 +47,20 @@ public sealed class SpellCheckTextBox : EscapingTextBox
         {
             var position = e.GetPosition(this);
             var local = new Point(position.X - offset.X, position.Y - offset.Y);
+            _contextMenuOnError = false;
             foreach (var error in SpellErrors ?? [])
             {
-                var found = false;
                 for (var index = error.Start; index < error.Start + error.Length && index < (Text?.Length ?? 0); index++)
                 {
                     if (layout.HitTestTextPosition(index).Contains(local))
                     {
                         CaretIndex = index;
-                        found = true;
+                        _contextMenuOnError = true;
                         break;
                     }
                 }
 
-                if (found)
+                if (_contextMenuOnError)
                 {
                     break;
                 }

@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Text.Json;
 using LiteraryTranslator.Core.Data;
 using LiteraryTranslator.Core.Models;
 
@@ -97,6 +98,15 @@ public sealed class LtrProjService
                     false,
                     0,
                     "O .ltrproj precisa conter project.db e settings.json.");
+            }
+
+            try
+            {
+                using var _ = JsonDocument.Parse(File.ReadAllText(settings));
+            }
+            catch (JsonException)
+            {
+                return new SnapshotImportResult(false, 0, "O settings.json do .ltrproj é inválido.");
             }
 
             return _snapshots.Import(database, target);

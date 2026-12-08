@@ -26,15 +26,21 @@ public partial class EditorView : UserControl
             return;
         }
 
+        if (e.Source is ComboBox)
+        {
+            // Alt+Down belongs to the ComboBox; do not steal it for segment navigation.
+            return;
+        }
+
         if (e.KeyModifiers.HasFlag(KeyModifiers.Alt))
         {
             switch (e.Key)
             {
-                case Key.Down:
+                case Key.Down when viewModel.NextSegmentCommand.CanExecute(null):
                     e.Handled = true;
                     viewModel.NextSegmentCommand.Execute(null);
                     break;
-                case Key.Up:
+                case Key.Up when viewModel.PreviousSegmentCommand.CanExecute(null):
                     e.Handled = true;
                     viewModel.PreviousSegmentCommand.Execute(null);
                     break;
@@ -389,23 +395,14 @@ public partial class EditorView : UserControl
             }
         });
 
-        foreach (var file in files)
-        {
-            var path = file.TryGetLocalPath();
-            if (path is null)
-            {
-                continue;
-            }
+        var paths = files
+            .Select(file => file.TryGetLocalPath())
+            .Where(path => path is not null)
+            .Select(path => path!)
+            .ToList();
 
-            var result = viewModel.ImportResources(path);
-            if (!result.Success)
-            {
-                viewModel.ErrorMessage = result.Error;
-                return;
-            }
-        }
-
-        viewModel.ErrorMessage = null;
+        var result = viewModel.ImportResources(paths);
+        viewModel.ErrorMessage = result.Success ? null : result.Error;
     }
 
     private async void OnExportTxt(object? sender, RoutedEventArgs e)

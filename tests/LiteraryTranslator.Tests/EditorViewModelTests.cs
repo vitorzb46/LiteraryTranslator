@@ -62,6 +62,17 @@ public class EditorViewModelTests : IDisposable
         }
     }
 
+    private sealed class GatedGrammarClient : IChatCompletionClient
+    {
+        public TaskCompletionSource<ChatCompletionResult> Gate { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task<ChatCompletionResult> CompleteAsync(
+            string systemPrompt,
+            string userPrompt,
+            CancellationToken cancellationToken = default) => Gate.Task;
+    }
+
     private EditorViewModel CreateEditor(
         Func<TranslationService>? factory = null,
         Func<GrammarService?>? grammarFactory = null,
@@ -490,6 +501,56 @@ public class EditorViewModelTests : IDisposable
         {
             Directory.Delete(directory, true);
         }
+    }
+
+    [Fact]
+    public void SearchResults_AreClearedWhenTheTargetChanges()
+    {
+        using var editor = CreateEditor();
+        editor.SearchText = "Parágrafo";
+        editor.SearchCommand.Execute(null);
+        Assert.True(editor.HasSearched);
+
+        editor.TargetText = "outro texto";
+
+        Assert.False(editor.HasSearched);
+        Assert.Empty(editor.SearchResults);
+    }
+
+    [Fact]
+    public void NoteDraft_IsClearedWhenTheSegmentChanges()
+    {
+        using var editor = CreateEditor();
+        editor.NewNoteText = "rascunho";
+
+        editor.SelectedRow = editor.SegmentRows[1];
+
+        Assert.Equal(string.Empty, editor.NewNoteText);
+    }
+
+    [Fact]
+    public async Task GrammarResult_FromAnotherSegment_IsDiscarded()
+    {
+        var client = new GatedGrammarClient();
+        using var editor = CreateEditor(grammarFactory: () => new GrammarService(client));
+        editor.TargetText = "Ele vaiu.";
+
+        var pending = editor.CheckGrammarCommand.ExecuteAsync(null);
+        editor.SelectedRow = editor.SegmentRows[1];
+        client.Gate.SetResult(new ChatCompletionResult(true, "Ajuste", 1, 1, 0, null));
+        await pending;
+
+        Assert.False(editor.HasGrammarResult);
+    }
+
+    [Fact]
+    public void RunChapterQa_WithNoSegments_ShowsTheMessage()
+    {
+        using var editor = new EditorViewModel(_shell, _project);
+
+        editor.RunChapterQaCommand.Execute(null);
+
+        Assert.Equal("Nenhum segmento para verificar", editor.ChapterQaSummary);
     }
 
     [Fact]

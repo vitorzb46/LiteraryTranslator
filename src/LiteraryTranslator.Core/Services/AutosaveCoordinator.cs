@@ -115,14 +115,14 @@ public sealed class AutosaveCoordinator : IDisposable
     /// Keeping this array-safe means the timer path and the async navigation path both retry,
     /// while <see cref="FlushOnce"/> stays immediate.
     /// </summary>
-    public async Task FlushAsync()
+    public async Task<bool> FlushAsync()
     {
         Func<Task>? save;
         lock (_gate)
         {
             if (!_dirty || _pendingSave is null)
             {
-                return;
+                return true;
             }
 
             save = _pendingSave;
@@ -150,7 +150,7 @@ public sealed class AutosaveCoordinator : IDisposable
 
                 // A newer save replaced this one during the await; the timer will handle it.
                 Raise(completed ? AutosaveState.Saved : AutosaveState.Saving);
-                return;
+                return true;
             }
             catch
             {
@@ -158,7 +158,7 @@ public sealed class AutosaveCoordinator : IDisposable
                 {
                     // Keep _dirty and _pendingSave intact so the text is not lost.
                     Raise(AutosaveState.Error);
-                    return;
+                    return false;
                 }
 
                 await Task.Delay(_retryDelay);
@@ -167,7 +167,7 @@ public sealed class AutosaveCoordinator : IDisposable
                 {
                     if (!_dirty)
                     {
-                        return;
+                        return true;
                     }
 
                     // A newer save arrived during the delay: switch to it and restart the budget.
@@ -179,6 +179,8 @@ public sealed class AutosaveCoordinator : IDisposable
                 }
             }
         }
+
+        return false;
     }
 
     public void Dispose() => _timer.Cancel();

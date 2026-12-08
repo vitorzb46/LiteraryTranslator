@@ -51,6 +51,27 @@ public class TranslationServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task EmptyMachineTarget_ReturnsError()
+    {
+        _translator.Result = TranslationResult.Ok("");
+
+        var outcome = await Service().TranslateAsync(_project.Id, "A new source.", 0.70);
+
+        Assert.Equal(TranslationOutcomeKind.Error, outcome.Kind);
+    }
+
+    [Fact]
+    public async Task EmptyTmTarget_ReturnsError()
+    {
+        _tm.Create(new TmUnit { ProjectId = _project.Id, Source = "Hello world.", Target = "" });
+
+        var outcome = await Service().TranslateAsync(_project.Id, "Hello world.", 0.70);
+
+        Assert.Equal(TranslationOutcomeKind.Error, outcome.Kind);
+        Assert.Equal(0, _translator.Calls);
+    }
+
+    [Fact]
     public async Task Suggestion_AboveThresholdDoesNotCallTheTranslator()
     {
         _tm.Create(new TmUnit { ProjectId = _project.Id, Source = "The Wang family owned shops.", Target = "A família Wang possuía lojas." });

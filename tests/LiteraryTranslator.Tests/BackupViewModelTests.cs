@@ -1,3 +1,4 @@
+using LiteraryTranslator.Core.Data;
 using LiteraryTranslator.Core.Models;
 using LiteraryTranslator.Core.Services;
 using LiteraryTranslator.ViewModels;
@@ -35,6 +36,23 @@ public class BackupViewModelTests : IDisposable
         {
             Directory.Delete(_directory, true);
         }
+    }
+
+    [Fact]
+    public void ManualBackup_FlushesTheActiveEditor()
+    {
+        _shell.OpenProject(_project);
+        var editor = Assert.IsType<EditorViewModel>(_shell.CurrentView);
+        editor.TargetText = "Editado";
+
+        var viewModel = new BackupViewModel(_shell, _project);
+        viewModel.SetDirectory(_directory);
+        Assert.True(viewModel.ManualBackup());
+
+        var database = new AppDatabase(Directory.GetFiles(_directory, "*.db").Single());
+        var chapter = new ChapterRepository(database).GetByProject(_project.Id).Single();
+        var segment = new SegmentRepository(database).GetByChapter(chapter.Id).Single();
+        Assert.Equal("Editado", segment.Target);
     }
 
     [Fact]
