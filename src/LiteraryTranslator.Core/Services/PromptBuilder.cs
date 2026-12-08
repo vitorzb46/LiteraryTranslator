@@ -12,6 +12,9 @@ public sealed record PromptZones(string StablePrefix, string VariableSuffix);
 /// </summary>
 public static class PromptBuilder
 {
+    /// <summary>Keeps the stable prefix bounded; the first entries in ordinal order are kept.</summary>
+    public const int MaxGlossaryEntries = 150;
+
     public static PromptZones Build(
         Project project,
         IReadOnlyList<GlossaryEntry> glossary,
@@ -36,10 +39,16 @@ public static class PromptBuilder
 
         if (glossary.Count > 0)
         {
+            var ordered = glossary.OrderBy(entry => entry.Source, StringComparer.Ordinal).ToList();
             prefix.AppendLine("Glossary (source → target):");
-            foreach (var entry in glossary.OrderBy(entry => entry.Source, StringComparer.Ordinal))
+            foreach (var entry in ordered.Take(MaxGlossaryEntries))
             {
                 prefix.AppendLine($"- {entry.Source} → {entry.Target}");
+            }
+
+            if (ordered.Count > MaxGlossaryEntries)
+            {
+                prefix.AppendLine($"(glossary truncated to the first {MaxGlossaryEntries} entries.)");
             }
         }
 

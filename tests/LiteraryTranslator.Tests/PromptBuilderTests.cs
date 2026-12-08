@@ -71,6 +71,21 @@ public class PromptBuilderTests
     }
 
     [Fact]
+    public void Glossary_IsCappedAtTheFirst150Entries()
+    {
+        var entries = Enumerable.Range(0, 151)
+            .Select(index => new GlossaryEntry { Source = $"term{index:D3}", Target = $"t{index:D3}" })
+            .ToList();
+
+        var prompt = PromptBuilder.Build(Project(), entries, "Segment.");
+
+        Assert.Contains("- term000 → t000", prompt.StablePrefix);
+        Assert.Contains("- term149 → t149", prompt.StablePrefix);
+        Assert.DoesNotContain("- term150 → t150", prompt.StablePrefix);
+        Assert.Contains("(glossary truncated to the first 150 entries.)", prompt.StablePrefix);
+    }
+
+    [Fact]
     public void Prefix_ContainsTheGlossaryAndFixedContext()
     {
         var prompt = PromptBuilder.Build(Project(), Glossary(), "Segment.");
