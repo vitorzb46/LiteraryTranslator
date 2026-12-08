@@ -61,15 +61,25 @@ Adiados: R2-06 (UI) e R2-10 (cache), que viraram R3-01/R3-02.
 - [x] **R9-02 (P3-05)** — `SearchText` filtra no SQL (`LIKE … ESCAPE`, até 500 candidatos) e só então pontua/gera contexto; `%`/`_` escapados. O re-check do C# preserva a semântica ASCII; termos com acento maiúsculo ainda dependem do `LIKE` (limite conhecido).
 - [ ] **R9-03..R9-10** — adiados para a rodada 10.
 
-## Rodada 10 — próximo Top 10
+## Rodada 10 — concluída parcialmente (`33db50c`, 261 testes)
 
-1. **R10-01 (R9-03, P2-33)** — estatísticas sem recálculo por tecla e percentual único; [ ] código, [ ] teste, [ ] commit.
-2. **R10-02 (R9-04, P4-02)** — drift restante de docs/comentários; [ ] código, [ ] teste, [ ] commit.
-3. **R10-03 (R9-05, P2-01)** — preferências/contexto do projeto sem capítulo; [ ] código, [ ] teste, [ ] commit.
-4. **R10-04 (R9-06, P2-27)** — `ATTACH` do snapshot em modo somente leitura; [ ] código, [ ] teste, [ ] commit.
-5. **R10-05 (R9-07, P2-28)** — TBX preservar a nota (`<descrip>`) no export; [ ] código, [ ] teste, [ ] commit.
-6. **R10-06 (R9-08, P2-31)** — busca na TM: estado vazio e re-busca após importar TMX/TBX; [ ] código, [ ] teste, [ ] commit.
-7. **R10-07 (R9-09, P2-32)** — notas: datas com `InvariantCulture` e acessibilidade; [ ] código, [ ] teste, [ ] commit.
-8. **R10-08 (R9-10, P2-34)** — export `<u>`/combinação de tags: testes; [ ] código, [ ] teste, [ ] commit.
-9. **R10-09 (P2-19)** — moeda por projeto (além do símbolo global); [ ] código, [ ] teste, [ ] commit.
-10. **R10-10 (P4-04)** — restore/build artifacts antes de distribuir; [ ] código, [ ] teste, [ ] commit.
+- [x] **R10-02 (P4-02)** — README com a contagem atual, `LESSONS.md` datado de 2026-12-08.
+- [x] **R10-03 (P2-01)** — `ProjectPreferencesWindow` (debounce, segmentação, thresholds, contexto, moeda) aberta pelo empty state, sem depender de capítulo.
+- [x] **R10-05 (P2-28)** — TBX exporta a nota em `<descrip>` e a importação a lê de volta; testes de export/import.
+- [x] **R10-06 (P2-31)** — `HasTmSearchNoResults` + mensagem; `RefreshTm` reexecuta a busca após importar TMX/TBX; teste de import.
+- [x] **R10-07 (P2-32)** — `Meta` da nota com formato invariante; `AutomationProperties.Name` nos botões Resolver/Excluir.
+- [x] **R10-09 (P2-19)** — `projects.currency_symbol` (migração aditiva), repositório/serviço, campo nas preferências e fallback para o símbolo global; teste de roundtrip.
+- [ ] **R10-01, R10-04, R10-08, R10-10** — adiados para a rodada 11.
+
+## Rodada 11 — próximo Top 10
+
+1. **R11-01 (R10-01, P2-33)** — estatísticas sem recálculo por tecla e percentual único; [ ] código, [ ] teste, [ ] commit.
+2. **R11-02 (R10-04, P2-27)** — `ATTACH` do snapshot em modo somente leitura; [ ] código, [ ] teste, [ ] commit.
+3. **R11-03 (R10-08, P2-34)** — export `<u>`/combinação de tags: testes; [ ] código, [ ] teste, [ ] commit.
+4. **R11-04 (R10-10, P4-04)** — restore/build artifacts antes de distribuir; [ ] código, [ ] teste, [ ] commit.
+5. **R11-05 (P3-03)** — descartar o `HttpClient` de `MainWindowViewModel` no fechamento; [ ] código, [ ] teste, [ ] commit.
+6. **R11-06 (P3-04)** — `ClearAllPools`/checkpoint sem efeito global; [ ] código, [ ] teste, [ ] commit.
+7. **R11-07 (P4-03)** — código morto (`CloneFromProject`, casos S/Enter/K duplicados, `FlushCommand`); [ ] código, [ ] teste, [ ] commit.
+8. **R11-08 (P4-05)** — testes fracos (ordem já ordenada, exact-bypass redundante); [ ] código, [ ] teste, [ ] commit.
+9. **R11-09 (P2-35)** — feedback de falha ao adicionar palavra/replace silencioso; [ ] código, [ ] teste, [ ] commit.
+10. **R11-10 (P2-31 restante)** — busca da TM com paginação/limite visível; [ ] código, [ ] teste, [ ] commit.
