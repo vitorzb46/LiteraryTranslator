@@ -429,9 +429,11 @@
               <TextBlock Text="{Binding SuggestionLabel}" Classes="caption" />
               <TextBlock Text="{Binding PendingSuggestion}" Classes="body" TextWrapping="Wrap" />
               <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button Classes="primary" Content="Reutilizar" Command="{Binding ReutilizarSugestaoCommand}" />
-                <Button Classes="ghost" Content="Editar" Click="OnEditSuggestion" />
-                <Button Classes="ghost" Content="Nova tradução" Command="{Binding NovaTraducaoCommand}" />
+                <Button Classes="primary" Content="Reutilizar" Command="{Binding ReutilizarSugestaoCommand}"
+                        IsEnabled="{Binding !IsBusy}" />
+                <Button Classes="ghost" Content="Editar" Click="OnEditSuggestion" IsEnabled="{Binding !IsBusy}" />
+                <Button Classes="ghost" Content="Nova tradução" Command="{Binding NovaTraducaoCommand}"
+                        IsEnabled="{Binding !IsBusy}" />
               </StackPanel>
             </StackPanel>
           </Border>
