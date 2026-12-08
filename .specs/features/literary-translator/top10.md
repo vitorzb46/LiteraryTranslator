@@ -24,15 +24,21 @@ Adiados: R2-06 (UI) e R2-10 (cache), que viraram R3-01/R3-02.
 - [ ] **R3-09 (P4-01)** — testes headless de UI: adiado.
 - [ ] **R3-10 (P2-25)** — teste do agendador diário: adiado (o `EnsureDailyBackup` segue coberto).
 
-## Rodada 4 — próximo Top 10
+## Rodada 4 — concluída parcialmente (`f639fa9`, 251 testes)
 
-1. **R4-01 (R3-01, P2-01)** — preferências/recursos sem capítulo; [ ] código, [ ] teste, [ ] commit.
-2. **R4-02 (R3-05, P2-29/30)** — busca sem tags (mapa de posições) e rótulo por ocorrência; [ ] código, [ ] teste, [ ] commit.
-3. **R4-03 (R3-08, P3-07)** — debounce da ortografia/estatísticas e invalidação da overlay só no scroll; [ ] código, [ ] teste, [ ] commit.
-4. **R4-04 (R3-09, P4-01)** — testes headless (Avalonia.Headless.XUnit) do overlay, túnel e menu; [ ] código, [ ] teste, [ ] commit.
-5. **R4-05 (R3-10, P2-25)** — teste do agendador diário com relógio injetado; [ ] código, [ ] teste, [ ] commit.
-6. **R4-06 (P2-19 restante)** — moeda configurável em `UsageText` (hoje fixa em US$); [ ] código, [ ] teste, [ ] commit.
-7. **R4-07 (P3-05)** — busca na TM sem carregar a TM inteira (SQL/limite ou paginação); [ ] código, [ ] teste, [ ] commit.
-8. **R4-08 (P2-23/24)** — fechar durante a tradução (já cancela) e bloquear edição do target durante `IsBusy`; [ ] código, [ ] teste, [ ] commit.
-9. **R4-09 (P2-33)** — estatísticas sem recálculo por tecla e percentual único; [ ] código, [ ] teste, [ ] commit.
-10. **R4-10 (P4-02)** — drift restante de docs/comentários; [ ] código, [ ] teste, [ ] commit.
+- [x] **R4-06 (P2-19)** — símbolo da moeda configurável em Preferências (`currency_symbol`, padrão `US$`), lido por `UsageText`; teste de persistência.
+- [x] **R4-08 (P2-23/24)** — durante `IsBusy`: target somente leitura, B/I/U e STATUS desabilitados (o fechamento já cancela via CTS).
+- [ ] **R4-01..R4-05, R4-07, R4-09, R4-10** — adiados para a rodada 5 (UI sem capítulo, busca sem tags, debounce, headless, agendador, TM perf, estatísticas, docs).
+
+## Rodada 5 — próximo Top 10
+
+1. **R5-01 (R4-01, P2-01)** — preferências/recursos sem capítulo; [ ] código, [ ] teste, [ ] commit.
+2. **R5-02 (R4-02, P2-29/30)** — busca sem tags (mapa de posições) e rótulo por ocorrência; [ ] código, [ ] teste, [ ] commit.
+3. **R5-03 (R4-03, P3-07)** — debounce da ortografia/estatísticas e invalidação da overlay só no scroll; [ ] código, [ ] teste, [ ] commit.
+4. **R5-04 (R4-04, P4-01)** — testes headless (Avalonia.Headless.XUnit) do overlay, túnel e menu; [ ] código, [ ] teste, [ ] commit.
+5. **R5-05 (R4-05, P2-25)** — teste do agendador diário com relógio injetado; [ ] código, [ ] teste, [ ] commit.
+6. **R5-06 (R4-07, P3-05)** — busca na TM sem carregar a TM inteira (SQL/limite ou paginação); [ ] código, [ ] teste, [ ] commit.
+7. **R5-07 (R4-09, P2-33)** — estatísticas sem recálculo por tecla e percentual único; [ ] código, [ ] teste, [ ] commit.
+8. **R5-08 (R4-10, P4-02)** — drift restante de docs/comentários; [ ] código, [ ] teste, [ ] commit.
+9. **R5-09 (P2-20)** — “Editar” posiciona o caret no campo; [ ] código, [ ] teste, [ ] commit.
+10. **R5-10 (P2-21)** — janela de provedores com `ScrollViewer`/tamanho mínimo; [ ] código, [ ] teste, [ ] commit.
