@@ -72,6 +72,15 @@ public class SegmentNoteRepositoryTests : IDisposable
             CreatedAt = DateTimeOffset.UtcNow
         });
 
+        var resolved = notes.Create(new SegmentNote
+        {
+            SegmentId = _segment.Id,
+            Text = "c",
+            Author = "A",
+            CreatedAt = DateTimeOffset.UtcNow
+        });
+        notes.SetResolved(resolved, true);
+
         var counts = notes.CountsByChapter(_segment.ChapterId);
 
         Assert.Equal(2, counts[_segment.Id]);

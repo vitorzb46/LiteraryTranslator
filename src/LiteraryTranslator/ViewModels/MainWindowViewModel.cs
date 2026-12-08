@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Avalonia;
 using Avalonia.Styling;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -19,6 +20,9 @@ public partial class MainWindowViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _isDarkTheme;
+
+    [ObservableProperty]
+    private bool _isEditorBusy;
 
     /// <summary>Shown in the window title bar: the open project, or the app name on the library screen.</summary>
     [ObservableProperty]
@@ -148,8 +152,18 @@ public partial class MainWindowViewModel : ObservableObject
         FlushAndDisposeEditor();
         ShellTitle = project.Name;
         var editor = new EditorViewModel(this, project);
+        editor.PropertyChanged += OnEditorPropertyChanged;
         _activeEditor = editor;
+        IsEditorBusy = editor.IsBusy;
         CurrentView = editor;
+    }
+
+    private void OnEditorPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(EditorViewModel.IsBusy) && sender is EditorViewModel editor)
+        {
+            IsEditorBusy = editor.IsBusy;
+        }
     }
 
     /// <summary>Flushes the open editor even when it is no longer the current view.</summary>
@@ -162,9 +176,11 @@ public partial class MainWindowViewModel : ObservableObject
             return;
         }
 
+        _activeEditor.PropertyChanged -= OnEditorPropertyChanged;
         _activeEditor.FlushNow();
         _activeEditor.Dispose();
         _activeEditor = null;
+        IsEditorBusy = false;
     }
 
     [RelayCommand]

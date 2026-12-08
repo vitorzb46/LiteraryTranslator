@@ -94,7 +94,7 @@ public sealed class SegmentNoteRepository
             SELECT n.segment_id, COUNT(*)
             FROM segment_notes n
             JOIN segments s ON s.id = n.segment_id
-            WHERE s.chapter_id = $chapter
+            WHERE s.chapter_id = $chapter AND n.resolved = 0
             GROUP BY n.segment_id;
             """;
         command.Parameters.AddWithValue("$chapter", chapterId);

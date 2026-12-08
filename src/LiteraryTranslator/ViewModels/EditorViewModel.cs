@@ -23,6 +23,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     private readonly Func<GrammarService?>? _grammarFactory;
     private readonly SpellCheckService _spellCheck;
     private long _saveStateVersion;
+    private CancellationTokenSource? _translationCts;
     private Chapter? _loadedChapter;
     private readonly UndoStack _undo = new();
     private readonly AutosaveCoordinator _autosave;
@@ -504,7 +505,12 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         return new GrammarService(new OpenAiChatCompletionClient(key, provider.Endpoint, provider.Model));
     }
 
-    public void Dispose() => _autosave.Dispose();
+    public void Dispose()
+    {
+        _translationCts?.Cancel();
+        _translationCts?.Dispose();
+        _autosave.Dispose();
+    }
 
     /// <summary>Wraps (or toggles off) the current selection in an inline tag (AD-001) and returns the caret.</summary>
     public MainWindowViewModel Shell => _shell;
@@ -666,15 +672,24 @@ public partial class EditorViewModel : ObservableObject, IDisposable
 
         FlushNow();
         IsBusy = true;
+        var usageProvider = _shell.ProviderSettings.GetActive();
+        _translationCts?.Dispose();
+        _translationCts = new CancellationTokenSource();
         try
         {
             var service = BuildTranslationService();
-            var outcome = await service.TranslateAsync(_project.Id, _segments[_currentIndex].Source, _project.TmThreshold);
-            ApplyOutcome(outcome);
+            var outcome = await service.TranslateAsync(
+                _project.Id,
+                _segments[_currentIndex].Source,
+                _project.TmThreshold,
+                _translationCts.Token);
+            ApplyOutcome(outcome, usageProvider);
             UpdateTranslationHints();
         }
         finally
         {
+            _translationCts?.Dispose();
+            _translationCts = null;
             IsBusy = false;
         }
     }
@@ -691,15 +706,22 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         PendingSuggestion = null;
         FlushNow();
         IsBusy = true;
+        var usageProvider = _shell.ProviderSettings.GetActive();
+        _translationCts?.Dispose();
+        _translationCts = new CancellationTokenSource();
         try
         {
             var service = BuildTranslationService();
-            var outcome = await service.TranslateByMachineAsync(_segments[_currentIndex].Source);
-            ApplyOutcome(outcome);
+            var outcome = await service.TranslateByMachineAsync(
+                _segments[_currentIndex].Source,
+                _translationCts.Token);
+            ApplyOutcome(outcome, usageProvider);
             UpdateTranslationHints();
         }
         finally
         {
+            _translationCts?.Dispose();
+            _translationCts = null;
             IsBusy = false;
         }
     }
@@ -776,7 +798,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         return new TranslationService(_shell.TranslationMemory, llm, myMemory, () => offline);
     }
 
-    private void ApplyOutcome(TranslationOutcome outcome)
+    private void ApplyOutcome(TranslationOutcome outcome, LlmProvider? usageProvider)
     {
         switch (outcome.Kind)
         {
@@ -789,7 +811,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
                 ErrorMessage = null;
                 if (outcome.Kind == TranslationOutcomeKind.Translated)
                 {
-                    RecordUsage(outcome);
+                    RecordUsage(outcome, usageProvider);
                 }
 
                 break;
@@ -815,9 +837,9 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         }
     }
 
-    private void RecordUsage(TranslationOutcome outcome)
+    private void RecordUsage(TranslationOutcome outcome, LlmProvider? provider)
     {
-        var provider = _shell.ProviderSettings.GetActive();
+        // The provider is the one captured when the call started, not whichever is active at the end.
         if (provider is null || outcome.PromptTokens <= 0)
         {
             return;
@@ -844,9 +866,11 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         var project = _shell.UsageService.GetProjectSummary(_project.Id);
         var session = _shell.UsageService.GetSessionSummary();
         HasUsage = project.Calls > 0 || session.Calls > 0;
+        var sessionLabel = session.Calls == 1 ? "1 chamada" : $"{session.Calls} chamadas";
+        var projectLabel = project.Calls == 1 ? "1 chamada" : $"{project.Calls} chamadas";
         UsageText = HasUsage
-            ? $"sessão {session.Calls} · US$ {session.Cost:0.0000} · cache {session.CacheHitRate:P0} | " +
-              $"projeto {project.Calls} · US$ {project.Cost:0.0000} · cache {project.CacheHitRate:P0}"
+            ? $"sessão {sessionLabel} · US$ {session.Cost:0.0000} · cache {session.CacheHitRate:P0} | " +
+              $"projeto {projectLabel} · US$ {project.Cost:0.0000} · cache {project.CacheHitRate:P0}"
             : string.Empty;
     }
 
@@ -1669,7 +1693,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         HasNotes = SegmentNotes.Count > 0;
         if (SelectedRow is { } row)
         {
-            row.NoteCount = SegmentNotes.Count;
+            row.NoteCount = SegmentNotes.Count(note => !note.Resolved);
         }
     }
 

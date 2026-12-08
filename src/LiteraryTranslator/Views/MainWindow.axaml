@@ -28,14 +28,14 @@
         </StackPanel>
 
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-          <Button Classes="ghost" Click="OnProvidersClick"
+          <Button Classes="ghost" Click="OnProvidersClick" IsEnabled="{Binding !IsEditorBusy}"
                   ToolTip.Tip="Provedores de tradução" AutomationProperties.Name="Provedores de tradução">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <Path Classes="icon" Data="{DynamicResource IconSettings}" />
               <TextBlock Text="Provedores" />
             </StackPanel>
           </Button>
-          <Button Classes="ghost" Command="{Binding GoToProjectsCommand}">
+          <Button Classes="ghost" Command="{Binding GoToProjectsCommand}" IsEnabled="{Binding !IsEditorBusy}">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <Path Classes="icon" Data="{DynamicResource IconFolderOpen}" />
               <TextBlock Text="Projetos" />

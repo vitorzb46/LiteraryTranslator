@@ -197,6 +197,26 @@ public class RepositoryTests : IDisposable
     }
 
     [Fact]
+    public void SearchText_ContextIsCappedAtOneHundredCharacters()
+    {
+        var projects = new ProjectRepository(_test.Db);
+        var tm = new TmRepository(_test.Db);
+        var project = new Project { Name = "A" };
+        projects.Create(project);
+        tm.Create(new TmUnit
+        {
+            ProjectId = project.Id,
+            Source = new string('a', 300) + "NEEDLE" + new string('b', 300),
+            Target = "x"
+        });
+
+        var hit = Assert.Single(tm.SearchText(project.Id, "needle"));
+
+        Assert.Contains("NEEDLE", hit.SourceContext);
+        Assert.True(hit.SourceContext.Length <= 100 + "needle".Length + 2);
+    }
+
+    [Fact]
     public void SearchText_LimitsToFiftyResults()
     {
         var projects = new ProjectRepository(_test.Db);
