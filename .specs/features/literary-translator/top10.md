@@ -30,15 +30,22 @@ Adiados: R2-06 (UI) e R2-10 (cache), que viraram R3-01/R3-02.
 - [x] **R4-08 (P2-23/24)** — durante `IsBusy`: target somente leitura, B/I/U e STATUS desabilitados (o fechamento já cancela via CTS).
 - [ ] **R4-01..R4-05, R4-07, R4-09, R4-10** — adiados para a rodada 5 (UI sem capítulo, busca sem tags, debounce, headless, agendador, TM perf, estatísticas, docs).
 
-## Rodada 5 — próximo Top 10
+## Rodada 5 — concluída parcialmente (`d38b086`, 251 testes)
 
-1. **R5-01 (R4-01, P2-01)** — preferências/recursos sem capítulo; [ ] código, [ ] teste, [ ] commit.
-2. **R5-02 (R4-02, P2-29/30)** — busca sem tags (mapa de posições) e rótulo por ocorrência; [ ] código, [ ] teste, [ ] commit.
-3. **R5-03 (R4-03, P3-07)** — debounce da ortografia/estatísticas e invalidação da overlay só no scroll; [ ] código, [ ] teste, [ ] commit.
-4. **R5-04 (R4-04, P4-01)** — testes headless (Avalonia.Headless.XUnit) do overlay, túnel e menu; [ ] código, [ ] teste, [ ] commit.
-5. **R5-05 (R4-05, P2-25)** — teste do agendador diário com relógio injetado; [ ] código, [ ] teste, [ ] commit.
-6. **R5-06 (R4-07, P3-05)** — busca na TM sem carregar a TM inteira (SQL/limite ou paginação); [ ] código, [ ] teste, [ ] commit.
-7. **R5-07 (R4-09, P2-33)** — estatísticas sem recálculo por tecla e percentual único; [ ] código, [ ] teste, [ ] commit.
-8. **R5-08 (R4-10, P4-02)** — drift restante de docs/comentários; [ ] código, [ ] teste, [ ] commit.
-9. **R5-09 (P2-20)** — “Editar” posiciona o caret no campo; [ ] código, [ ] teste, [ ] commit.
-10. **R5-10 (P2-21)** — janela de provedores com `ScrollViewer`/tamanho mínimo; [ ] código, [ ] teste, [ ] commit.
+- [x] **R5-09 (P2-20)** — “Editar” executa o comando e foca o campo Nome no próximo layout.
+- [x] **R5-10 (P2-21)** — formulário do provedor dentro de `ScrollViewer` (máx. 420) na janela de 720.
+- [~] **R5-01 (P2-01)** — “Gerenciar dicionário” adicionado ao empty state (funciona sem capítulo); preferências/contexto ainda presos ao capítulo.
+- [ ] **R5-02..R5-08** — adiados para a rodada 6 (busca sem tags, debounce, headless, agendador, TM perf, estatísticas, docs).
+
+## Rodada 6 — próximo Top 10
+
+1. **R6-01 (R5-02, P2-29/30)** — busca sem tags (mapa de posições) e rótulo por ocorrência; [ ] código, [ ] teste, [ ] commit.
+2. **R6-02 (R5-03, P3-07)** — debounce da ortografia/estatísticas e invalidação da overlay só no scroll; [ ] código, [ ] teste, [ ] commit.
+3. **R6-03 (R5-04, P4-01)** — testes headless (Avalonia.Headless.XUnit) do overlay, túnel e menu; [ ] código, [ ] teste, [ ] commit.
+4. **R6-04 (R5-05, P2-25)** — teste do agendador diário com relógio injetado; [ ] código, [ ] teste, [ ] commit.
+5. **R6-05 (R5-06, P3-05)** — busca na TM sem carregar a TM inteira (SQL/limite ou paginação); [ ] código, [ ] teste, [ ] commit.
+6. **R6-06 (R5-07, P2-33)** — estatísticas sem recálculo por tecla e percentual único; [ ] código, [ ] teste, [ ] commit.
+7. **R6-07 (R5-08, P4-02)** — drift restante de docs/comentários; [ ] código, [ ] teste, [ ] commit.
+8. **R6-08 (R5-01 restante, P2-01)** — preferências/contexto do projeto sem capítulo; [ ] código, [ ] teste, [ ] commit.
+9. **R6-09 (P2-26)** — `AppPaths.BackupDirectory` sem criar pasta no getter; [ ] código, [ ] teste, [ ] commit.
+10. **R6-10 (P2-27)** — `ATTACH` do snapshot em `mode=ro`; [ ] código, [ ] teste, [ ] commit.
