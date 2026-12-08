@@ -18,6 +18,7 @@ public sealed record ProjectSettingsDocument(
     int AutoSaveDebounceMs,
     double TmThreshold,
     double GlossaryThreshold,
+    string CurrencySymbol,
     DateTimeOffset CreatedAt);
 
 /// <summary>
@@ -87,6 +88,7 @@ public sealed class ProjectSnapshotService
                     project.AutoSaveDebounceMs,
                     project.TmThreshold,
                     project.GlossaryThreshold,
+                    project.CurrencySymbol,
                     project.CreatedAt);
 
                 File.WriteAllText(
@@ -274,6 +276,7 @@ public sealed class ProjectSnapshotService
         string Theme,
         double TmThreshold,
         double GlossaryThreshold,
+        string CurrencySymbol,
         string CreatedAt);
 
     private static SnapshotProject ReadSnapshotProject(SqliteConnection connection, SqliteTransaction transaction)
@@ -282,7 +285,7 @@ public sealed class ProjectSnapshotService
         command.Transaction = transaction;
         command.CommandText = """
             SELECT id, name, source_lang, target_lang, segmentation_mode, fixed_context,
-                   autosave_debounce_ms, theme, tm_threshold, glossary_threshold, created_at
+                   autosave_debounce_ms, theme, tm_threshold, glossary_threshold, currency_symbol, created_at
             FROM src.projects LIMIT 1;
             """;
         using var reader = command.ExecuteReader();
@@ -302,7 +305,8 @@ public sealed class ProjectSnapshotService
             reader.GetString(7),
             reader.GetDouble(8),
             reader.GetDouble(9),
-            reader.GetString(10));
+            reader.GetString(10),
+            reader.GetString(11));
     }
 
     private static long InsertProject(SqliteConnection connection, SqliteTransaction transaction, SnapshotProject project)
@@ -312,8 +316,8 @@ public sealed class ProjectSnapshotService
         command.CommandText = """
             INSERT INTO projects
                 (name, source_lang, target_lang, segmentation_mode, fixed_context,
-                 autosave_debounce_ms, theme, tm_threshold, glossary_threshold, created_at)
-            VALUES ($name, $src, $tgt, $seg, $ctx, $deb, $theme, $tm, $glossary, $created);
+                 autosave_debounce_ms, theme, tm_threshold, glossary_threshold, currency_symbol, created_at)
+            VALUES ($name, $src, $tgt, $seg, $ctx, $deb, $theme, $tm, $glossary, $currency, $created);
             SELECT last_insert_rowid();
             """;
         command.Parameters.AddWithValue("$name", project.Name);
@@ -325,6 +329,7 @@ public sealed class ProjectSnapshotService
         command.Parameters.AddWithValue("$theme", project.Theme);
         command.Parameters.AddWithValue("$tm", project.TmThreshold);
         command.Parameters.AddWithValue("$glossary", project.GlossaryThreshold);
+        command.Parameters.AddWithValue("$currency", project.CurrencySymbol);
         command.Parameters.AddWithValue("$created", project.CreatedAt);
         return (long)(command.ExecuteScalar() ?? 0L);
     }
@@ -506,9 +511,9 @@ public sealed class ProjectSnapshotService
         Exec(connection, transaction, """
             INSERT INTO projects
                 (id, name, source_lang, target_lang, segmentation_mode, fixed_context,
-                 autosave_debounce_ms, theme, tm_threshold, glossary_threshold, created_at)
+                 autosave_debounce_ms, theme, tm_threshold, glossary_threshold, currency_symbol, created_at)
             SELECT id, name, source_lang, target_lang, segmentation_mode, fixed_context,
-                   autosave_debounce_ms, theme, tm_threshold, glossary_threshold, created_at
+                   autosave_debounce_ms, theme, tm_threshold, glossary_threshold, currency_symbol, created_at
             FROM src.projects WHERE id = $id;
             """, project.Id);
 

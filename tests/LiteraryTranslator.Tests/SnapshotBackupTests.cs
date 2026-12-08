@@ -21,7 +21,8 @@ public class SnapshotBackupTests : IDisposable
             Name = "Obra",
             SourceLanguage = "en",
             TargetLanguage = "pt-BR",
-            FixedContext = "A novel."
+            FixedContext = "A novel.",
+            CurrencySymbol = "R$"
         };
         new ProjectRepository(_test.Db).Create(_project);
 
@@ -93,6 +94,7 @@ public class SnapshotBackupTests : IDisposable
         Assert.Equal("paragraphs", root.GetProperty("Segmentation").GetString());
         Assert.Equal(0.70, root.GetProperty("TmThreshold").GetDouble(), 3);
         Assert.Equal(0.85, root.GetProperty("GlossaryThreshold").GetDouble(), 3);
+        Assert.Equal("R$", root.GetProperty("CurrencySymbol").GetString());
     }
 
     [Fact]
@@ -109,7 +111,9 @@ public class SnapshotBackupTests : IDisposable
 
         Assert.True(result.Success);
         Assert.True(result.ProjectId > 0);
-        Assert.Equal("Obra", new ProjectRepository(target).Get(result.ProjectId)!.Name);
+        var restored = new ProjectRepository(target).Get(result.ProjectId)!;
+        Assert.Equal("Obra", restored.Name);
+        Assert.Equal("R$", restored.CurrencySymbol);
         var chapters = new ChapterRepository(target).GetByProject(result.ProjectId);
         Assert.Single(chapters);
         Assert.Single(new SegmentRepository(target).GetByChapter(chapters[0].Id));
@@ -163,7 +167,9 @@ public class SnapshotBackupTests : IDisposable
         var imported = ltrProj.Import(path, target);
 
         Assert.True(imported.Success);
-        Assert.Equal("Obra", new ProjectRepository(target).Get(imported.ProjectId)!.Name);
+        var importedProject = new ProjectRepository(target).Get(imported.ProjectId)!;
+        Assert.Equal("Obra", importedProject.Name);
+        Assert.Equal("R$", importedProject.CurrencySymbol);
         Assert.Single(new ChapterRepository(target).GetByProject(imported.ProjectId));
         Assert.Single(new GlossaryRepository(target).GetByProject(imported.ProjectId));
         Assert.Single(new TmRepository(target).GetByProject(imported.ProjectId));
