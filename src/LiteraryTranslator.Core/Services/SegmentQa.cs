@@ -44,13 +44,14 @@ public static partial class SegmentQa
     private static partial Regex SpaceBeforePunctuationPattern();
 
     // A comma/colon followed by a digit is a thousands separator or a time (1,000 / 10:30).
-    [GeneratedRegex(@"[,;:](?!\s|$|\d)")]
+    // Closing punctuation is legitimate after a mark: "Não vou.", ..., ?!.
+    [GeneratedRegex(@"[,;:](?!\s|$|\d|[!?.…""'”’»)\]—–])")]
     private static partial Regex MissingSpaceAfterPunctuationPattern();
 
-    [GeneratedRegex(@"[!?](?!\s|$)")]
+    [GeneratedRegex(@"[!?](?!\s|$|[!?.…""'”’»)\]—–])")]
     private static partial Regex MissingSpaceAfterExclamationPattern();
 
-    [GeneratedRegex(@"(?<!\d)\.(?!\s|$|\d)")]
+    [GeneratedRegex(@"(?<!\d)\.(?!\s|$|\d|[!?.…""'”’»)\]—–])")]
     private static partial Regex MissingSpaceAfterDotPattern();
 
     public static IReadOnlyList<QaIssue> Check(

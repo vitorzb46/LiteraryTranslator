@@ -135,6 +135,31 @@ public class WorkbenchQueryTests : IDisposable
     }
 
     [Fact]
+    public void Qa_AcceptsDialoguePunctuation()
+    {
+        var segment = new Segment { Source = "Hello.", Target = "Ele disse: \"Não vou.\"" };
+
+        var issues = SegmentQa.Check(segment, Array.Empty<GlossaryEntry>());
+
+        Assert.DoesNotContain(issues, issue => issue.Category == QaCategory.Punctuation &&
+                                               issue.Message == "Falta de espaço após pontuação");
+    }
+
+    [Fact]
+    public void Qa_AcceptsEllipsisAndInterrobang()
+    {
+        var ellipsis = new Segment { Source = "Hello.", Target = "Não sei..." };
+        var interrobang = new Segment { Source = "Hello.", Target = "O quê?!" };
+
+        foreach (var segment in new[] { ellipsis, interrobang })
+        {
+            var issues = SegmentQa.Check(segment, Array.Empty<GlossaryEntry>());
+            Assert.DoesNotContain(issues, issue => issue.Category == QaCategory.Punctuation &&
+                                                   issue.Message == "Falta de espaço após pontuação");
+        }
+    }
+
+    [Fact]
     public void Qa_FlagsDoubleSpace()
     {
         var segment = new Segment { Source = "Hello.", Target = "Olá  mundo." };
