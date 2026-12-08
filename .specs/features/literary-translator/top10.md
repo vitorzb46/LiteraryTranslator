@@ -17,7 +17,7 @@ Adiados: R2-06 (UI) e R2-10 (cache), que viraram R3-01/R3-02.
 - [x] **R3-04 (P2-19)** — o provedor é capturado no início da chamada (não no fim) e o uso mostra “1 chamada”/“N chamadas”.
 - [x] **R3-06 (P2-31)** — teste efetivo de contexto de 100 caracteres no `SearchText`.
 - [x] **R3-07 (P2-32)** — indicador de notas conta apenas pendentes (`resolved = 0`).
-- [~] **R3-02 (R2-10, P3-02)** — opção D em investigação pelo subagente `probe-openai-transport`; se viável, transporte compartilhado; senão, permanece a opção A (sem cache).
+- [x] **R3-02 (R2-10, P3-02)** — **opção D implementada** (subagente `probe-openai-transport`): `OpenAIConnection.AdditionalOpenAIClientOptions` define `Transport = HttpClientPipelineTransport` sobre um `HttpClient`/`SocketsHttpHandler` único; `NetworkTimeout` de 100 s com `HttpClient.Timeout` infinito; o cliente continua por provedor (chave/endpoint isolados). Teste `ClientsUseTheSameSharedTransport`. O callback `RawCallDetails` fica inerte com transporte customizado; o transporte vive com o processo.
 - [ ] **R3-01 (P2-01)** — preferências/recursos sem capítulo: adiado (reestruturação da barra superior/empty state).
 - [ ] **R3-05 (P2-29/30)** — busca sem tags e rótulo por ocorrência: adiado.
 - [ ] **R3-08 (P3-07)** — debounce de ortografia/estatísticas: adiado.
