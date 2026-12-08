@@ -37,15 +37,21 @@ Adiados: R2-06 (UI) e R2-10 (cache), que viraram R3-01/R3-02.
 - [~] **R5-01 (P2-01)** — “Gerenciar dicionário” adicionado ao empty state (funciona sem capítulo); preferências/contexto ainda presos ao capítulo.
 - [ ] **R5-02..R5-08** — adiados para a rodada 6 (busca sem tags, debounce, headless, agendador, TM perf, estatísticas, docs).
 
-## Rodada 6 — próximo Top 10
+## Rodada 6 — concluída parcialmente (`8b0a595`, `c2ad54c`, 254 testes)
 
-1. **R6-01 (R5-02, P2-29/30)** — busca sem tags (mapa de posições) e rótulo por ocorrência; [ ] código, [ ] teste, [ ] commit.
-2. **R6-02 (R5-03, P3-07)** — debounce da ortografia/estatísticas e invalidação da overlay só no scroll; [ ] código, [ ] teste, [ ] commit.
-3. **R6-03 (R5-04, P4-01)** — testes headless (Avalonia.Headless.XUnit) do overlay, túnel e menu; [ ] código, [ ] teste, [ ] commit.
-4. **R6-04 (R5-05, P2-25)** — teste do agendador diário com relógio injetado; [ ] código, [ ] teste, [ ] commit.
-5. **R6-05 (R5-06, P3-05)** — busca na TM sem carregar a TM inteira (SQL/limite ou paginação); [ ] código, [ ] teste, [ ] commit.
-6. **R6-06 (R5-07, P2-33)** — estatísticas sem recálculo por tecla e percentual único; [ ] código, [ ] teste, [ ] commit.
-7. **R6-07 (R5-08, P4-02)** — drift restante de docs/comentários; [ ] código, [ ] teste, [ ] commit.
-8. **R6-08 (R5-01 restante, P2-01)** — preferências/contexto do projeto sem capítulo; [ ] código, [ ] teste, [ ] commit.
-9. **R6-09 (P2-26)** — `AppPaths.BackupDirectory` sem criar pasta no getter; [ ] código, [ ] teste, [ ] commit.
-10. **R6-10 (P2-27)** — `ATTACH` do snapshot em `mode=ro`; [ ] código, [ ] teste, [ ] commit.
+- [x] **R6-01 (P2-29/30)** — a busca roda sobre o texto renderizado (tags `<b>/<i>/<u>` e entidades decodificadas) e guarda o offset bruto; ocorrência numerada (`#1`, `#2`) na lista. Três testes novos: tags não casam, offset bruto correto, entidade `&lt;`.
+- [~] **R6-02 (P3-07)** — a overlay só invalida quando o apresentador se move ou o tamanho muda; o debounce da ortografia/estatísticas ficou para a rodada 7.
+- [ ] **R6-03..R6-10** — adiados para a rodada 7.
+
+## Rodada 7 — próximo Top 10
+
+1. **R7-01 (R6-02 restante, P3-07)** — debounce da ortografia/estatísticas por tecla (com teste determinístico); [ ] código, [ ] teste, [ ] commit.
+2. **R7-02 (R6-03, P4-01)** — testes headless (Avalonia.Headless.XUnit) do overlay, túnel e menu; [ ] código, [ ] teste, [ ] commit.
+3. **R7-03 (R6-04, P2-25)** — teste do agendador diário com relógio injetado; [ ] código, [ ] teste, [ ] commit.
+4. **R7-04 (R6-05, P3-05)** — busca na TM sem carregar a TM inteira; [ ] código, [ ] teste, [ ] commit.
+5. **R7-05 (R6-06, P2-33)** — estatísticas sem recálculo por tecla e percentual único; [ ] código, [ ] teste, [ ] commit.
+6. **R7-06 (R6-07, P4-02)** — drift restante de docs/comentários; [ ] código, [ ] teste, [ ] commit.
+7. **R7-07 (R6-08, P2-01)** — preferências/contexto do projeto sem capítulo; [ ] código, [ ] teste, [ ] commit.
+8. **R7-08 (R6-09, P2-26)** — `AppPaths.BackupDirectory` sem criar pasta no getter; [ ] código, [ ] teste, [ ] commit.
+9. **R7-09 (R6-10, P2-27)** — `ATTACH` do snapshot em `mode=ro`; [ ] código, [ ] teste, [ ] commit.
+10. **R7-10 (P2-24 restante)** — ações de sugestão desabilitadas durante `IsBusy`; [ ] código, [ ] teste, [ ] commit.
