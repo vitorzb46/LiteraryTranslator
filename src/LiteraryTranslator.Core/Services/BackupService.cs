@@ -1,8 +1,8 @@
 namespace LiteraryTranslator.Core.Services;
 
 /// <summary>
-/// S5-7/8: manual and daily per-project backups. A daily backup is written at most once per day;
-/// a missed day is caught up on the next run when the last copy is older than 24 hours.
+/// S5-7/8: manual and daily per-project backups. A daily backup is written at most once per date;
+/// the date in the file name is the gate, so a run just after midnight still writes the new day.
 /// </summary>
 public sealed class BackupService
 {
@@ -49,17 +49,8 @@ public sealed class BackupService
                 }
             }
 
-            var latest = Directory
-                .EnumerateFiles(directory, $"project-{projectId}-*.db")
-                .Select(File.GetLastWriteTimeUtc)
-                .DefaultIfEmpty(DateTime.MinValue)
-                .Max();
-
-            if (latest != DateTime.MinValue && now.UtcDateTime - latest < TimeSpan.FromHours(24))
-            {
-                return ExportResult.Ok();
-            }
-
+            // One copy per date: the date in the file name is the gate. A 24-hour age check would
+            // skip the new day when yesterday's copy is less than 24 hours old (23:00 -> 00:10).
             return _snapshots.CreateSnapshot(projectId, today, Path.ChangeExtension(today, ".json"));
         }
         catch (Exception exception)

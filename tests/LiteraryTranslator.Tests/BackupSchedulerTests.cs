@@ -30,7 +30,7 @@ public class BackupSchedulerTests : IDisposable
     [Fact]
     public void RunsOncePerDayAndAgainAfterMidnight()
     {
-        var now = new DateTimeOffset(2026, 12, 8, 10, 0, 0, TimeSpan.FromHours(-3));
+        var now = new DateTimeOffset(2026, 12, 8, 23, 0, 0, TimeSpan.FromHours(-3));
         var scheduler = new BackupScheduler(
             new BackupService(new ProjectSnapshotService(_test.Db)),
             () => now);
@@ -40,7 +40,8 @@ public class BackupSchedulerTests : IDisposable
         Assert.False(scheduler.IsDue(now));
         Assert.True(File.Exists(Path.Combine(_directory, $"project-{_project.Id}-20261208.db")));
 
-        now = now.AddDays(1);
+        // Just after midnight: the previous copy is only ~1 hour old, but the new date must be written.
+        now = new DateTimeOffset(2026, 12, 9, 0, 10, 0, TimeSpan.FromHours(-3));
 
         Assert.True(scheduler.IsDue(now));
         scheduler.RunOnce(new[] { _project }, _directory);
