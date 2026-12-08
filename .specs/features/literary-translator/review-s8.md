@@ -250,3 +250,140 @@ uma palavra que não está mais ali. Evidência: `EditorViewModel.cs:1121-1141,1
 7. **Produto/documentação** — decidir se o app distribui um dicionário (ou uma UI de instalação);
    corrigir `README.md:31`; registrar em `.specs/STATE.md` a decisão de não distribuir dicionários,
    se for intencional.
+
+---
+
+## Re-review (2026-12-07)
+
+**Escopo e método.** HEAD `cb98fbd` (docs), fix `afc2cf6`; árvore limpa. Revisei o diff
+`452e16b..HEAD`: `SpellCheckTextBox` (saiu o `Render`), o novo `SpellUnderlineOverlay`,
+`EditorView.axaml(.cs)`, `EditorViewModel.cs` e `SpellCheckService.cs`; `git diff 452e16b HEAD --
+tests` está vazio (nenhum teste novo). Mesma restrição: **não rodei `dotnet build` nem `dotnet test`**;
+a verificação é estática, mais IL das DLLs já compiladas (21:27:48/21:27:53) e a fonte do Avalonia
+12.2.0. O lead reporta 0 avisos/0 erros e 236/236; a DLL de testes continua com os mesmos 236 testes
+do review anterior. Sem execução do app; B1/B2 seguem como análise do template/renderização.
+
+### Placar dos bloqueantes
+
+| Blocker | Status | Evidência |
+| --- | --- | --- |
+| B1 — sublinhado sob o fundo focado | **FECHADO** | `SpellUnderlineOverlay` é irmão **posterior** no `Grid` (`EditorView.axaml:319-340`), então desenha acima do template; `SpellCheckTextBox` não tem mais `Render` (o IL da DLL compilada confirma); `Target="{Binding #TargetBox}"` e `SpellErrors="{Binding SpellErrors}"`. |
+| B2 — scroll | **FECHADO** | `SpellUnderlineOverlay` assina `Target.LayoutUpdated` (`:42-64`) e invalida; o `LayoutManager` levanta `LayoutUpdated` ao fim de **todo** layout pass, e o `ScrollContentPresenter` muda `Offset` → `InvalidateArrange`; o `TranslatePoint` do presenter reflete o arranjo `-Offset` no próximo render. |
+| B3 — offline na gramática | **FECHADO** | `BuildGrammarService` agora lê `_shell.Settings.Get("offline")` a cada chamada (`EditorViewModel.cs:478`), em vez de `IsOffline`; mesma semântica de `BuildTranslationService:729`. |
+| B4 — atalhos não globais / newline em voo | **FECHADO** | `OnPreviewKeyDown` em túnel (`EditorView.axaml.cs:19-74`) trata `Ctrl+S/Enter/K` e `Alt+↑/↓`, marca `Handled` **antes** de executar e o `TextBox` não recebe a tecla; os KeyBindings do target foram reduzidos a `Ctrl+Z/Y/Shift+Z`. |
+| B5 — `SpellErrors` obsoleto / faixa errada | **FECHADO** | `RefreshSpelling` acrescentado em `ApplyHistory:1141`, `ReplaceAll:1399` e `ConfirmReplace:1516`; `ReplaceWord` valida o trecho antes de substituir (`SpellCheckTextBox.cs:71-89`) e usa `SetCurrentValue`; `AddWord` ganhou `try/catch` (`SpellCheckService.cs:66-79`). |
+
+### Por bloqueante
+
+#### B1 — fechado
+O overlay é o último filho do `Grid` que contém o `TargetBox` (`EditorView.axaml:319-340`), portanto
+é composto depois do template do `TextBox` e cobre o fundo focado (`TextControlBackgroundFocused`).
+O `SpellCheckTextBox` só expõe `PresenterForOverlay`, `ErrorAtCaret` e `ReplaceWord`; o `Render` e o
+`AffectsRender` antigos saíram. O IL da `LiteraryTranslator.dll` de 21:27:48 não contém mais
+`SpellCheckTextBox::Render` e contém `SpellUnderlineOverlay`, `PresenterForOverlay` e
+`OnPreviewKeyDown`. O binding `#TargetBox` é válido (o parser de path cria `NameNode` em
+`BindingExpressionGrammar.cs` e `ExpressionNodeFactory.cs` devolve o controle nomeado; a documentação
+do Avalonia usa a mesma forma `#control`). O overlay é `Control` com `HorizontalAlignment`/
+`VerticalAlignment` padrão `Stretch`, então ocupa a mesma célula do `TextBox`; `IsHitTestVisible=False`
+o exclui do hit-test.
+
+#### B2 — fechado
+`Layoutable.LayoutUpdated` assina o evento do `LayoutManager` do layout root
+(`Layoutable.cs`), e o `LayoutManager.ExecuteLayoutPass` levanta `LayoutUpdated` no fim de **qualquer**
+pass (inclusive quando só um descendente foi re-arranjado, como no scroll). O
+`ScrollContentPresenter` do template do `TextBox` responde à mudança de `Offset` com
+`InvalidateArrange` (`ScrollContentPresenter.OnPropertyChanged`), o que dispara um layout pass; o
+overlay invalida e, no render seguinte, `presenter.TranslatePoint(default, this)` devolve a origem já
+com o deslocamento `-Offset` aplicado pelo arranjo. Assim as linhas acompanham o scroll e o wrapping
+(o re-layout também passa por `LayoutUpdated`). O clip continua sendo `Bounds.Size` do overlay, não o
+viewport do `ScrollViewer` — ver N2.
+
+#### B3 — fechado
+A leitura do setting é feita imediatamente antes de decidir: `if (_shell.Settings.Get("offline") ==
+"true") return null;` (`EditorViewModel.cs:478`). A sequência do review anterior (abrir Provedores,
+marcar offline, salvar, voltar, clicar “Gramática”) deixa de chamar a LLM, porque não depende mais do
+campo cacheado. O campo `IsOffline` continua existindo para os hints — ver N7.
+
+#### B4 — fechado
+O `OnPreviewKeyDown` é registrado em `AddHandler(KeyDownEvent, OnPreviewKeyDown, Tunnel)`
+(`EditorView.axaml.cs:19`), então roda antes do `TextBox` (o `KeyboardDevice` processa KeyBindings
+antes de levantar o evento e o túnel vem antes do bubble). Para `Ctrl+Enter` ele marca `Handled` e só
+executa se `TranslateCommand.CanExecute(null)`; em voo, não há newline. Para `Alt+↑/↓` idem. O
+`OnKeyDown` de bubble antigo continua no arquivo, mas os casos de S/Enter/K/Alt são inalcançáveis
+porque o túnel já marcou `Handled`; não há duplo disparo. Os KeyBindings do target (Ctrl+Z/Y/Shift+Z)
+são processados antes do evento e o túnel não trata Z, então o undo continua funcionando e não
+duplica. O `Ctrl+S` também executa `FlushNow` uma única vez.
+
+#### B5 — fechado
+Os três caminhos que mudavam `TargetText` sob `_suppress` agora chamam `RefreshSpelling`
+(`ApplyHistory`, `ReplaceAll` no alvo e `ConfirmReplace` no alvo corrente); os demais caminhos
+(`WrapSelection`, sugestões da TM, `ApplyOutcome`, `LoadCurrent`) já passavam por
+`OnTargetTextChanged`/`RefreshSpelling`. `ReplaceWord` confere
+`text.Substring(error.Start, error.Length)` contra `error.Word` (OrdinalIgnoreCase) antes de trocar e
+usa `SetCurrentValue`, preservando o binding TwoWay. `AddWord` captura a falha de IO e devolve `false`
+em vez de propagar a exceção.
+
+### Achados novos (não bloqueantes)
+
+- **N1 — regressão de `Alt+Down` em `ComboBox`:** o túnel intercepta `Alt+↑/↓` em qualquer controle
+  dentro do `EditorView`; com foco no `ComboBox` de capítulo, status, segmentação ou thresholds, o
+  `Alt+Down` é consumido pelo túnel antes de o `ComboBox` vê-lo. Se o `ComboBox` usa `Alt+Down` para
+  abrir a lista (comportamento comum em Fluent/WinUI), isso deixa de funcionar; no mínimo, o controle
+  não recebe a tecla. A navegação de segmento funciona; é um trade-off do atalho global. Sugestão:
+  limitar o túnel quando o `e.Source` é `ComboBox` ou restringir a atalhos de navegação a `TextBox`s,
+  e decidir/documentar.
+- **N2 — recorte do overlay:** o clip é `new Rect(Bounds.Size)` (o `TextBox` inteiro), não o viewport
+  do `ScrollViewer`; uma linha fora do viewport mas dentro do padding/da área da scrollbar pode
+  aparecer (o texto em si é clipado pelo `ScrollViewer`). Visual menor, mas o review anterior listava
+  clipping; a correção robusta é clipar ao `ScrollViewer`/view viewport ou desenhar no presenter.
+- **N3 — custo do overlay:** `LayoutUpdated` dispara a cada layout pass (digitação, resize, painéis,
+  progresso) e o overlay invalida/redesenha todas as linhas; é O(erros) por pass. Para um target
+  grande, vale medir; não há teste de performance.
+- **N4 — zero testes novos:** a suíte continua 236/236 e `git diff 452e16b HEAD -- tests` está vazio.
+  Não há teste do overlay (coordenadas/scroll), do túnel (foco no source/notas/em voo), do offline
+  alternado, do undo/replace-RefreshSpelling nem da validação do `ReplaceWord`. A cobertura do fix é
+  só estática.
+- **N5 — código duplicado/morto:** o `OnKeyDown` de bubble conserva os casos S/Enter/K/Alt que o
+  túnel já trata, e o `FlushCommand` não é mais referenciado no XAML; limpar evita divergência futura.
+- **N6 — falhas silenciosas:** se `AddWord` falha no IO, a palavra foi adicionada em memória
+  (`wordList.Add` antes do `try`) mas não persiste, e o `RefreshSpelling` não roda; `ReplaceWord`
+  retorna em silêncio quando o trecho mudou (o menu fecha sem feedback). O usuário não sabe que a
+  ação não valeu.
+- **N7 — hints obsoletos:** `IsOffline` continua alimentando `IsMyMemoryHint`/o texto “Modo offline”
+  (`UpdateTranslationHints`); trocar o setting na janela de Provedores não atualiza o hint até
+  reabrir o editor. O call da gramática está correto.
+- **N8 — comentário/README:** o XML doc de `SpellCheckTextBox` ainda diz que o sublinhado é desenhado
+  por ele; o `README.md:31` foi corrigido no commit de docs.
+- **N9 — arestas do túnel:** o ramo `Alt` retorna cedo para qualquer tecla com Alt (inclusive
+  combinações que outros controles usariam) e `NextSegmentCommand.Execute` é chamado sem
+  `CanExecute`; se uma navegação anterior ainda estiver em voo, o `AsyncRelayCommand.Execute` pode
+  iniciar uma segunda. Caso raro, mas continua aberto.
+- **N10 — assinatura do overlay:** `LayoutUpdated` é uma assinatura forte no target e só é removida
+  quando `Target` muda; quando o editor é descartado o `Layoutable` desassina do layout manager e o
+  par target/overlay fica coletável, então não há leak prático.
+
+### Verificação
+
+- **Build/teste: não executados por mim.** O lead reporta **0 avisos / 0 erros** e **236/236**; não
+  reproduzi. O testhost do sandbox continua sujeito ao aborto em `Process.set_EnableRaisingEvents`
+  (`.specs/LESSONS.md` §1) e o pedido proíbe `dotnet build`/`dotnet test`.
+- `git rev-parse HEAD` = `cb98fbd`; `git status --porcelain` vazio antes desta edição. As DLLs de UI
+  (21:27:48) e de testes (21:27:53), embora anteriores ao commit `afc2cf6` (21:28:28), contêm o código
+  do fix — o lead buildou antes de commitar; `git diff 452e16b HEAD -- tests` vazio.
+- Sonda/IL na DLL de UI: `SpellUnderlineOverlay`, `OnPreviewKeyDown` e `PresenterForOverlay`
+  presentes; `SpellCheckTextBox::Render` ausente; `ReplaceWord` desassemblado mostra
+  `String.Substring` + `AvaloniaObject.SetCurrentValue<string>(TextProperty, ...)`.
+- Sonda na DLL de testes: os mesmos oito testes de S8 do review anterior continuam presentes; não há
+  teste novo (236).
+- Fonte do Avalonia 12.2.0 usada: `LayoutManager.ExecuteLayoutPass` (levanta `LayoutUpdated`),
+  `Layoutable.LayoutUpdated`, `ScrollContentPresenter.OnPropertyChanged(Offset)` →
+  `InvalidateArrange`, `KeyboardDevice.ProcessRawEvent` (KeyBindings antes de `RaiseEvent`),
+  `BindingExpressionGrammar`/`ExpressionNodeFactory` (`NameNode` para `#TargetBox`), e a ordem de
+  filhos do `Grid`.
+- **Não houve** execução do app/screenshot; B1/B2 são análise estática. Se o lead rodar, os testes
+  visuais continuam sendo: focar o target e digitar `mundoo` (B1) e rolar um target longo (B2), agora
+  também observando o overlay sobre o `ScrollViewer` e o `Alt+Down` no `ComboBox` (N1).
+
+**VEREDITO: APROVADO.** Os cinco bloqueantes estão fechados com evidência de código/IL e sem novos
+bloqueantes. Permanecem os não bloqueantes N1–N10; os mais relevantes para o próximo passo são a
+ausência de testes novos (N4) e a regressão do `Alt+Down` em `ComboBox` (N1).

@@ -140,7 +140,8 @@ Três commits do usuário, sem testes novos e sem alteração em `.specs`:
 
 ## Próximo passo
 
-1. Re-review do S8 com subagente.
+1. MVP S1–S8 completo e aprovado; triagem dos não bloqueantes e dos itens fora do plano (RTL/CJK,
+   colaboração, Anthropic/Gemini, heads Web/Android/iOS, SQLCipher, WYSIWYG).
 
 ## Build, run, test
 
@@ -289,9 +290,14 @@ estilo DOCX, entidades `&lt;` no texto, export só com o ordinal) e os slices S4
   (atalhos não globais; `Ctrl+Enter`/`Alt+↑/↓` falhavam fora do target) e B5 (`SpellErrors` obsoleto
   após undo/replace). Fix pass `afc2cf6` (overlay acima do template, `LayoutUpdated` no scroll, offline
   relido, atalhos em túnel, `RefreshSpelling` no undo/replace e validação em `ReplaceWord`); 236 testes.
+- **Re-review S8 (2026-12-07):** **APROVADO** — B1..B5 fechados, sem novos bloqueantes. Não bloqueantes:
+  N1 (`Alt+↓` preemptado em ComboBoxes), N2 (clip da overlay não é o viewport), N3 (custo do
+  `LayoutUpdated`), N4 (sem testes novos), N5 (casos duplicados no bubble/`FlushCommand` sem uso),
+  N6 (`AddWord`/`ReplaceWord` silenciosos), N7 (hints offline cacheados), N8 (comentário XML), N9 (Alt
+  genérico/`CanExecute` na navegação), N10 (subscription da overlay não é limpa no detach).
 
 > S8 completo (S8-1..S8-4): ortografia Hunspell com sublinhado/menu, gramática sob demanda e
-> atalhos; review REPROVADO com fix pass aplicado — re-review pendente.
+> atalhos; review REPROVADO, fix pass e re-review APROVADO. **MVP S1–S8 completo.**
 
 ## Não repetir
 
