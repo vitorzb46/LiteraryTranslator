@@ -1467,6 +1467,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
 
         var source = ReplacingSource;
         var total = 0;
+        var changed = new List<Segment>();
         for (var i = 0; i < _segments.Count; i++)
         {
             var segment = _segments[i];
@@ -1481,17 +1482,18 @@ public partial class EditorViewModel : ObservableObject, IDisposable
             if (source)
             {
                 segment.Source = result.Text;
-                _shell.Segments.UpdateSource(segment.Id, result.Text);
             }
             else
             {
                 segment.Target = result.Text;
                 segment.Status = SegmentEditing.StatusForText(result.Text, segment.Status);
-                _shell.Segments.UpdateTarget(segment.Id, result.Text, segment.Status);
             }
 
             segment.UpdatedAt = DateTimeOffset.UtcNow;
+            changed.Add(segment);
         }
+
+        _shell.Segments.UpdateMany(changed, source);
 
         if (total == 0)
         {

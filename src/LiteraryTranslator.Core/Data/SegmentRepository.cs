@@ -1,4 +1,5 @@
 using LiteraryTranslator.Core.Models;
+using Microsoft.Data.Sqlite;
 
 namespace LiteraryTranslator.Core.Data;
 
@@ -99,6 +100,39 @@ public sealed class SegmentRepository
         command.Parameters.AddWithValue("$updated", DateTimeOffset.UtcNow.ToString("O"));
         command.Parameters.AddWithValue("$id", id);
         command.ExecuteNonQuery();
+    }
+
+    /// <summary>Writes all matched segments in one connection and one transaction.</summary>
+    public void UpdateMany(IReadOnlyList<Segment> segments, bool source)
+    {
+        if (segments.Count == 0)
+        {
+            return;
+        }
+
+        using var connection = _db.Open();
+        using var transaction = connection.BeginTransaction();
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = source
+            ? "UPDATE segments SET source = $text, updated_at = $updated WHERE id = $id;"
+            : "UPDATE segments SET target = $text, status = $status, updated_at = $updated WHERE id = $id;";
+        var text = command.Parameters.Add("$text", SqliteType.Text);
+        var status = command.Parameters.Add("$status", SqliteType.Text);
+        var updated = command.Parameters.Add("$updated", SqliteType.Text);
+        var id = command.Parameters.Add("$id", SqliteType.Integer);
+        var now = DateTimeOffset.UtcNow.ToString("O");
+
+        foreach (var segment in segments)
+        {
+            text.Value = source ? segment.Source : segment.Target;
+            status.Value = segment.Status.ToStorage();
+            updated.Value = now;
+            id.Value = segment.Id;
+            command.ExecuteNonQuery();
+        }
+
+        transaction.Commit();
     }
 
     public void UpdateStatus(long id, SegmentStatus status)
