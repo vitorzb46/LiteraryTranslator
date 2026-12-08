@@ -16,6 +16,8 @@ public sealed class SearchHitViewModel
 
     public string OrdinalLabel => $"#{Hit.Ordinal + 1}";
 
+    public string OccurrenceLabel => $"#{Hit.Occurrence}";
+
     public string FieldLabel => Hit.Field == SearchService.Original ? "original" : "traduzido";
 
     public string Context => Hit.Context;

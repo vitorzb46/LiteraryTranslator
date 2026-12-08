@@ -196,6 +196,7 @@
                               <StackPanel Spacing="2">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                   <TextBlock Text="{Binding OrdinalLabel}" Classes="caption" />
+                                  <TextBlock Text="{Binding OccurrenceLabel}" Classes="caption" />
                                   <TextBlock Text="{Binding FieldLabel}" Classes="caption" />
                                 </StackPanel>
                                 <TextBlock Text="{Binding Context}" Classes="caption" TextWrapping="Wrap" />

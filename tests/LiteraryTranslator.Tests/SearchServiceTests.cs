@@ -56,7 +56,34 @@ public class SearchServiceTests
     [Fact]
     public void Search_ReturnsEveryOccurrenceAndIgnoresAnEmptyTerm()
     {
-        Assert.Equal(2, SearchService.Search(new[] { Make(0, "mar mar") }, "mar").Count);
+        var hits = SearchService.Search(new[] { Make(0, "mar mar") }, "mar");
+        Assert.Equal(2, hits.Count);
+        Assert.Equal(new[] { 1, 2 }, hits.Select(hit => hit.Occurrence));
         Assert.Empty(SearchService.Search(new[] { Make(0, "mar") }, "  "));
+    }
+
+    [Fact]
+    public void Search_DoesNotMatchInlineTagNames()
+    {
+        Assert.Empty(SearchService.Search(new[] { Make(0, "The <b>moor</b> was here") }, "b"));
+    }
+
+    [Fact]
+    public void Search_MatchesTheRenderedTextAndKeepsTheRawOffset()
+    {
+        var hit = Assert.Single(SearchService.Search(new[] { Make(0, "The <b>moor</b> was here") }, "moor"));
+
+        Assert.Equal(7, hit.MatchIndex);
+        Assert.Equal(4, hit.MatchLength);
+        Assert.Equal("moor", hit.Context.Substring(hit.ContextMatchIndex, hit.MatchLength));
+    }
+
+    [Fact]
+    public void Search_DecodesEscapedEntitiesAndUsesTheRawRange()
+    {
+        var hit = Assert.Single(SearchService.Search(new[] { Make(0, "a &lt; b") }, "<"));
+
+        Assert.Equal(2, hit.MatchIndex);
+        Assert.Equal(4, hit.MatchLength);
     }
 }

@@ -1520,7 +1520,8 @@ public partial class EditorViewModel : ObservableObject, IDisposable
             string.Empty,
             0,
             pending.MatchLength,
-            pending.MatchIndex));
+            pending.MatchIndex,
+            1));
 
         PendingReplaceLabel = $"Substituir no segmento {pending.SegmentIndex + 1}?";
         IsReplacePending = true;
