@@ -34,13 +34,31 @@ public sealed class MyMemoryClient : ITranslator
 
     public async Task<TranslationResult> TranslateAsync(string source, CancellationToken cancellationToken = default)
     {
-        var query = TruncateToBytes(source, MaxQueryBytes);
+        // S4-27: the 500-byte cap is a hard limit; silently truncating would translate half a segment.
+        if (Encoding.UTF8.GetByteCount(source) > MaxQueryBytes)
+        {
+            return TranslationResult.Fail("O segmento excede 500 bytes; divida-o antes de traduzir.");
+        }
+
         // S4-28 counts characters, not UTF-8 bytes (the 500-byte cap above is a separate limit).
-        if (!_quota.TryConsume(_email(), query.Length, out var error))
+        var characters = source.Length;
+        if (!_quota.TryConsume(_email(), characters, out var error))
         {
             return TranslationResult.Fail(error!);
         }
 
+        var result = await RequestAsync(source, cancellationToken);
+        if (!result.Success)
+        {
+            // The quota is charged before the request; give it back when MyMemory did not answer.
+            _quota.Refund(characters);
+        }
+
+        return result;
+    }
+
+    private async Task<TranslationResult> RequestAsync(string query, CancellationToken cancellationToken)
+    {
         var url = $"get?q={Uri.EscapeDataString(query)}&langpair={Uri.EscapeDataString($"{_sourceLanguage}|{_targetLanguage}")}";
         var email = _email();
         if (!string.IsNullOrWhiteSpace(email))
@@ -80,32 +98,6 @@ public sealed class MyMemoryClient : ITranslator
         {
             return TranslationResult.Fail($"Falha ao chamar o MyMemory: {exception.Message}");
         }
-    }
-
-    /// <summary>S4-27: truncates at a rune boundary so the UTF-8 query never exceeds 500 bytes.</summary>
-    public static string TruncateToBytes(string text, int maxBytes)
-    {
-        if (Encoding.UTF8.GetByteCount(text) <= maxBytes)
-        {
-            return text;
-        }
-
-        var builder = new StringBuilder();
-        var bytes = 0;
-        foreach (var rune in text.EnumerateRunes())
-        {
-            var chunk = rune.ToString();
-            var length = Encoding.UTF8.GetByteCount(chunk);
-            if (bytes + length > maxBytes)
-            {
-                break;
-            }
-
-            builder.Append(chunk);
-            bytes += length;
-        }
-
-        return builder.ToString();
     }
 
     private static int ReadStatus(JsonElement root)

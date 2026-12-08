@@ -22,6 +22,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     private readonly Func<TranslationService>? _translationFactory;
     private readonly Func<GrammarService?>? _grammarFactory;
     private readonly SpellCheckService _spellCheck;
+    private long _saveStateVersion;
     private Chapter? _loadedChapter;
     private readonly UndoStack _undo = new();
     private readonly AutosaveCoordinator _autosave;
@@ -1728,13 +1729,23 @@ public partial class EditorViewModel : ObservableObject, IDisposable
             _ => string.Empty
         };
 
+        var version = Interlocked.Increment(ref _saveStateVersion);
         if (Dispatcher.UIThread.CheckAccess())
         {
-            SaveState = label;
+            if (version == Interlocked.Read(ref _saveStateVersion))
+            {
+                SaveState = label;
+            }
         }
         else
         {
-            Dispatcher.UIThread.Post(() => SaveState = label);
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (version == Interlocked.Read(ref _saveStateVersion))
+                {
+                    SaveState = label;
+                }
+            });
         }
     }
 }

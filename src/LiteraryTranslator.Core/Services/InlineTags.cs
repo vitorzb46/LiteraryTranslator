@@ -53,12 +53,21 @@ public static class InlineTags
         return new InlineTagWrapResult(wrapped, start + open.Length + selected.Length);
     }
 
-    /// <summary>Escapes literal <c>&lt;</c>/<c>&gt;</c> when text enters a segment.</summary>
+    /// <summary>
+    /// Escapes literal <c>&amp;</c>/<c>&lt;</c>/<c>&gt;</c> when text enters a segment. Escaping the
+    /// ampersand first makes the encoding injective, so typed <c>&amp;lt;</c> survives a roundtrip.
+    /// </summary>
     public static string Escape(string? text)
-        => (text ?? string.Empty).Replace("<", "&lt;").Replace(">", "&gt;");
+        => (text ?? string.Empty)
+            .Replace("&", "&amp;")
+            .Replace("<", "&lt;")
+            .Replace(">", "&gt;");
 
     public static string Unescape(string? text)
-        => (text ?? string.Empty).Replace("&lt;", "<").Replace("&gt;", ">");
+        => (text ?? string.Empty)
+            .Replace("&lt;", "<")
+            .Replace("&gt;", ">")
+            .Replace("&amp;", "&");
 
     /// <summary>Returns every unpaired or crossed tag; empty means the segment can be exported.</summary>
     public static IReadOnlyList<InlineTagError> Validate(string? text)

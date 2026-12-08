@@ -93,17 +93,44 @@ public class MyMemoryTests : IDisposable
     }
 
     [Fact]
-    public async Task Client_CapsTheQueryAt500Bytes()
+    public async Task Client_RejectsQueriesOver500BytesWithoutCallingTheServer()
     {
         var handler = new StubHandler();
         using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.mymemory.translated.net/") };
-        var client = new MyMemoryClient(http, Quota(), () => null, "en", "pt-BR");
+        var quota = Quota();
+        var client = new MyMemoryClient(http, quota, () => null, "en", "pt-BR");
 
-        await client.TranslateAsync(string.Concat(Enumerable.Repeat("ção", 200)));
+        var result = await client.TranslateAsync(string.Concat(Enumerable.Repeat("ção", 200)));
 
-        var query = Uri.UnescapeDataString(handler.LastRequest!.Query);
-        var q = query[(query.IndexOf("q=", StringComparison.Ordinal) + 2)..query.IndexOf("&langpair", StringComparison.Ordinal)];
-        Assert.True(Encoding.UTF8.GetByteCount(q) <= MyMemoryClient.MaxQueryBytes);
+        Assert.False(result.Success);
+        Assert.Contains("500 bytes", result.Error);
+        Assert.Equal(0, handler.Calls);
+        Assert.Equal(0, quota.UsedToday());
+    }
+
+    [Fact]
+    public async Task Client_RefundsTheQuotaWhenTheServerFails()
+    {
+        var handler = new StubHandler { Status = HttpStatusCode.InternalServerError };
+        using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.mymemory.translated.net/") };
+        var quota = Quota();
+        var client = new MyMemoryClient(http, quota, () => null, "en", "pt-BR");
+
+        var result = await client.TranslateAsync("Hello world.");
+
+        Assert.False(result.Success);
+        Assert.Equal(0, quota.UsedToday());
+    }
+
+    [Fact]
+    public void Quota_RefundDecreasesTheUsedCharacters()
+    {
+        var quota = Quota();
+        Assert.True(quota.TryConsume(null, 100, out _));
+
+        quota.Refund(100);
+
+        Assert.Equal(0, quota.UsedToday());
     }
 
     [Fact]

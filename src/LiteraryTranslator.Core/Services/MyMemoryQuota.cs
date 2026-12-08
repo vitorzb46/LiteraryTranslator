@@ -62,6 +62,27 @@ public sealed class MyMemoryQuota
         }
     }
 
+    /// <summary>Gives the characters back when the request did not reach MyMemory.</summary>
+    public void Refund(int characters)
+    {
+        if (characters <= 0)
+        {
+            return;
+        }
+
+        lock (_gate)
+        {
+            var today = Today();
+            var (date, used) = Read();
+            if (date != today)
+            {
+                return;
+            }
+
+            _settings.Set(Key, $"{today}|{Math.Max(0, used - characters)}");
+        }
+    }
+
     private string Today() => _now().ToString("yyyy-MM-dd");
 
     private (string Date, int Used) Read()

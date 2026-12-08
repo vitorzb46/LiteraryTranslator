@@ -43,6 +43,19 @@ public class BilingualExporterTests : IDisposable
     }
 
     [Fact]
+    public void Export_UsesTheSourceWhenTheTargetIsEmpty()
+    {
+        var path = Path.Combine(_directory, "empty-target.html");
+        var segments = new[] { Make(0, "Original", "") };
+
+        Assert.True(BilingualExporter.ExportHtml(segments, path, BilingualLayout.SideBySide).Success);
+        var html = File.ReadAllText(path);
+
+        // Header + original cell + the empty target now showing the source (AD-021).
+        Assert.Equal(3, html.Split("Original").Length - 1);
+    }
+
+    [Fact]
     public void Html_Interleaved_StacksEachPairWithLabels()
     {
         var path = Path.Combine(_directory, "interleaved.html");

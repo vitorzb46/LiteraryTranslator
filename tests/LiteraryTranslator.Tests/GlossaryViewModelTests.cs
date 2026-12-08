@@ -41,6 +41,22 @@ public class GlossaryViewModelTests : IDisposable
     }
 
     [Fact]
+    public void DeleteRequest_ThenNew_DoesNotDeleteTheOldEntry()
+    {
+        _vm.NewCommand.Execute(null);
+        _vm.Source = "moor";
+        _vm.Target = "charneco";
+        _vm.SaveCommand.Execute(null);
+        _vm.SelectedEntry = _vm.Entries[0];
+        _vm.RequestDeleteCommand.Execute(null);
+
+        _vm.NewCommand.Execute(null);
+        _vm.ConfirmDeleteCommand.Execute(null);
+
+        Assert.Single(_glossary.GetByProject(_project.Id));
+    }
+
+    [Fact]
     public void Save_WithoutSourceOrTarget_ShowsError()
     {
         _vm.NewCommand.Execute(null);

@@ -329,7 +329,7 @@ public partial class EditorView : UserControl
 
     private async void OnImportClick(object? sender, RoutedEventArgs e)
     {
-        if (DataContext is not EditorViewModel viewModel)
+        if (DataContext is not EditorViewModel viewModel || viewModel.IsBusy)
         {
             return;
         }

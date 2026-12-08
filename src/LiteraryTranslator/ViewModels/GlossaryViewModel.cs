@@ -74,6 +74,7 @@ public partial class GlossaryViewModel : ObservableObject
         Note = string.Empty;
         IsEditing = true;
         IsConfirmingDelete = false;
+        _pendingDelete = null;
         ErrorMessage = null;
     }
 
@@ -92,6 +93,7 @@ public partial class GlossaryViewModel : ObservableObject
         Note = _editingEntry.Note;
         IsEditing = true;
         IsConfirmingDelete = false;
+        _pendingDelete = null;
         ErrorMessage = null;
     }
 

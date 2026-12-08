@@ -68,7 +68,7 @@ public static class BilingualExporter
                 foreach (var segment in segments)
                 {
                     AppendLabeledParagraph(body, "Original", segment.Source);
-                    AppendLabeledParagraph(body, "Tradução", segment.Target);
+                    AppendLabeledParagraph(body, "Tradução", segment.EffectiveText);
                 }
             }
 
@@ -107,7 +107,7 @@ public static class BilingualExporter
                 builder.Append("<tr><td>")
                     .Append(FormatHtml(segment.Source))
                     .Append("</td><td>")
-                    .Append(FormatHtml(segment.Target))
+                    .Append(FormatHtml(segment.EffectiveText))
                     .AppendLine("</td></tr>");
             }
 
@@ -121,7 +121,7 @@ public static class BilingualExporter
                     .Append(FormatHtml(segment.Source))
                     .AppendLine("</p>");
                 builder.Append("<p><span class=\"label\">Tradução:</span> ")
-                    .Append(FormatHtml(segment.Target))
+                    .Append(FormatHtml(segment.EffectiveText))
                     .AppendLine("</p></div>");
             }
         }
@@ -189,7 +189,7 @@ public static class BilingualExporter
         table.Append(new TableRow(HeaderCell("Original"), HeaderCell("Tradução")));
         foreach (var segment in segments)
         {
-            table.Append(new TableRow(Cell(segment.Source), Cell(segment.Target)));
+            table.Append(new TableRow(Cell(segment.Source), Cell(segment.EffectiveText)));
         }
 
         return table;

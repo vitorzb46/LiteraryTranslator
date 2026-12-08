@@ -101,6 +101,18 @@ public class ProviderServiceTests : IDisposable
     }
 
     [Fact]
+    public void Delete_UsesThePersistedName()
+    {
+        var provider = Provider("OpenAI", "gpt-4o");
+        _service.Save(provider, "k");
+        provider.Name = "stale";
+
+        _service.Delete(provider);
+
+        Assert.False(_credentials.Items.ContainsKey("LiteraryTranslator/OpenAI"));
+    }
+
+    [Fact]
     public void SavingAnActiveProvider_KeepsOnlyOneActive()
     {
         var first = Provider("A", "m");

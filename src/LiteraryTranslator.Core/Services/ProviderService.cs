@@ -110,7 +110,9 @@ public sealed class ProviderService
 
     public void Delete(LlmProvider provider)
     {
+        // Use the persisted name: the in-memory object may have been renamed/stale.
+        var stored = _providers.Get(provider.Id);
         _providers.Delete(provider.Id);
-        _credentials.Delete(TargetPrefix + provider.Name);
+        _credentials.Delete(TargetPrefix + (stored?.Name ?? provider.Name));
     }
 }

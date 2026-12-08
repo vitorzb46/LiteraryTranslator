@@ -68,6 +68,9 @@ public class InlineTagsTests
     [Fact]
     public void Escape_RoundTripsLiteralAngleBrackets()
     {
+        Assert.Equal("&lt; &amp; <b> 1 < 2 > 0", InlineTags.Unescape(InlineTags.Escape("&lt; &amp; <b> 1 < 2 > 0")));
+        Assert.DoesNotContain("<", InlineTags.Escape("&lt; &amp; <b> 1 < 2 > 0"));
+
         var escaped = InlineTags.Escape("a < b > c");
         Assert.Equal("a &lt; b &gt; c", escaped);
         Assert.Equal("a < b > c", InlineTags.Unescape(escaped));
