@@ -1,102 +1,35 @@
-# Top 10 de não bloqueantes — rodada 1 (concluída) e rodada 2
+# Top 10 de não bloqueantes — rodadas 1–2 concluídas e rodada 3
 
-## Rodada 1 — concluída em `1994c4c` (243 testes verdes)
+## Rodada 1 — concluída (`1994c4c`, 243 testes)
 
-### T1 — Flush antes de backup/export (P1-11)
-- [x] `ManualBackup` e `ExportLtrProjTo` chamam `_shell.FlushActiveEditor()`.
-- [x] Teste: edição pendente entra no snapshot (`ManualBackup_FlushesTheActiveEditor`).
+T1 flush antes de backup/export; T2 import atômico; T3 credenciais no rename/case; T4 autosave em
+falha; T5 estado obsoleto (busca/nota/gramática); T6 target vazio; T7 snapshot/checkpoint validados;
+T8 atalhos (ComboBox, Ctrl+K, caret); T9 testes dos caminhos de borda; T10 drift de documentação.
 
-### T2 — Importação multi-arquivo atômica (P1-03)
-- [x] `ResourceImportService.Validate` (XML + raiz) antes de qualquer escrita.
-- [x] `ImportMany` valida todos e só então importa; contagens agregadas.
-- [x] `EditorViewModel.ImportResources` (lista) e a criação de projeto usam a validação prévia.
-- [x] Testes: um inválido → zero importados; dois válidos → soma; raiz errada rejeitada.
+## Rodada 2 — concluída em `828af0f` (248 testes)
 
-### T3 — Credenciais no rename/case (P1-06)
-- [x] Rename move a chave; rename case-only não apaga (target case-insensitive).
-- [x] Nome que difere só em caixa de outro provedor é rejeitado.
-- [x] Testes com store case-insensitive (rename, case-only, duplicado).
+- [x] **R2-01 (P1-16)** — export bilíngue usa `EffectiveText`; teste com target vazio (cabeçalho + 2 células).
+- [x] **R2-02 (P1-05)** — `InlineTags.Escape` escapa `&` primeiro; `Unescape` decodifica por último; teste injetivo de `&lt;`/`&amp;`/`<b>`.
+- [x] **R2-03 (P1-02)** — versão monotônica no `SetSaveState` descarta posts fora de ordem (sem teste automatizado: depende do dispatcher; validado por inspeção).
+- [x] **R2-04 (P1-04)** — `New()`/`Edit()` limpam `_pendingDelete`; teste request → New → confirm não apaga.
+- [x] **R2-05 (P1-08)** — `Delete` usa o nome persistido (objeto stale não deixa a chave órfã); teste. A unicidade do ativo já era garantida por `SetActive`.
+- [ ] **R2-06 (P2-01)** — preferências/recursos sem capítulo: **adiado** para a rodada 3 (exige reestruturar a barra superior/empty state).
+- [x] **R2-07 (P2-16)** — 500 bytes agora é erro explícito (sem truncar) e a cota é devolvida em falha HTTP; testes.
+- [x] **R2-08 (P2-22)** — `Ctrl+O` recusa durante a tradução e o rodapé mostra “Traduzindo…”; o feedback dos botões do app bar ficou **adiado** (R3-03).
+- [x] **R2-09 (P2-25)** — timer de 6 h além do startup garante a cópia diária com o app aberto; o `EnsureDailyBackup` segue coberto pelos testes.
+- [ ] **R2-10 (P3-02)** — cache do cliente OpenAI: **adiado** para a rodada 3 (decisão de cache por provedor/chave).
 
-### T4 — Autosave em falha de I/O (P1-01)
-- [x] `FlushAsync` retorna `bool`; `MoveAsync`/`GoToSegment` só avançam em sucesso.
-- [x] Falha mantém o segmento, o pendente e mostra erro.
-- [x] Testes do coordenador (falha mantém pendente; sem pendente retorna true).
+## Rodada 3 — próximo Top 10
 
-### T5 — Estado obsoleto de busca/nota/gramática (P1-12/13/14)
-- [x] Editar o target (ou undo) limpa os resultados da busca.
-- [x] `LoadCurrent` limpa `NewNoteText`.
-- [x] Resposta de gramática de outro segmento é descartada.
-- [x] Testes: busca limpa, rascunho limpo, gramática descartada.
+Cada sub-task: código + teste + commit; ao final, reavaliar.
 
-### T6 — Target vazio é erro (P1-07)
-- [x] `TranslationService` recusa target vazio da TM (a LLM já era recusada).
-- [x] Testes: `Ok("")` da LLM e TM com target vazio → `Error`.
-
-### T7 — Snapshot/checkpoint validados (P1-09/10)
-- [x] `CreateSnapshot` grava em `.tmp`, valida o checkpoint e move atomicamente.
-- [x] `EnsureDailyBackup` valida o arquivo do dia; corrompido é refeito.
-- [x] `LtrProjService.Import` valida o JSON do `settings.json`.
-- [x] `CheckpointSnapshot` checa o retorno do `wal_checkpoint`.
-- [x] Testes: sem `.tmp`, diário corrompido refeito, settings inválido rejeitado.
-
-### T8 — Atalhos: ComboBox, Ctrl+K, caret (P1-15)
-- [x] Túnel ignora `Alt+↑/↓` quando a origem é `ComboBox`; usa `CanExecute`.
-- [x] `RunChapterQa` faz flush e recusa 0 segmentos com mensagem.
-- [x] `ErrorAtCaret` exclusivo e só para right-click sobre a palavra.
-- [x] Teste de VM para QA com 0 segmentos; UI permanece manual.
-
-### T9 — Testes dos caminhos de borda (P4-01)
-- [x] 7 novos testes de serviço/VM cobrindo T1–T8 (17 casos no total).
-- [x] Suíte **243/243**; README atualizado.
-
-### T10 — Drift de documentação (P4-02)
-- [x] `LESSONS.md` com a data atual; comentário do `SpellCheckTextBox` corrigido (overlay).
-- [x] README com a contagem de testes atual; `DESIGN-SYSTEM.md` já estava em AD-018.
-
-## Rodada 2 — próximo Top 10
-
-Cada sub-task: código + teste + commit. Ao final, reavaliar e publicar a rodada 3.
-
-### R2-01 — Export bilíngue e `EffectiveText` (P1-16)
-- [ ] Decidir: usar `EffectiveText` no export (AD-021) ou registrar a exceção.
-- [ ] Teste: segmento sem target sai com o original (ou vazio, se a exceção for mantida).
-- [ ] Documentar a decisão no STATE/README.
-
-### R2-02 — Roundtrip de `&lt;`/`&gt;` (P1-05)
-- [ ] Definir encoding injetivo (escapar `&` ou distinguir tag de texto).
-- [ ] Migração/compatibilidade dos dados existentes.
-- [ ] Teste de import→export com `&lt;`, `<`, `&amp;`.
-
-### R2-03 — Corrida do rótulo "Salvo" (P1-02)
-- [ ] Versionar o estado antes do `Dispatcher.Post`.
-- [ ] Teste com timer fake e mudanças fora de ordem.
-
-### R2-04 — `_pendingDelete` obsoleto (P1-04)
-- [ ] Limpar o pendente em `New()`/`Edit()`.
-- [ ] Teste: request → New → confirm não apaga.
-
-### R2-05 — Provedor ativo único e Delete stale (P1-08)
-- [ ] `SetActive` na criação/update; `Delete` recarrega o nome do banco.
-- [ ] Testes de dois ativos e objeto stale.
-
-### R2-06 — Preferências/recursos sem capítulo (P2-01)
-- [ ] Mover `⚙`/Gerenciar/import de recursos para o nível do projeto (ou empty-state).
-- [ ] Teste de VM: projeto sem capítulo consegue editar threshold/dicionário.
-
-### R2-07 — Cota MyMemory e truncamento (P2-16)
-- [ ] Devolver a cota em falha/cancelamento.
-- [ ] Avisar (ou dividir) o segmento > 500 bytes.
-- [ ] Testes de falha HTTP e truncamento.
-
-### R2-08 — Feedback da tradução (P2-22)
-- [ ] `Ctrl+O`/botões do app bar checam `IsBusy` com feedback.
-- [ ] Indicador "Traduzindo…" e, se possível, cancelar.
-- [ ] Testes de VM do estado de busy.
-
-### R2-09 — Backup diário com timer (P2-25)
-- [ ] Timer diário além do startup; separar manual/diário se o critério exigir.
-- [ ] Teste de virada de dia com relógio injetado.
-
-### R2-10 — Cache do cliente OpenAI (P3-02)
-- [ ] Reutilizar cliente/transporte por provedor (e descartar no dispose).
-- [ ] Medir churn/handles; teste do adapter com servidor loopback.
+1. **R3-01 (R2-06, P2-01)** — preferências/recursos sem capítulo: barra superior sempre visível ou empty-state com `⚙`/Gerenciar/importar; [ ] código, [ ] teste, [ ] commit.
+2. **R3-02 (R2-10, P3-02)** — cache do cliente OpenAI por provedor (invalidado ao trocar endpoint/modelo/chave); [ ] código, [ ] teste, [ ] commit.
+3. **R3-03 (P2-22)** — feedback dos botões do app bar durante `IsBusy` e, se possível, cancelar a chamada ao fechar/navegar; [ ] código, [ ] teste, [ ] commit.
+4. **R3-04 (P2-19)** — uso: capturar provider/model no início da chamada; moeda configurável/plural em `UsageText`; [ ] código, [ ] teste, [ ] commit.
+5. **R3-05 (P2-29/30)** — busca: varrer o texto sem tags (com mapa de posições) e rótulo por ocorrência; [ ] código, [ ] teste, [ ] commit.
+6. **R3-06 (P2-31)** — busca na TM: teste efetivo de 100 chars, estado vazio e re-busca após importar TMX/TBX; [ ] código, [ ] teste, [ ] commit.
+7. **R3-07 (P2-32/33)** — notas/estatísticas: contar só pendentes no indicador, datas invariantes, debounce das estatísticas; [ ] código, [ ] teste, [ ] commit.
+8. **R3-08 (P3-07)** — ortografia/estatísticas por tecla: debounce/cache e overlay invalidando só no scroll; [ ] código, [ ] teste, [ ] commit.
+9. **R3-09 (P4-01)** — testes de UI/controle (overlay, túnel, menu) com Avalonia.Headless ou harness equivalente; [ ] código, [ ] teste, [ ] commit.
+10. **R3-10 (P2-25)** — teste do agendador diário com relógio injetado (virada de dia, app aberto); [ ] código, [ ] teste, [ ] commit.

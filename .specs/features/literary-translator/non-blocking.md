@@ -120,7 +120,7 @@ Esforço: **P** pequeno (< 1 h), **M** médio (~1 dia), **G** grande (> 1 dia).
 | S8-N1 | Nenhum dicionário é distribuído de propósito (licenças/tamanho); a mensagem de ausência cobre o caso. |
 | S8-N7/R6 (parte) | `AddWord` já tem `try/catch`; a persistência silenciosa em falha de IO fica como P2-35. |
 
-> Acompanhamento das rodadas: [top10.md](top10.md). A lista abaixo é a rodada 1 (concluída).
+> Acompanhamento das rodadas: [top10.md](top10.md). As rodadas 1 e 2 estão concluídas.
 
 ## Top 10 para a próxima rodada
 
