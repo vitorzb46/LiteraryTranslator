@@ -172,6 +172,6 @@ public class MyMemoryTests : IDisposable
         var result = await client.TranslateAsync("Hello.");
 
         Assert.False(result.Success);
-        Assert.Contains("HTTP", result.Error);
+        Assert.Equal("MyMemory respondeu HTTP 502.", result.Error);
     }
 }

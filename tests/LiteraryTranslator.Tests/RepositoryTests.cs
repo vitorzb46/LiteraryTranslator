@@ -194,6 +194,10 @@ public class RepositoryTests : IDisposable
             hit.SourceContext + hit.TargetContext,
             StringComparison.OrdinalIgnoreCase));
         Assert.All(hits, hit => Assert.True(hit.SourceContext.Length <= 100 + "moor".Length + 2));
+        Assert.Equal(1.0, hits[0].Score, 4);
+        Assert.Equal("moor", hits[0].TargetContext);
+        Assert.Equal("the moor", hits[1].SourceContext);
+        Assert.Equal("o charneco", hits[1].TargetContext);
     }
 
     [Fact]
@@ -226,8 +230,7 @@ public class RepositoryTests : IDisposable
 
         var hit = Assert.Single(tm.SearchText(project.Id, "needle"));
 
-        Assert.Contains("NEEDLE", hit.SourceContext);
-        Assert.True(hit.SourceContext.Length <= 100 + "needle".Length + 2);
+        Assert.Equal("…" + new string('a', 50) + "NEEDLE" + new string('b', 50) + "…", hit.SourceContext);
     }
 
     [Fact]

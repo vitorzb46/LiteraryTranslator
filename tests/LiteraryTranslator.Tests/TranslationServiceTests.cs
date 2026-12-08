@@ -58,6 +58,7 @@ public class TranslationServiceTests : IDisposable
         var outcome = await Service().TranslateAsync(_project.Id, "A new source.", 0.70);
 
         Assert.Equal(TranslationOutcomeKind.Error, outcome.Kind);
+        Assert.Equal("O tradutor retornou uma tradução vazia.", outcome.Message);
     }
 
     [Fact]
@@ -68,6 +69,7 @@ public class TranslationServiceTests : IDisposable
         var outcome = await Service().TranslateAsync(_project.Id, "Hello world.", 0.70);
 
         Assert.Equal(TranslationOutcomeKind.Error, outcome.Kind);
+        Assert.Equal("A memória retornou uma tradução vazia.", outcome.Message);
         Assert.Equal(0, _translator.Calls);
     }
 
@@ -135,6 +137,7 @@ public class TranslationServiceTests : IDisposable
             .TranslateAsync(_project.Id, "Hello.", 0.70);
 
         Assert.Equal(TranslationOutcomeKind.Error, outcome.Kind);
+        Assert.Equal("Nenhum provedor de tradução configurado.", outcome.Message);
         Assert.Null(outcome.Target);
     }
 

@@ -64,6 +64,8 @@ public class GlossaryViewModelTests : IDisposable
         _vm.SaveCommand.Execute(null);
 
         Assert.True(_vm.HasError);
+        Assert.Equal("Origem e destino são obrigatórios.", _vm.ErrorMessage);
+        Assert.True(_vm.IsEditing);
         Assert.Empty(_vm.Entries);
     }
 

@@ -32,8 +32,8 @@ public class GrammarServiceTests
 
         Assert.True(result.Available);
         Assert.True(result.Success);
-        Assert.Contains("Sugestão", result.Message);
-        Assert.Contains("Ele vaiu.", client.LastUserPrompt);
+        Assert.Equal("Sugestão: ...", result.Message);
+        Assert.Equal("Revise este texto em pt-BR:\n\nEle vaiu.", client.LastUserPrompt);
         Assert.Equal(1, client.Calls);
     }
 

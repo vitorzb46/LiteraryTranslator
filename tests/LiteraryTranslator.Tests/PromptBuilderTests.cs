@@ -75,8 +75,18 @@ public class PromptBuilderTests
     {
         var prompt = PromptBuilder.Build(Project(), Glossary(), "Segment.");
 
-        Assert.Contains("Wang family", prompt.StablePrefix);
-        Assert.Contains("moor → charneco", prompt.StablePrefix);
-        Assert.Contains("Segment.", prompt.VariableSuffix);
+        var expected = string.Join(Environment.NewLine, new[]
+        {
+            "You are a literary translator.",
+            "Translate from en to pt-BR.",
+            "Preserve the author's style, tone, register and punctuation.",
+            "Do not add explanations; return only the translation.",
+            "Work context: A novel about the Wang family.",
+            "Glossary (source → target):",
+            "- lord → senhor",
+            "- moor → charneco",
+        }) + Environment.NewLine;
+        Assert.Equal(expected, prompt.StablePrefix);
+        Assert.Equal("Segment: Segment.\nReturn only the translation.", prompt.VariableSuffix);
     }
 }

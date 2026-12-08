@@ -2,6 +2,7 @@ using LiteraryTranslator.Core.Data;
 using LiteraryTranslator.Core.Models;
 using LiteraryTranslator.Core.Services;
 using LiteraryTranslator.ViewModels;
+using System.Globalization;
 using Xunit;
 
 namespace LiteraryTranslator.Tests;
@@ -81,17 +82,38 @@ public class ProvidersViewModelTests : IDisposable
     [Fact]
     public void Save_ParsesDecimalPricesInvariantly()
     {
-        _vm.NewCommand.Execute(null);
-        _vm.Name = "OpenAI";
-        _vm.Endpoint = "https://api.openai.com/v1";
-        _vm.Model = "gpt-4o";
-        _vm.InputPrice = "0.15";
-        _vm.OutputPrice = "0.60";
+        var previous = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = new CultureInfo("pt-BR");
+        try
+        {
+            _vm.NewCommand.Execute(null);
+            _vm.Name = "OpenAI";
+            _vm.Endpoint = "https://api.openai.com/v1";
+            _vm.Model = "gpt-4o";
+            _vm.InputPrice = "0.15";
+            _vm.OutputPrice = "0.60";
 
-        _vm.SaveCommand.Execute(null);
+            _vm.SaveCommand.Execute(null);
 
-        Assert.Equal(0.15, _vm.Providers[0].InputPricePerMillion, 6);
-        Assert.Equal(0.60, _vm.Providers[0].OutputPricePerMillion, 6);
+            Assert.Equal(0.15, _vm.Providers[0].InputPricePerMillion, 6);
+            Assert.Equal(0.60, _vm.Providers[0].OutputPricePerMillion, 6);
+
+            _vm.NewCommand.Execute(null);
+            _vm.Name = "OpenAI-B";
+            _vm.Endpoint = "https://api.openai.com/v1";
+            _vm.Model = "gpt-4o";
+            _vm.InputPrice = "0,15";
+            _vm.OutputPrice = "0,60";
+
+            _vm.SaveCommand.Execute(null);
+
+            Assert.Equal(0.15, _vm.Providers[1].InputPricePerMillion, 6);
+            Assert.Equal(0.60, _vm.Providers[1].OutputPricePerMillion, 6);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
     }
 
     [Fact]

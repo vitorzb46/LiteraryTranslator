@@ -47,7 +47,9 @@ public class OpenAiTranslatorTests
         var client = new FakeChatClient { Result = new(false, null, 0, 0, 0, "HTTP 401") };
         var translator = new OpenAiTranslator(client, "STABLE PREFIX");
 
-        Assert.False((await translator.TranslateAsync("Hello.")).Success);
+        var failed = await translator.TranslateAsync("Hello.");
+        Assert.False(failed.Success);
+        Assert.Equal("HTTP 401", failed.Error);
 
         client.Result = new(true, "   ", 1, 1, 0, null);
         Assert.False((await translator.TranslateAsync("Hello.")).Success);
