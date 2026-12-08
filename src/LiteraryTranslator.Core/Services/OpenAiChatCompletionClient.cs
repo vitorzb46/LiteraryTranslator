@@ -1,20 +1,18 @@
+using System.ClientModel;
 using System.ClientModel.Primitives;
-using AgentFrameworkToolkit.OpenAI;
 using OpenAI;
 using OpenAI.Chat;
 
 namespace LiteraryTranslator.Core.Services;
 
 /// <summary>
-/// S4-2/21: the AgentFrameworkToolkit.OpenAI adapter. The endpoint is custom so any OpenAI-compatible
-/// provider (OpenAI, DeepSeek, OpenRouter, Ollama, …) can be used; the usage numbers, including the
-/// cached input tokens, come back from the provider response.
+/// S4-2/21: the OpenAI adapter. The endpoint is custom so any OpenAI-compatible provider (OpenAI,
+/// DeepSeek, OpenRouter, Ollama, …) can be used; the usage numbers, including the cached input
+/// tokens, come back from the provider response. The transport is shared by the whole process;
+/// each client keeps its own key and endpoint.
 /// </summary>
 public sealed class OpenAiChatCompletionClient : IChatCompletionClient
 {
-    // Option D: one handler/HttpClient/transport for the whole process. Without this the toolkit
-    // builds a fresh HttpClient per GetClient, which loses connection reuse and socket keep-alive.
-    // The transport is key/endpoint-agnostic; each OpenAIClient keeps its own key and endpoint.
     private static readonly HttpClient SharedHttpClient = new(
         new SocketsHttpHandler
         {
@@ -34,13 +32,13 @@ public sealed class OpenAiChatCompletionClient : IChatCompletionClient
 
     public OpenAiChatCompletionClient(string apiKey, string endpoint, string model)
     {
-        var connection = new OpenAIConnection(apiKey)
+        var options = new OpenAIClientOptions
         {
-            Endpoint = endpoint,
+            Endpoint = new Uri(endpoint),
             NetworkTimeout = TimeSpan.FromSeconds(100),
-            AdditionalOpenAIClientOptions = options => options.Transport = SharedTransport
+            Transport = SharedTransport
         };
-        _client = connection.GetClient(_ => { });
+        _client = new OpenAIClient(new ApiKeyCredential(apiKey), options);
         _model = model;
     }
 
