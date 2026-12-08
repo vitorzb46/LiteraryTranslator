@@ -34,6 +34,41 @@ public sealed class TmRepository(AppDatabase db)
         return unit.Id;
     }
 
+    /// <summary>Imports many units in one connection and one transaction.</summary>
+    public void CreateMany(IReadOnlyList<TmUnit> units)
+    {
+        if (units.Count == 0)
+        {
+            return;
+        }
+
+        var owner = ResolveOwner(units[0].ProjectId);
+        using var connection = _db.Open();
+        using var transaction = connection.BeginTransaction();
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = """
+            INSERT INTO tm_units (project_id, source, target, source_normalized)
+            VALUES ($project, $source, $target, $normalized);
+            """;
+        var project = command.Parameters.Add("$project", SqliteType.Integer);
+        var source = command.Parameters.Add("$source", SqliteType.Text);
+        var target = command.Parameters.Add("$target", SqliteType.Text);
+        var normalized = command.Parameters.Add("$normalized", SqliteType.Text);
+
+        foreach (var unit in units)
+        {
+            project.Value = owner;
+            source.Value = unit.Source;
+            target.Value = unit.Target;
+            normalized.Value = TextSimilarity.Normalize(unit.Source);
+            command.ExecuteNonQuery();
+            unit.ProjectId = owner;
+        }
+
+        transaction.Commit();
+    }
+
     /// <summary>
     /// Returns the number of translation units stored for the given project.
     /// </summary>

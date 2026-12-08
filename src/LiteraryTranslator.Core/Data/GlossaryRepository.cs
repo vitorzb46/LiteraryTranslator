@@ -28,6 +28,41 @@ public sealed class GlossaryRepository
         return entry.Id;
     }
 
+    /// <summary>Imports many terms in one connection and one transaction.</summary>
+    public void CreateMany(IReadOnlyList<GlossaryEntry> entries)
+    {
+        if (entries.Count == 0)
+        {
+            return;
+        }
+
+        var owner = ResolveOwner(entries[0].ProjectId);
+        using var connection = _db.Open();
+        using var transaction = connection.BeginTransaction();
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = """
+            INSERT INTO glossary_entries (project_id, source, target, note)
+            VALUES ($project, $source, $target, $note);
+            """;
+        var project = command.Parameters.Add("$project", SqliteType.Integer);
+        var source = command.Parameters.Add("$source", SqliteType.Text);
+        var target = command.Parameters.Add("$target", SqliteType.Text);
+        var note = command.Parameters.Add("$note", SqliteType.Text);
+
+        foreach (var entry in entries)
+        {
+            project.Value = owner;
+            source.Value = entry.Source;
+            target.Value = entry.Target;
+            note.Value = entry.Note;
+            command.ExecuteNonQuery();
+            entry.ProjectId = owner;
+        }
+
+        transaction.Commit();
+    }
+
     public void Update(GlossaryEntry entry)
     {
         using var connection = _db.Open();

@@ -114,7 +114,7 @@ public sealed class ResourceImportService
         try
         {
             var document = LoadSecure(path);
-            var count = 0;
+            var units = new List<TmUnit>();
 
             foreach (var unit in document.Descendants("tu"))
             {
@@ -136,16 +136,16 @@ public sealed class ResourceImportService
                     continue;
                 }
 
-                _translationMemory.Create(new TmUnit
+                units.Add(new TmUnit
                 {
                     ProjectId = projectId,
                     Source = source.Trim(),
                     Target = target.Trim()
                 });
-                count++;
             }
 
-            return ResourceImportResult.Ok(0, count);
+            _translationMemory.CreateMany(units);
+            return ResourceImportResult.Ok(0, units.Count);
         }
         catch (XmlException exception)
         {
@@ -164,7 +164,7 @@ public sealed class ResourceImportService
         try
         {
             var document = LoadSecure(path);
-            var count = 0;
+            var entries = new List<GlossaryEntry>();
 
             foreach (var termEntry in document.Descendants("termEntry"))
             {
@@ -189,17 +189,17 @@ public sealed class ResourceImportService
                 var note = FindTermNote(langSets, targetLanguage)
                            ?? termEntry.Elements("descrip").FirstOrDefault()?.Value;
 
-                _glossary.Create(new GlossaryEntry
+                entries.Add(new GlossaryEntry
                 {
                     ProjectId = projectId,
                     Source = source.Trim(),
                     Target = target.Trim(),
                     Note = note?.Trim() ?? string.Empty
                 });
-                count++;
             }
 
-            return ResourceImportResult.Ok(count, 0);
+            _glossary.CreateMany(entries);
+            return ResourceImportResult.Ok(entries.Count, 0);
         }
         catch (XmlException exception)
         {
