@@ -1,3 +1,4 @@
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LiteraryTranslator.Core.Models;
@@ -34,7 +35,7 @@ public sealed partial class SegmentNoteViewModel : ObservableObject
 
     public bool Resolved { get; }
 
-    public string Meta => $"{Author} · {CreatedAt:dd/MM/yyyy HH:mm}";
+    public string Meta => $"{Author} · {CreatedAt.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)}";
 
     public string ResolveLabel => Resolved ? "Reabrir" : "Resolver";
 

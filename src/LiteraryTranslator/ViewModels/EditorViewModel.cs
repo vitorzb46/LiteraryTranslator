@@ -85,6 +85,9 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     private bool _hasTmSearch;
 
     [ObservableProperty]
+    private bool _hasTmSearchNoResults;
+
+    [ObservableProperty]
     private string _tmSearchSummary = string.Empty;
 
     [ObservableProperty]
@@ -237,6 +240,9 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     private string _fixedContext = string.Empty;
 
     [ObservableProperty]
+    private string _currencySymbol = string.Empty;
+
+    [ObservableProperty]
     private bool _isBusy;
 
     [ObservableProperty]
@@ -276,6 +282,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         _spellCheck = spellCheck ?? shell.SpellCheck;
         ProjectName = project.Name;
         FixedContext = project.FixedContext;
+        CurrencySymbol = project.CurrencySymbol;
 
         _debounceMs = project.AutoSaveDebounceMs;
         _selectedThresholdOption = TmThresholdOptions.FirstOrDefault(option => Math.Abs(option.Value - project.TmThreshold) < 0.001)
@@ -785,6 +792,25 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         ErrorMessage = null;
     }
 
+    [RelayCommand]
+    private void SaveCurrency()
+    {
+        var value = CurrencySymbol.Trim();
+        if (value.Length > 8)
+        {
+            ErrorMessage = "O símbolo da moeda deve ter até 8 caracteres.";
+            HasError = true;
+            return;
+        }
+
+        new ProjectSettingsService(_shell.Projects).SetCurrencySymbol(_project.Id, value);
+        _project.CurrencySymbol = value;
+        CurrencySymbol = value;
+        ErrorMessage = null;
+        HasError = false;
+        UpdateTranslationHints();
+    }
+
     private TranslationService BuildTranslationService()
     {
         if (_translationFactory is not null)
@@ -889,7 +915,9 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         HasUsage = project.Calls > 0 || session.Calls > 0;
         var sessionLabel = session.Calls == 1 ? "1 chamada" : $"{session.Calls} chamadas";
         var projectLabel = project.Calls == 1 ? "1 chamada" : $"{project.Calls} chamadas";
-        var currency = _shell.Settings.Get("currency_symbol") is { Length: > 0 } symbol ? symbol : "US$";
+        var currency = !string.IsNullOrWhiteSpace(_project.CurrencySymbol)
+            ? _project.CurrencySymbol
+            : (_shell.Settings.Get("currency_symbol") is { Length: > 0 } symbol ? symbol : "US$");
         UsageText = HasUsage
             ? $"sessão {sessionLabel} · {currency} {session.Cost:0.0000} · cache {session.CacheHitRate:P0} | " +
               $"projeto {projectLabel} · {currency} {project.Cost:0.0000} · cache {project.CacheHitRate:P0}"
@@ -1088,6 +1116,12 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         HasTmSuggestions = TmSuggestions.Count > 0;
+
+        // An import or a segment change must not leave the panel showing a stale search.
+        if (HasTmSearch)
+        {
+            SearchTm();
+        }
     }
 
     private void RefreshGlossary()
@@ -1343,6 +1377,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         HasTmSearchResults = TmSearchResults.Count > 0;
+        HasTmSearchNoResults = !HasTmSearchResults;
         TmSearchSummary = TmSearchResults.Count switch
         {
             0 => "Nenhuma entrada.",

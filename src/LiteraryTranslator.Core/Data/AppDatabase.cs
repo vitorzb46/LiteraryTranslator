@@ -62,6 +62,7 @@ public sealed class AppDatabase
         // Additive migrations for databases created before the columns existed.
         EnsureColumn(connection, "projects", "tm_threshold", "REAL NOT NULL DEFAULT 0.70");
         EnsureColumn(connection, "projects", "glossary_threshold", "REAL NOT NULL DEFAULT 0.85");
+        EnsureColumn(connection, "projects", "currency_symbol", "TEXT NOT NULL DEFAULT ''");
         EnsureColumn(connection, "tm_units", "source_normalized", "TEXT NOT NULL DEFAULT ''");
 
         using (var index = connection.CreateCommand())
@@ -165,6 +166,7 @@ public sealed class AppDatabase
             theme TEXT NOT NULL DEFAULT 'System',
             tm_threshold REAL NOT NULL DEFAULT 0.70,
             glossary_threshold REAL NOT NULL DEFAULT 0.85,
+            currency_symbol TEXT NOT NULL DEFAULT '',
             created_at TEXT NOT NULL
         );
 

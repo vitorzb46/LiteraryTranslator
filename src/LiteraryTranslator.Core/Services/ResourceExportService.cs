@@ -95,7 +95,7 @@ public sealed class ResourceExportService
             {
                 writer.WriteStartElement("termEntry");
                 WriteLangSet(writer, sourceLanguage, entry.Source);
-                WriteLangSet(writer, targetLanguage, entry.Target);
+                WriteLangSet(writer, targetLanguage, entry.Target, entry.Note);
                 writer.WriteEndElement();
             }
 
@@ -113,12 +113,17 @@ public sealed class ResourceExportService
 
     private const string XmlNamespace = "http://www.w3.org/XML/1998/namespace";
 
-    private static void WriteLangSet(XmlWriter writer, string language, string term)
+    private static void WriteLangSet(XmlWriter writer, string language, string term, string? note = null)
     {
         writer.WriteStartElement("langSet");
         writer.WriteAttributeString("xml", "lang", XmlNamespace, language);
         writer.WriteStartElement("tig");
         writer.WriteElementString("term", term);
+        if (!string.IsNullOrWhiteSpace(note))
+        {
+            writer.WriteElementString("descrip", note);
+        }
+
         writer.WriteEndElement();
         writer.WriteEndElement();
     }

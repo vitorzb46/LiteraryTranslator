@@ -198,6 +198,23 @@ public partial class EditorView : UserControl
         }
     }
 
+    private async void OnProjectPreferences(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not EditorViewModel viewModel)
+        {
+            return;
+        }
+
+        var owner = TopLevel.GetTopLevel(this) as Window;
+        if (owner is null)
+        {
+            return;
+        }
+
+        var window = new ProjectPreferencesWindow { DataContext = viewModel };
+        await window.ShowDialog(owner);
+    }
+
     private async void OnManageGlossary(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not EditorViewModel viewModel)

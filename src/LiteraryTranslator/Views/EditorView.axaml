@@ -166,6 +166,13 @@
                       <Button Classes="ghost" Content="Salvar contexto" Command="{Binding SaveContextCommand}"
                               HorizontalAlignment="Right" />
                     </StackPanel>
+
+                    <StackPanel Spacing="6">
+                      <TextBlock Text="Moeda (exibição de custo)" Classes="caption" />
+                      <TextBox Text="{Binding CurrencySymbol}" PlaceholderText="US$" />
+                      <Button Classes="ghost" Content="Salvar moeda" Command="{Binding SaveCurrencyCommand}"
+                              HorizontalAlignment="Right" />
+                    </StackPanel>
                   </StackPanel>
                 </Border>
               </Flyout>
@@ -407,6 +414,8 @@
           </TextBox>
           <TextBlock Text="{Binding TmSearchSummary}" Classes="caption"
                      IsVisible="{Binding HasTmSearch}" />
+          <TextBlock Text="Nenhuma entrada na TM para este termo." Classes="caption"
+                     TextWrapping="Wrap" IsVisible="{Binding HasTmSearchNoResults}" />
           <ItemsControl ItemsSource="{Binding TmSearchResults}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
@@ -577,8 +586,10 @@
                     </Grid>
                     <TextBlock Text="{Binding Text}" Classes="body" TextWrapping="Wrap" />
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                      <Button Classes="link" Content="{Binding ResolveLabel}" Command="{Binding ResolveCommand}" />
-                      <Button Classes="link" Content="Excluir" Command="{Binding DeleteCommand}" />
+                      <Button Classes="link" Content="{Binding ResolveLabel}" Command="{Binding ResolveCommand}"
+                              AutomationProperties.Name="{Binding ResolveLabel}" />
+                      <Button Classes="link" Content="Excluir" Command="{Binding DeleteCommand}"
+                              AutomationProperties.Name="Excluir nota" />
                     </StackPanel>
                   </StackPanel>
                 </Border>
@@ -631,6 +642,8 @@
         </Button>
         <Button Classes="ghost" Content="Gerenciar dicionário"
                 Click="OnManageGlossary" HorizontalAlignment="Center" />
+        <Button Classes="ghost" Content="Preferências do projeto"
+                Click="OnProjectPreferences" HorizontalAlignment="Center" />
       </StackPanel>
     </Border>
 

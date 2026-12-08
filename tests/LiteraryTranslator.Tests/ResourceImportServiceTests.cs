@@ -93,6 +93,33 @@ public class ResourceImportServiceTests : IDisposable
     }
 
     [Fact]
+    public void ImportGlossary_ReadsTheDescripNote()
+    {
+        var project = CreateProject();
+        var path = WriteTemp(".tbx", """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <martif type="TBX-Basic" xml:lang="en">
+              <text><body><termEntry>
+                <langSet xml:lang="en"><tig><term>moor</term></tig></langSet>
+                <langSet xml:lang="pt-BR"><tig><term>charneco</term><descrip>nota</descrip></tig></langSet>
+              </termEntry></body></text>
+            </martif>
+            """);
+
+        try
+        {
+            var result = Service().ImportGlossary(project.Id, path, "en", "pt-BR");
+
+            Assert.True(result.Success);
+            Assert.Equal("nota", new GlossaryRepository(_test.Db).GetByProject(project.Id).Single().Note);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void Validate_RejectsAFileWithTheWrongRoot()
     {
         var path = WriteTemp(".tmx", "<martif><text/></martif>");

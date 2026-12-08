@@ -27,6 +27,10 @@ public sealed class ProjectSettingsService
     public void SetFixedContext(long projectId, string? context)
         => _projects.UpdateFixedContext(projectId, context?.Trim() ?? string.Empty);
 
+    /// <summary>Per-project cost symbol; empty falls back to the global setting.</summary>
+    public void SetCurrencySymbol(long projectId, string? symbol)
+        => _projects.UpdateCurrencySymbol(projectId, symbol?.Trim() ?? string.Empty);
+
     public const double DefaultTmThreshold = 0.70;
     public const double MinTmThreshold = 0.30;
     public const double MaxTmThreshold = 1.00;

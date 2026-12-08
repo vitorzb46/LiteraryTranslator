@@ -186,11 +186,15 @@ public sealed class ResourceImportService
                     continue;
                 }
 
+                var note = FindTermNote(langSets, targetLanguage)
+                           ?? termEntry.Elements("descrip").FirstOrDefault()?.Value;
+
                 _glossary.Create(new GlossaryEntry
                 {
                     ProjectId = projectId,
                     Source = source.Trim(),
-                    Target = target.Trim()
+                    Target = target.Trim(),
+                    Note = note?.Trim() ?? string.Empty
                 });
                 count++;
             }
@@ -229,6 +233,13 @@ public sealed class ResourceImportService
     {
         var match = langSets.FirstOrDefault(langSet => LanguageMatches((string?)langSet.Attribute(XNamespace.Xml + "lang"), language));
         return match is null ? null : FirstTerm(match);
+    }
+
+    private static string? FindTermNote(IReadOnlyList<XElement> langSets, string language)
+    {
+        var match = langSets.FirstOrDefault(langSet =>
+            LanguageMatches((string?)langSet.Attribute(XNamespace.Xml + "lang"), language));
+        return match?.Elements("tig").SelectMany(tig => tig.Elements("descrip")).FirstOrDefault()?.Value;
     }
 
     private static string? FirstTerm(XElement langSet)

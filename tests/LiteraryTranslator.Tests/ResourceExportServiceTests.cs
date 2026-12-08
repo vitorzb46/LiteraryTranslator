@@ -26,6 +26,32 @@ public class ResourceExportServiceTests : IDisposable
     public void Dispose() => _test.Dispose();
 
     [Fact]
+    public void ExportGlossary_WritesTheDescripNote()
+    {
+        _glossary.Create(new GlossaryEntry
+        {
+            ProjectId = _project.Id,
+            Source = "moor",
+            Target = "charneco",
+            Note = "nota"
+        });
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".tbx");
+
+        try
+        {
+            Assert.True(_export.ExportGlossary(_project.Id, path, "en", "pt-BR").Success);
+            var text = File.ReadAllText(path);
+
+            Assert.Contains("<descrip>nota</descrip>", text);
+            Assert.Contains("<term>charneco</term>", text);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void MalformedTmx_FailsWithPositionAndImportsNothing()
     {
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".tmx");

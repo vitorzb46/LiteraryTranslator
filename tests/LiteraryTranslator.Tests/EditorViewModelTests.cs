@@ -506,6 +506,37 @@ public class EditorViewModelTests : IDisposable
     }
 
     [Fact]
+    public void TmSearch_ShowsNoResultsAndRefreshesAfterImport()
+    {
+        using var editor = CreateEditor();
+        editor.TmSearchText = "Hello";
+        editor.SearchTmCommand.Execute(null);
+
+        Assert.True(editor.HasTmSearch);
+        Assert.True(editor.HasTmSearchNoResults);
+
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".tmx");
+        File.WriteAllText(path, """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <tmx version="1.4"><body><tu>
+              <tuv xml:lang="en"><seg>Hello</seg></tuv>
+              <tuv xml:lang="pt-BR"><seg>Olá</seg></tuv>
+            </tu></body></tmx>
+            """);
+
+        try
+        {
+            Assert.True(editor.ImportResources(path).Success);
+            Assert.True(editor.HasTmSearchResults);
+            Assert.False(editor.HasTmSearchNoResults);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void SearchResults_AreClearedWhenTheTargetChanges()
     {
         using var editor = CreateEditor();

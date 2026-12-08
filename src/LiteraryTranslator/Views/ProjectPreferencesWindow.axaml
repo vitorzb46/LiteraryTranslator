@@ -1,0 +1,83 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="LiteraryTranslator.Views.ProjectPreferencesWindow"
+        x:CompileBindings="False"
+        Title="Preferências do projeto"
+        Width="420" Height="640"
+        MinWidth="360" MinHeight="420"
+        WindowStartupLocation="CenterOwner">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <Border Classes="card" Margin="20">
+      <StackPanel Spacing="12">
+        <TextBlock Text="PROJETO" Classes="section" />
+
+        <StackPanel Spacing="6">
+          <TextBlock Text="Autosave (debounce)" Classes="caption" />
+          <ComboBox ItemsSource="{Binding DebounceOptions}"
+                    SelectedItem="{Binding DebounceMs}"
+                    MinWidth="110"
+                    ToolTip.Tip="Tempo de debounce do autosave (ms)" />
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+          <TextBlock Text="Segmentação" Classes="caption" />
+          <ComboBox ItemsSource="{Binding SegmentationOptions}"
+                    SelectedItem="{Binding SelectedSegmentationOption}"
+                    MinWidth="160"
+                    ToolTip.Tip="Modo de segmentação de novos capítulos">
+            <ComboBox.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding Label}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <TextBlock Text="Aplica-se a capítulos novos." Classes="caption" />
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+          <TextBlock Text="Sensibilidade da TM" Classes="caption" />
+          <ComboBox ItemsSource="{Binding TmThresholdOptions}"
+                    SelectedItem="{Binding SelectedThresholdOption}"
+                    MinWidth="110"
+                    ToolTip.Tip="Score mínimo para sugerir um trecho da memória">
+            <ComboBox.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding Label}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+          <TextBlock Text="Sensibilidade do dicionário" Classes="caption" />
+          <ComboBox ItemsSource="{Binding GlossaryThresholdOptions}"
+                    SelectedItem="{Binding SelectedGlossaryThresholdOption}"
+                    MinWidth="110"
+                    ToolTip.Tip="Score mínimo do Jaro-Winkler para sugerir um termo">
+            <ComboBox.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding Label}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+          <TextBlock Text="Contexto adicional" Classes="caption" />
+          <TextBox Text="{Binding FixedContext}" AcceptsReturn="True" Height="80" TextWrapping="Wrap" />
+          <Button Classes="ghost" Content="Salvar contexto" Command="{Binding SaveContextCommand}"
+                  HorizontalAlignment="Right" />
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+          <TextBlock Text="Moeda (exibição de custo)" Classes="caption" />
+          <TextBox Text="{Binding CurrencySymbol}" PlaceholderText="US$" />
+          <Button Classes="ghost" Content="Salvar moeda" Command="{Binding SaveCurrencyCommand}"
+                  HorizontalAlignment="Right" />
+        </StackPanel>
+
+        <Button Classes="primary" Content="Fechar" Click="OnClose" HorizontalAlignment="Right" />
+      </StackPanel>
+    </Border>
+  </ScrollViewer>
+</Window>

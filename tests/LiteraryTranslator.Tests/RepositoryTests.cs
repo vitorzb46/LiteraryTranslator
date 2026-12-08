@@ -197,6 +197,20 @@ public class RepositoryTests : IDisposable
     }
 
     [Fact]
+    public void ProjectCurrency_RoundtripsAndUpdates()
+    {
+        var projects = new ProjectRepository(_test.Db);
+        var project = new Project { Name = "A", CurrencySymbol = "R$" };
+        projects.Create(project);
+
+        Assert.Equal("R$", projects.Get(project.Id)!.CurrencySymbol);
+
+        new ProjectSettingsService(projects).SetCurrencySymbol(project.Id, "€");
+
+        Assert.Equal("€", projects.Get(project.Id)!.CurrencySymbol);
+    }
+
+    [Fact]
     public void SearchText_ContextIsCappedAtOneHundredCharacters()
     {
         var projects = new ProjectRepository(_test.Db);

@@ -6,7 +6,7 @@ namespace LiteraryTranslator.Core.Data;
 public sealed class ProjectRepository
 {
     private const string SelectColumns =
-        "id, name, source_lang, target_lang, segmentation_mode, fixed_context, autosave_debounce_ms, theme, tm_threshold, glossary_threshold, created_at";
+        "id, name, source_lang, target_lang, segmentation_mode, fixed_context, autosave_debounce_ms, theme, tm_threshold, glossary_threshold, currency_symbol, created_at";
 
     private readonly AppDatabase _db;
 
@@ -17,8 +17,8 @@ public sealed class ProjectRepository
         using var connection = _db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            INSERT INTO projects (name, source_lang, target_lang, segmentation_mode, fixed_context, autosave_debounce_ms, theme, tm_threshold, glossary_threshold, created_at)
-            VALUES ($name, $src, $tgt, $seg, $ctx, $deb, $theme, $threshold, $glossaryThreshold, $created);
+            INSERT INTO projects (name, source_lang, target_lang, segmentation_mode, fixed_context, autosave_debounce_ms, theme, tm_threshold, glossary_threshold, currency_symbol, created_at)
+            VALUES ($name, $src, $tgt, $seg, $ctx, $deb, $theme, $threshold, $glossaryThreshold, $currency, $created);
             SELECT last_insert_rowid();
             """;
         command.Parameters.AddWithValue("$name", project.Name);
@@ -30,6 +30,7 @@ public sealed class ProjectRepository
         command.Parameters.AddWithValue("$theme", project.Theme);
         command.Parameters.AddWithValue("$threshold", project.TmThreshold);
         command.Parameters.AddWithValue("$glossaryThreshold", project.GlossaryThreshold);
+        command.Parameters.AddWithValue("$currency", project.CurrencySymbol);
         command.Parameters.AddWithValue("$created", project.CreatedAt.ToString("O"));
 
         project.Id = (long)(command.ExecuteScalar() ?? 0L);
@@ -104,6 +105,16 @@ public sealed class ProjectRepository
         command.ExecuteNonQuery();
     }
 
+    public void UpdateCurrencySymbol(long id, string symbol)
+    {
+        using var connection = _db.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE projects SET currency_symbol = $symbol WHERE id = $id;";
+        command.Parameters.AddWithValue("$symbol", symbol);
+        command.Parameters.AddWithValue("$id", id);
+        command.ExecuteNonQuery();
+    }
+
     public void UpdateThreshold(long id, double threshold)
     {
         using var connection = _db.Open();
@@ -126,6 +137,7 @@ public sealed class ProjectRepository
         Theme = reader.GetString(7),
         TmThreshold = reader.GetDouble(8),
         GlossaryThreshold = reader.GetDouble(9),
-        CreatedAt = DateTimeOffset.Parse(reader.GetString(10))
+        CurrencySymbol = reader.GetString(10),
+        CreatedAt = DateTimeOffset.Parse(reader.GetString(11))
     };
 }
