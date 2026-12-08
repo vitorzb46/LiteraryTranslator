@@ -28,7 +28,7 @@ O estado exato e as pendências de aceitação ficam em [`.specs/STATE.md`](.spe
 - **Notas por segmento**: adicionar, resolver/reabrir e excluir, com autor/data; indicador na lista de segmentos e painel NOTAS no editor.
 - **Busca no capítulo**: flyout no toolbar ou `Ctrl+F`, ocorrências com 60 caracteres de contexto e indicação original/traduzido; clicar seleciona o segmento e destaca o termo no editor.
 - **Localizar e substituir**: flyout no toolbar ou `Ctrl+H`, escopo original/traduzido, "Substituir tudo" com contagem e "Substituir" uma a uma com confirmação.
-- **Atalhos do editor**: `Ctrl+S` (flush), `Ctrl+Enter` (traduzir), `Ctrl+K` (QA), `Ctrl+F`/`Ctrl+H` (busca/replace) e `Alt+↑`/`Alt+↓` (navegar com flush). O núcleo Hunspell (ortografia) já está pronto; falta a UI de sublinhado.
+- **Atalhos do editor**: `Ctrl+S` (flush), `Ctrl+Enter` (traduzir), `Ctrl+K` (QA), `Ctrl+F`/`Ctrl+H` (busca/replace) e `Alt+↑`/`Alt+↓` (navegar com flush), disponíveis em todo o editor.
 - **Verificação gramatical**: botão “Gramática” envia o target à LLM configurada e mostra as sugestões; offline/sem provedor responde “Verificação gramatical indisponível”.
 - **Ortografia**: sublinhado vermelho no target via Hunspell (dicionários em `%LocalAppData%\LiteraryTranslator\Dictionaries`), menu de contexto com até 5 sugestões e “Adicionar ao dicionário”; sem dicionário, avisa e não sublinha.
 - **Busca na TM**: procura em source/target, contexto de até 100 caracteres, score decrescente (50 resultados) e "Usar" para aplicar a tradução.

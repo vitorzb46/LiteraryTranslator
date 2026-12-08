@@ -140,7 +140,7 @@ Três commits do usuário, sem testes novos e sem alteração em `.specs`:
 
 ## Próximo passo
 
-1. Review do S8 com subagente.
+1. Re-review do S8 com subagente.
 
 ## Build, run, test
 
@@ -284,9 +284,14 @@ estilo DOCX, entidades `&lt;` no texto, export só com o ordinal) e os slices S4
 - [x] **S8-4** (`b5d77b8`): UI de ortografia — sublinhado vermelho via `SpellCheckTextBox` (Render
   sobre o `TextPresenter`, acompanha wrap/scroll), menu de contexto com até 5 sugestões +
   “Adicionar ao dicionário” (+ recortar/copiar/colar) e aviso de dicionário ausente; 236 testes.
+- **Review S8 (2026-12-07):** REPROVADO por B1 (sublinhado abaixo do template; o fundo focado do Fluent
+  o escondia), B2 (sublinhado não acompanhava o scroll), B3 (gramática usava `IsOffline` cacheado), B4
+  (atalhos não globais; `Ctrl+Enter`/`Alt+↑/↓` falhavam fora do target) e B5 (`SpellErrors` obsoleto
+  após undo/replace). Fix pass `afc2cf6` (overlay acima do template, `LayoutUpdated` no scroll, offline
+  relido, atalhos em túnel, `RefreshSpelling` no undo/replace e validação em `ReplaceWord`); 236 testes.
 
 > S8 completo (S8-1..S8-4): ortografia Hunspell com sublinhado/menu, gramática sob demanda e
-> atalhos; review pendente.
+> atalhos; review REPROVADO com fix pass aplicado — re-review pendente.
 
 ## Não repetir
 
