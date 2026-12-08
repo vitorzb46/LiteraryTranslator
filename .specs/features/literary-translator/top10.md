@@ -50,15 +50,20 @@ Adiados: R2-06 (UI) e R2-10 (cache), que viraram R3-01/R3-02.
 - [x] **R7-10 (P2-24)** — Reutilizar/Editar/Nova tradução desabilitados durante `IsBusy`.
 - [ ] **R7-02..R7-07, R7-09** — adiados para a rodada 8 (headless, agendador, TM perf, estatísticas, docs, preferências sem capítulo, `ATTACH` ro).
 
-## Rodada 8 — próximo Top 10
+## Rodada 8 — concluída parcialmente (`8d50c84`)
 
-1. **R8-01 (R7-02, P4-01)** — testes headless (Avalonia.Headless.XUnit) do overlay, túnel e menu; [ ] código, [ ] teste, [ ] commit.
-2. **R8-02 (R7-03, P2-25)** — teste do agendador diário com relógio injetado; [ ] código, [ ] teste, [ ] commit.
-3. **R8-03 (R7-04, P3-05)** — busca na TM sem carregar a TM inteira; [ ] código, [ ] teste, [ ] commit.
-4. **R8-04 (R7-05, P2-33)** — estatísticas sem recálculo por tecla e percentual único; [ ] código, [ ] teste, [ ] commit.
-5. **R8-05 (R7-06, P4-02)** — drift restante de docs/comentários; [ ] código, [ ] teste, [ ] commit.
-6. **R8-06 (R7-07, P2-01)** — preferências/contexto do projeto sem capítulo; [ ] código, [ ] teste, [ ] commit.
-7. **R8-07 (R7-09, P2-27)** — `ATTACH` do snapshot em modo somente leitura (exige URI/`uri=true` ou cópia por conexão ro); [ ] código, [ ] teste, [ ] commit.
-8. **R8-08 (P2-28)** — TBX preservar a nota (`<descrip>`) no export; [ ] código, [ ] teste, [ ] commit.
-9. **R8-09 (P2-31)** — busca na TM: estado vazio e re-busca após importar TMX/TBX; [ ] código, [ ] teste, [ ] commit.
-10. **R8-10 (P2-32)** — notas: datas com `InvariantCulture` e acessibilidade; [ ] código, [ ] teste, [ ] commit.
+- [x] **R8-01 (P4-01)** — projeto `LiteraryTranslator.HeadlessTests` (xunit v3 isolado, `Avalonia.Headless.XUnit`): 3 testes — `Alt+↓` navega, `IsBusy` bloqueia, overlay/hit-test do menu (`ErrorAtCaret` sobre a palavra e nulo fora dela). `CaptureRenderedFrame` retorna nulo neste ambiente, então não há asserção de pixels; o template/layout e a lógica do menu são exercitados. Suíte principal segue 254/254.
+- [ ] **R8-02..R8-10** — adiados para a rodada 9.
+
+## Rodada 9 — próximo Top 10
+
+1. **R9-01 (R8-02, P2-25)** — teste do agendador diário com relógio injetado; [ ] código, [ ] teste, [ ] commit.
+2. **R9-02 (R8-03, P3-05)** — busca na TM sem carregar a TM inteira; [ ] código, [ ] teste, [ ] commit.
+3. **R9-03 (R8-04, P2-33)** — estatísticas sem recálculo por tecla e percentual único; [ ] código, [ ] teste, [ ] commit.
+4. **R9-04 (R8-05, P4-02)** — drift restante de docs/comentários; [ ] código, [ ] teste, [ ] commit.
+5. **R9-05 (R8-06, P2-01)** — preferências/contexto do projeto sem capítulo; [ ] código, [ ] teste, [ ] commit.
+6. **R9-06 (R8-07, P2-27)** — `ATTACH` do snapshot em modo somente leitura; [ ] código, [ ] teste, [ ] commit.
+7. **R9-07 (R8-08, P2-28)** — TBX preservar a nota (`<descrip>`) no export; [ ] código, [ ] teste, [ ] commit.
+8. **R9-08 (R8-09, P2-31)** — busca na TM: estado vazio e re-busca após importar TMX/TBX; [ ] código, [ ] teste, [ ] commit.
+9. **R9-09 (R8-10, P2-32)** — notas: datas com `InvariantCulture` e acessibilidade; [ ] código, [ ] teste, [ ] commit.
+10. **R9-10 (P2-34)** — export `<u>`/combinação de tags: testes; [ ] código, [ ] teste, [ ] commit.
