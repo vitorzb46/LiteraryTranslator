@@ -1085,7 +1085,6 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         HasGrammarResult = false;
         GrammarMessage = string.Empty;
         var segment = _segments[_currentIndex];
-        _glossaryMatches = GlossaryMatcher.Find(_glossary, segment.Source, _project.GlossaryThreshold);
         _suppress = true;
         SourceText = segment.Source;
         TargetText = segment.Target;
@@ -1096,6 +1095,24 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         _undo.Reset(segment.Target);
         NewNoteText = string.Empty;
         CurrentSegmentNumber = _currentIndex + 1;
+        RefreshPanels();
+    }
+
+    /// <summary>
+    /// One list for every panel that depends on the current segment and its text. Edit paths call
+    /// this instead of hand-picking a subset, so a source change cannot leave the TM/glossary stale.
+    /// </summary>
+    private void RefreshPanels()
+    {
+        if (_segments.Count > 0)
+        {
+            _glossaryMatches = GlossaryMatcher.Find(_glossary, _segments[_currentIndex].Source, _project.GlossaryThreshold);
+        }
+        else
+        {
+            _glossaryMatches = Array.Empty<GlossaryMatch>();
+        }
+
         UpdateProgress();
         RefreshTm();
         RefreshGlossary();
@@ -1267,9 +1284,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         SyncStatusOption(segment.Status);
         SyncCurrentRow(segment);
         ScheduleSave();
-        UpdateProgress();
-        RefreshQa();
-        RefreshSpelling();
+        RefreshPanels();
 
         if (HasSearched)
         {
@@ -1522,8 +1537,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
             SelectedRow = SegmentRows.Count > _currentIndex ? SegmentRows[_currentIndex] : null;
             SourceText = _segments.Count > 0 ? _segments[_currentIndex].Source : string.Empty;
             _suppress = false;
-            UpdateProgress();
-            RefreshQa();
+            RefreshPanels();
         }
         else
         {
@@ -1536,9 +1550,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
             TargetText = _segments.Count > 0 ? _segments[_currentIndex].Target : string.Empty;
             _suppress = false;
             SyncStatusOption(_segments.Count > 0 ? _segments[_currentIndex].Status : SegmentStatus.Empty);
-            UpdateProgress();
-            RefreshQa();
-            RefreshSpelling();
+            RefreshPanels();
         }
 
         if (!string.IsNullOrWhiteSpace(SearchText))

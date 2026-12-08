@@ -714,6 +714,27 @@ public class EditorViewModelTests : IDisposable
     }
 
     [Fact]
+    public void ReplaceAll_InTheSource_RefreshesTheGlossaryPanel()
+    {
+        _shell.Glossary.Create(new GlossaryEntry
+        {
+            ProjectId = _project.Id,
+            Source = "Parágrafo",
+            Target = "Paragraph"
+        });
+        using var editor = CreateEditor();
+        editor.ReloadGlossary();
+        Assert.True(editor.HasGlossaryHits);
+
+        editor.SelectedReplaceScope = "Original";
+        editor.ReplaceFind = "Parágrafo";
+        editor.ReplaceWith = "Bloco";
+        editor.ReplaceAllCommand.Execute(null);
+
+        Assert.False(editor.HasGlossaryHits);
+    }
+
+    [Fact]
     public void ReplaceAll_InTheSource_RefreshesTheStatistics()
     {
         using var editor = CreateEditor();
