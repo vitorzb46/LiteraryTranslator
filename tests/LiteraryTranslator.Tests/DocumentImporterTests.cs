@@ -15,7 +15,7 @@ public class DocumentImporterTests
             var result = DocumentImporter.ReadTxt(path);
 
             Assert.True(result.Success);
-            Assert.Contains("Parágrafo A", result.Text);
+            Assert.Equal("Parágrafo A\n\nParágrafo B", result.Text);
         }
         finally
         {
@@ -65,5 +65,6 @@ public class DocumentImporterTests
         var result = DocumentImporter.ReadTxt(System.IO.Path.Combine(System.IO.Path.GetTempPath(), Guid.NewGuid() + ".txt"));
 
         Assert.False(result.Success);
+        Assert.Equal("Arquivo não encontrado.", result.Error);
     }
 }

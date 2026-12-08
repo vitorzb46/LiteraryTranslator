@@ -52,7 +52,7 @@ public class BilingualExporterTests : IDisposable
         var html = File.ReadAllText(path);
 
         // Header + original cell + the empty target now showing the source (AD-021).
-        Assert.Equal(3, html.Split("Original").Length - 1);
+        Assert.Contains("<tr><td>Original</td><td>Original</td></tr>", html);
     }
 
     [Fact]
@@ -129,7 +129,8 @@ public class BilingualExporterTests : IDisposable
 
             Assert.False(htmlResult.Success);
             Assert.False(docxResult.Success);
-            Assert.Contains("1", htmlResult.Error!);
+            Assert.Equal("Tags não pareadas ou cruzadas nos segmentos: 1.", htmlResult.Error);
+            Assert.Equal("Tags não pareadas ou cruzadas nos segmentos: 1.", docxResult.Error);
             Assert.False(File.Exists(html));
             Assert.False(File.Exists(docx));
         }

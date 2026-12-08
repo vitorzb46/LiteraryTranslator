@@ -87,6 +87,11 @@ public class BackupViewModelTests : IDisposable
         Assert.True(File.Exists(path));
         Assert.True(viewModel.ImportLtrProjFrom(path));
         Assert.Equal(2, _shell.Projects.GetAll().Count);
+
+        var imported = _shell.Projects.GetAll().Single(project => project.Id != _project.Id);
+        Assert.Equal("Obra", imported.Name);
+        var chapter = _shell.Chapters.GetByProject(imported.Id).Single();
+        Assert.Equal("Olá.", _shell.Segments.GetByChapter(chapter.Id).Single().Target);
     }
 
     [Fact]
@@ -101,5 +106,10 @@ public class BackupViewModelTests : IDisposable
 
         Assert.True(viewModel.RestoreFrom(database));
         Assert.Equal(2, _shell.Projects.GetAll().Count);
+
+        var imported = _shell.Projects.GetAll().Single(project => project.Id != _project.Id);
+        Assert.Equal("Obra", imported.Name);
+        var chapter = Assert.Single(_shell.Chapters.GetByProject(imported.Id));
+        Assert.Equal("Olá.", _shell.Segments.GetByChapter(chapter.Id).Single().Target);
     }
 }

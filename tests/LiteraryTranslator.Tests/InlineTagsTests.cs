@@ -38,6 +38,7 @@ public class InlineTagsTests
         var result = InlineTags.Wrap("abc", 1, 0, InlineTags.Underline);
 
         Assert.Equal("a<u></u>bc", result.Text);
+        Assert.Equal(4, result.Caret);
     }
 
     [Fact]
@@ -49,8 +50,8 @@ public class InlineTagsTests
     [Fact]
     public void Validate_RejectsUnpairedAndCrossedTags()
     {
-        Assert.NotEmpty(InlineTags.Validate("<b>x"));
-        Assert.NotEmpty(InlineTags.Validate("<b>x<i>y</b></i>"));
+        Assert.Equal(new InlineTagError(0, "b", "<b> sem fechamento"), Assert.Single(InlineTags.Validate("<b>x")));
+        Assert.Equal(new InlineTagError(8, "b", "</b> cruza <i>"), InlineTags.Validate("<b>x<i>y</b></i>")[0]);
     }
 
     [Fact]

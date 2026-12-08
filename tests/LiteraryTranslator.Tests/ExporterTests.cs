@@ -25,9 +25,7 @@ public class ExporterTests
             var result = TxtExporter.Export(segments, path);
 
             Assert.True(result.Success);
-            var text = File.ReadAllText(path);
-            Assert.Contains("Olá mundo <3", text);
-            Assert.Contains("Segundo.", text);
+            Assert.Equal("Olá mundo <3\n\nSegundo.", File.ReadAllText(path));
         }
         finally
         {
@@ -90,7 +88,8 @@ public class ExporterTests
             var result = DocxExporter.Export(segments, path);
 
             Assert.False(result.Success);
-            Assert.Contains("Tags", result.Error);
+            Assert.Equal("Tags não pareadas ou cruzadas nos segmentos: 1.", result.Error);
+            Assert.False(File.Exists(path));
         }
         finally
         {
