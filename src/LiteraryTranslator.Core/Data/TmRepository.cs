@@ -85,9 +85,33 @@ public sealed class TmRepository(AppDatabase db)
         }
 
         var normalized = TextSimilarity.Normalize(needle);
+        var owner = ResolveOwner(projectId);
         var hits = new List<TmTextHit>();
-        foreach (var unit in GetByProject(projectId))
+
+        // Filter in SQL: a project may hold a large TM and the panel only needs the matches.
+        using var connection = _db.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT id, project_id, source, target
+            FROM tm_units
+            WHERE project_id = $project
+              AND (source LIKE $like ESCAPE '\' OR target LIKE $like ESCAPE '\')
+            ORDER BY id
+            LIMIT 500;
+            """;
+        command.Parameters.AddWithValue("$project", owner);
+        command.Parameters.AddWithValue("$like", "%" + EscapeLike(needle) + "%");
+        using var reader = command.ExecuteReader();
+
+        while (reader.Read())
         {
+            var unit = new TmUnit
+            {
+                Id = reader.GetInt64(0),
+                ProjectId = reader.GetInt64(1),
+                Source = reader.GetString(2),
+                Target = reader.GetString(3)
+            };
             var sourceIndex = unit.Source.IndexOf(needle, StringComparison.OrdinalIgnoreCase);
             var targetIndex = unit.Target.IndexOf(needle, StringComparison.OrdinalIgnoreCase);
             if (sourceIndex < 0 && targetIndex < 0)
@@ -111,6 +135,9 @@ public sealed class TmRepository(AppDatabase db)
             .ThenBy(hit => hit.Unit.Id)
             .Take(max)];
     }
+
+    private static string EscapeLike(string value)
+        => value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
 
     private static string BuildContext(string text, string term, int index)
     {

@@ -217,6 +217,21 @@ public class RepositoryTests : IDisposable
     }
 
     [Fact]
+    public void SearchText_EscapesLikeWildcards()
+    {
+        var projects = new ProjectRepository(_test.Db);
+        var tm = new TmRepository(_test.Db);
+        var project = new Project { Name = "A" };
+        projects.Create(project);
+        tm.Create(new TmUnit { ProjectId = project.Id, Source = "100% sure", Target = "x" });
+        tm.Create(new TmUnit { ProjectId = project.Id, Source = "1000 sure", Target = "y" });
+
+        var hit = Assert.Single(tm.SearchText(project.Id, "%"));
+
+        Assert.Equal("100% sure", hit.Unit.Source);
+    }
+
+    [Fact]
     public void SearchText_LimitsToFiftyResults()
     {
         var projects = new ProjectRepository(_test.Db);
