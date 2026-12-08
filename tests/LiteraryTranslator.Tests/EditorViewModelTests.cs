@@ -471,6 +471,7 @@ public class EditorViewModelTests : IDisposable
         {
             using var editor = CreateEditor(spellCheck: new SpellCheckService(directory));
             editor.TargetText = "casa mundoo";
+            editor.RefreshSpellingNow();
 
             var error = Assert.Single(editor.SpellErrors);
             Assert.Equal("mundoo", error.Word);
@@ -492,6 +493,7 @@ public class EditorViewModelTests : IDisposable
         {
             using var editor = CreateEditor(spellCheck: new SpellCheckService(directory));
             editor.TargetText = "casa";
+            editor.RefreshSpellingNow();
 
             Assert.True(editor.IsSpellDictionaryMissing);
             Assert.Contains("não instalado", editor.SpellDictionaryMessage);

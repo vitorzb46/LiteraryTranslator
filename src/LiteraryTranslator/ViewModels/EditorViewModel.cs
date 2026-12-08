@@ -24,6 +24,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     private readonly SpellCheckService _spellCheck;
     private long _saveStateVersion;
     private CancellationTokenSource? _translationCts;
+    private readonly DispatcherTimer _spellTimer;
     private Chapter? _loadedChapter;
     private readonly UndoStack _undo = new();
     private readonly AutosaveCoordinator _autosave;
@@ -286,6 +287,12 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         _autosave.StateChanged += (_, state) => SetSaveState(state);
 
         _glossary = shell.Glossary.GetByProject(project.Id);
+        _spellTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+        _spellTimer.Tick += (_, _) =>
+        {
+            _spellTimer.Stop();
+            RefreshSpelling();
+        };
         SaveState = "Salvo";
         ReloadChapters();
         UpdateTranslationHints();
@@ -468,6 +475,19 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         }
     }
 
+    private void ScheduleSpelling()
+    {
+        _spellTimer.Stop();
+        _spellTimer.Start();
+    }
+
+    /// <summary>Flushes the debounced spelling pass (tests and immediate callers).</summary>
+    public void RefreshSpellingNow()
+    {
+        _spellTimer.Stop();
+        RefreshSpelling();
+    }
+
     private void RefreshSpelling()
     {
         var result = _spellCheck.Check(TargetText, _project.TargetLanguage);
@@ -509,6 +529,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     {
         _translationCts?.Cancel();
         _translationCts?.Dispose();
+        _spellTimer.Stop();
         _autosave.Dispose();
     }
 
@@ -603,7 +624,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         ScheduleSave();
         UpdateProgress();
         RefreshQa();
-        RefreshSpelling();
+        ScheduleSpelling();
 
         if (HasSearched)
         {
