@@ -27,13 +27,5 @@ public static class AppPaths
     }
 
     /// <summary>Default backup folder; the user can point it elsewhere in the backup window.</summary>
-    public static string BackupDirectory
-    {
-        get
-        {
-            var directory = Path.Combine(DataDirectory, "Backups");
-            Directory.CreateDirectory(directory);
-            return directory;
-        }
-    }
+    public static string BackupDirectory => Path.Combine(DataDirectory, "Backups");
 }
