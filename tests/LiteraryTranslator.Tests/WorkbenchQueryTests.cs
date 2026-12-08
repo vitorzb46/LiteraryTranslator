@@ -105,9 +105,11 @@ public class WorkbenchQueryTests : IDisposable
     [Fact]
     public void GlossaryMatcher_RequiresHigherScoreForShortTerms()
     {
-        var entries = new List<GlossaryEntry> { new() { Source = "cão", Target = "dog" } };
+        var entries = new List<GlossaryEntry> { new() { Source = "mar", Target = "sea" } };
 
-        Assert.Empty(GlossaryMatcher.Find(entries, "cai"));
+        // ~0.8667 lies between the default 0.85 threshold and the 0.90 short-term threshold.
+        Assert.Equal(0.8667, TextSimilarity.JaroWinkler("mar", "marxist"), 4);
+        Assert.Empty(GlossaryMatcher.Find(entries, "marxist"));
     }
 
     [Fact]

@@ -1,6 +1,9 @@
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Wordprocessing;
 using LiteraryTranslator.Core.Models;
 using LiteraryTranslator.Core.Services;
 using LiteraryTranslator.ViewModels;
+using System.Globalization;
 using Xunit;
 
 namespace LiteraryTranslator.Tests;
@@ -125,8 +128,10 @@ public class EditorViewModelTests : IDisposable
 
         editor.RunChapterQaCommand.Execute(null);
 
-        Assert.True(editor.HasChapterQa);
-        Assert.Contains(editor.ChapterQaGroups, group => group.Title.Length > 0);
+        var group = Assert.Single(editor.ChapterQaGroups);
+        Assert.Equal("Vazio/não traduzido", group.Title);
+        Assert.Equal(2, group.Count);
+        Assert.Equal("2 aviso(s) em 1 categoria(s)", editor.ChapterQaSummary);
     }
 
     [Fact]
@@ -304,11 +309,21 @@ public class EditorViewModelTests : IDisposable
     [Fact]
     public void UsageText_ShowsSessionAndProject()
     {
-        _shell.UsageService.Record(_project, new LlmProvider { Name = "P", Model = "m" }, 100, 50, 40);
-        using var editor = CreateEditor();
+        var previousCulture = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("pt-BR");
+        try
+        {
+            _shell.UsageService.Record(_project, new LlmProvider { Name = "P", Model = "m" }, 100, 50, 40);
+            using var editor = CreateEditor();
 
-        Assert.Contains("sessão", editor.UsageText);
-        Assert.Contains("projeto", editor.UsageText);
+            Assert.Equal(
+                "sessão 1 chamada · US$ 0,0000 · cache 40% | projeto 1 chamada · US$ 0,0000 · cache 40%",
+                editor.UsageText);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previousCulture;
+        }
     }
 
     [Fact]
@@ -723,7 +738,20 @@ public class EditorViewModelTests : IDisposable
             editor.SelectedBilingualLayout = "Intercalado";
 
             Assert.True(editor.ExportBilingual(path).Success);
-            Assert.True(File.Exists(path));
+
+            using var document = WordprocessingDocument.Open(path, false);
+            var paragraphs = document.MainDocumentPart!.Document!.Body!.Elements<Paragraph>()
+                .Select(paragraph => paragraph.InnerText)
+                .ToList();
+            Assert.Equal(
+                new[]
+                {
+                    "Original: Parágrafo A.",
+                    "Tradução: Parágrafo A.",
+                    "Original: Parágrafo B.",
+                    "Tradução: Parágrafo B."
+                },
+                paragraphs);
         }
         finally
         {

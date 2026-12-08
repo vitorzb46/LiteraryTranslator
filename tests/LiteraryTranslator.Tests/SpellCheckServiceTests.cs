@@ -54,7 +54,7 @@ public class SpellCheckServiceTests : IDisposable
 
         var suggestions = service.Suggest("pt-BR", "mundoo", 5);
 
-        Assert.True(suggestions.Count <= 5);
+        Assert.Equal(new[] { "mundo" }, suggestions);
     }
 
     [Fact]
