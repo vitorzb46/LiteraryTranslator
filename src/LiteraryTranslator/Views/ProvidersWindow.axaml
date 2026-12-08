@@ -33,7 +33,7 @@
         </ListBox>
 
         <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" Margin="10">
-          <Button Classes="ghost" Content="Editar" Command="{Binding EditCommand}" />
+          <Button Classes="ghost" Content="Editar" Click="OnEditClick" />
           <Button Classes="ghost" Content="Ativar" Command="{Binding SetActiveCommand}" />
           <Button Classes="ghost" Content="Excluir" Command="{Binding DeleteCommand}" />
         </StackPanel>
@@ -41,10 +41,11 @@
     </Border>
 
     <Border Grid.Row="2" Classes="card" IsVisible="{Binding IsEditing}">
+      <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="420">
       <StackPanel Spacing="8">
         <TextBlock Text="Provedor" Classes="section" />
         <TextBlock Text="Nome" Classes="caption" />
-        <TextBox Text="{Binding Name}" />
+        <TextBox x:Name="NameBox" Text="{Binding Name}" />
         <TextBlock Text="Endpoint (URL base)" Classes="caption" />
         <TextBox Text="{Binding Endpoint}" PlaceholderText="https://api.openai.com/v1" />
         <TextBlock Text="Modelo" Classes="caption" />
@@ -70,6 +71,7 @@
           <Button Classes="primary" Content="Salvar" Command="{Binding SaveCommand}" />
         </StackPanel>
       </StackPanel>
+      </ScrollViewer>
     </Border>
 
     <Border Grid.Row="2" Classes="card sunken" IsVisible="{Binding !IsEditing}">

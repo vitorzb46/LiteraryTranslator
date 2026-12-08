@@ -626,6 +626,8 @@
             <TextBlock Text="Importar capítulo" />
           </StackPanel>
         </Button>
+        <Button Classes="ghost" Content="Gerenciar dicionário"
+                Click="OnManageGlossary" HorizontalAlignment="Center" />
       </StackPanel>
     </Border>
 
