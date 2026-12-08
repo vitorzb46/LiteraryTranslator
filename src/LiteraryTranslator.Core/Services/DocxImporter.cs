@@ -56,13 +56,31 @@ public static class DocxImporter
         var builder = new StringBuilder();
         foreach (var run in paragraph.Descendants<Run>())
         {
-            var text = string.Concat(run.Descendants<Text>().Select(node => node.Text));
+            // Walk the run's children in order: a soft break (<w:br/>) and a tab (<w:tab/>)
+            // are not text nodes, but dropping them glues words together.
+            var text = new StringBuilder();
+            foreach (var child in run.ChildElements)
+            {
+                switch (child)
+                {
+                    case Text node:
+                        text.Append(node.Text);
+                        break;
+                    case Break:
+                        text.Append('\n');
+                        break;
+                    case TabChar:
+                        text.Append('\t');
+                        break;
+                }
+            }
+
             if (text.Length == 0)
             {
                 continue;
             }
 
-            var escaped = InlineTags.Escape(text);
+            var escaped = InlineTags.Escape(text.ToString());
             var properties = run.RunProperties;
             var bold = IsOn(properties?.Bold);
             var italic = IsOn(properties?.Italic);

@@ -51,6 +51,39 @@ public class DocxImporterTests
     }
 
     [Fact]
+    public void ReadDocx_KeepsSoftBreaksAndTabs()
+    {
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".docx");
+        using (var document = WordprocessingDocument.Create(path, WordprocessingDocumentType.Document))
+        {
+            var main = document.AddMainDocumentPart();
+            main.Document = new Document(new Body());
+            var paragraph = new Paragraph();
+            var run = new Run();
+            run.Append(new Text("red") { Space = SpaceProcessingModeValues.Preserve });
+            run.Append(new Break());
+            run.Append(new Text("Violets") { Space = SpaceProcessingModeValues.Preserve });
+            run.Append(new TabChar());
+            run.Append(new Text("blue") { Space = SpaceProcessingModeValues.Preserve });
+            paragraph.Append(run);
+            main.Document.Body!.Append(paragraph);
+            main.Document.Save();
+        }
+
+        try
+        {
+            var result = DocxImporter.ReadDocx(path);
+
+            Assert.True(result.Success);
+            Assert.Equal("red\nViolets\tblue", result.Text);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void ReadDocx_DropsUnsupportedFormattingButKeepsText()
     {
         var path = WriteDocx(("gone", false, false, false, true));
