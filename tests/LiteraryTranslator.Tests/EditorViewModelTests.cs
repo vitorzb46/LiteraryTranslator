@@ -155,6 +155,9 @@ public class EditorViewModelTests : IDisposable
 
             Assert.True(result.Success);
             Assert.Equal(1, _shell.TranslationMemory.CountByProject(_project.Id));
+            var unit = Assert.Single(_shell.TranslationMemory.GetByProject(_project.Id));
+            Assert.Equal("Hello", unit.Source);
+            Assert.Equal("Olá", unit.Target);
         }
         finally
         {
@@ -196,6 +199,9 @@ public class EditorViewModelTests : IDisposable
         Assert.True(editor.HasSuggestion);
         Assert.Equal("Sugestão.", editor.PendingSuggestion);
         Assert.Equal(string.Empty, editor.TargetText);
+        Assert.True(editor.ReutilizarSugestaoCommand.CanExecute(null));
+        Assert.True(editor.EditarSugestaoCommand.CanExecute(null));
+        Assert.True(editor.NovaTraducaoCommand.CanExecute(null));
     }
 
     [Fact]
@@ -335,7 +341,8 @@ public class EditorViewModelTests : IDisposable
         await editor.TranslateCommand.ExecuteAsync(null);
 
         Assert.True(editor.HasError);
-        Assert.Contains("offline", editor.ErrorMessage!);
+        Assert.Equal("Tradução não disponível offline.", editor.ErrorMessage);
+        Assert.Equal(string.Empty, editor.TargetText);
     }
 
     [Fact]
@@ -438,13 +445,16 @@ public class EditorViewModelTests : IDisposable
         try
         {
             editor.SelectedBilingualFormat = "HTML";
-            editor.SelectedBilingualLayout = "Lado a lado";
+            editor.SelectedBilingualLayout = "Intercalado";
 
             var result = editor.ExportBilingual(path);
 
             Assert.True(result.Success);
             Assert.True(File.Exists(path));
-            Assert.Contains("<table", File.ReadAllText(path));
+            var html = File.ReadAllText(path);
+            Assert.StartsWith("<!DOCTYPE html>", html);
+            Assert.DoesNotContain("<table", html);
+            Assert.Contains("Original:", html);
         }
         finally
         {
@@ -529,6 +539,7 @@ public class EditorViewModelTests : IDisposable
 
         Assert.True(editor.HasTmSearch);
         Assert.True(editor.HasTmSearchNoResults);
+        Assert.Equal("Nenhuma entrada.", editor.TmSearchSummary);
 
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".tmx");
         File.WriteAllText(path, """
@@ -544,6 +555,8 @@ public class EditorViewModelTests : IDisposable
             Assert.True(editor.ImportResources(path).Success);
             Assert.True(editor.HasTmSearchResults);
             Assert.False(editor.HasTmSearchNoResults);
+            Assert.Equal("1 entrada.", editor.TmSearchSummary);
+            Assert.Equal("Hello", editor.TmSearchResults[0].SourceContext);
         }
         finally
         {
@@ -622,7 +635,7 @@ public class EditorViewModelTests : IDisposable
 
         await editor.CheckGrammarCommand.ExecuteAsync(null);
 
-        Assert.Contains("Ajuste", editor.GrammarMessage);
+        Assert.Equal("Ajuste: \"Ele foi\".", editor.GrammarMessage);
         Assert.Equal(1, client.Calls);
     }
 

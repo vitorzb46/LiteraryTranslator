@@ -36,6 +36,9 @@ public class ResourceImportServiceTests : IDisposable
             Assert.True(result.Success);
             Assert.Equal(1, result.TmUnits);
             Assert.Equal(1, new TmRepository(_test.Db).CountByProject(project.Id));
+            var unit = Assert.Single(new TmRepository(_test.Db).GetByProject(project.Id));
+            Assert.Equal("Hello world", unit.Source);
+            Assert.Equal("Olá mundo", unit.Target);
         }
         finally
         {
@@ -68,6 +71,9 @@ public class ResourceImportServiceTests : IDisposable
             Assert.True(result.Success);
             Assert.Equal(1, result.GlossaryEntries);
             Assert.Equal(1, new GlossaryRepository(_test.Db).CountByProject(project.Id));
+            var entry = Assert.Single(new GlossaryRepository(_test.Db).GetByProject(project.Id));
+            Assert.Equal("memory", entry.Source);
+            Assert.Equal("memória", entry.Target);
         }
         finally
         {
@@ -80,15 +86,24 @@ public class ResourceImportServiceTests : IDisposable
     {
         var project = CreateProject();
         var path = WriteTemp(".unknownext", "<x/>");
+        var tmx = WriteTemp(".tmx", Tmx("One", "Um"));
 
         try
         {
             var result = Service().ImportAuto(project.Id, path, "en", "pt-BR");
             Assert.False(result.Success);
+            Assert.Equal(
+                "Formato não suportado. Use .tmx (memória) ou .tbx (dicionário).",
+                result.Error);
+
+            var detected = Service().ImportAuto(project.Id, tmx, "en", "pt-BR");
+            Assert.True(detected.Success);
+            Assert.Equal(1, detected.TmUnits);
         }
         finally
         {
             File.Delete(path);
+            File.Delete(tmx);
         }
     }
 
@@ -172,6 +187,9 @@ public class ResourceImportServiceTests : IDisposable
             Assert.True(result.Success);
             Assert.Equal(2, result.TmUnits);
             Assert.Equal(2, new TmRepository(_test.Db).CountByProject(project.Id));
+            Assert.Equal(
+                new[] { "One", "Two" },
+                new TmRepository(_test.Db).GetByProject(project.Id).Select(u => u.Source));
         }
         finally
         {
