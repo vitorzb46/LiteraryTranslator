@@ -94,35 +94,21 @@ public partial class MainWindowViewModel : ObservableObject
         Settings.Get("backup_directory") is { Length: > 0 } custom ? custom : AppPaths.BackupDirectory;
 
     private System.Threading.Timer? _backupTimer;
+    private BackupScheduler? _backupScheduler;
 
     /// <summary>S5-8: catches up the daily per-project backup without blocking the UI.</summary>
     public void RunStartupBackup()
     {
-        var directory = BackupDirectory;
-        var projects = Projects.GetAll();
-        _ = Task.Run(() => RunDailyBackups(projects, directory));
+        _backupScheduler ??= new BackupScheduler(Backups);
+        var scheduler = _backupScheduler;
+        _ = Task.Run(() => scheduler.RunOnce(Projects.GetAll(), BackupDirectory));
 
         // An app kept open for days also gets its daily copy, not only on the next start.
         _backupTimer ??= new System.Threading.Timer(
-            _ => RunDailyBackups(Projects.GetAll(), BackupDirectory),
+            _ => scheduler.RunOnce(Projects.GetAll(), BackupDirectory),
             null,
             TimeSpan.FromHours(6),
             TimeSpan.FromHours(6));
-    }
-
-    private void RunDailyBackups(IReadOnlyList<Project> projects, string directory)
-    {
-        foreach (var project in projects)
-        {
-            try
-            {
-                Backups.EnsureDailyBackup(project.Id, directory, DateTimeOffset.Now);
-            }
-            catch
-            {
-                // A backup failure must never block the editor.
-            }
-        }
     }
 
     private EditorViewModel? _activeEditor;
