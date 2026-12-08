@@ -1,35 +1,38 @@
-# Top 10 de não bloqueantes — rodadas 1–2 concluídas e rodada 3
+# Top 10 de não bloqueantes — rodadas 1–3 e rodada 4
 
-## Rodada 1 — concluída (`1994c4c`, 243 testes)
+## Rodada 1 — concluída (`1994c4c`)
 
 T1 flush antes de backup/export; T2 import atômico; T3 credenciais no rename/case; T4 autosave em
-falha; T5 estado obsoleto (busca/nota/gramática); T6 target vazio; T7 snapshot/checkpoint validados;
-T8 atalhos (ComboBox, Ctrl+K, caret); T9 testes dos caminhos de borda; T10 drift de documentação.
+falha; T5 estado obsoleto; T6 target vazio; T7 snapshot/checkpoint; T8 atalhos; T9 testes; T10 docs.
 
-## Rodada 2 — concluída em `828af0f` (248 testes)
+## Rodada 2 — concluída (`828af0f`)
 
-- [x] **R2-01 (P1-16)** — export bilíngue usa `EffectiveText`; teste com target vazio (cabeçalho + 2 células).
-- [x] **R2-02 (P1-05)** — `InlineTags.Escape` escapa `&` primeiro; `Unescape` decodifica por último; teste injetivo de `&lt;`/`&amp;`/`<b>`.
-- [x] **R2-03 (P1-02)** — versão monotônica no `SetSaveState` descarta posts fora de ordem (sem teste automatizado: depende do dispatcher; validado por inspeção).
-- [x] **R2-04 (P1-04)** — `New()`/`Edit()` limpam `_pendingDelete`; teste request → New → confirm não apaga.
-- [x] **R2-05 (P1-08)** — `Delete` usa o nome persistido (objeto stale não deixa a chave órfã); teste. A unicidade do ativo já era garantida por `SetActive`.
-- [ ] **R2-06 (P2-01)** — preferências/recursos sem capítulo: **adiado** para a rodada 3 (exige reestruturar a barra superior/empty state).
-- [x] **R2-07 (P2-16)** — 500 bytes agora é erro explícito (sem truncar) e a cota é devolvida em falha HTTP; testes.
-- [x] **R2-08 (P2-22)** — `Ctrl+O` recusa durante a tradução e o rodapé mostra “Traduzindo…”; o feedback dos botões do app bar ficou **adiado** (R3-03).
-- [x] **R2-09 (P2-25)** — timer de 6 h além do startup garante a cópia diária com o app aberto; o `EnsureDailyBackup` segue coberto pelos testes.
-- [ ] **R2-10 (P3-02)** — cache do cliente OpenAI: **adiado** para a rodada 3 (decisão de cache por provedor/chave).
+R2-01 export `EffectiveText`; R2-02 encoding de `&lt;`; R2-03 versão do “Salvo”; R2-04 pending delete;
+R2-05 Delete persistido; R2-07 cota/500 bytes; R2-08 Ctrl+O e “Traduzindo…”; R2-09 timer diário.
+Adiados: R2-06 (UI) e R2-10 (cache), que viraram R3-01/R3-02.
 
-## Rodada 3 — próximo Top 10
+## Rodada 3 — concluída em `3eb94c0` (249 testes)
 
-Cada sub-task: código + teste + commit; ao final, reavaliar.
+- [x] **R3-03 (P2-22)** — botões Provedores/Projetos desabilitados durante `IsBusy`; a chamada de tradução usa um `CancellationTokenSource` cancelado no `Dispose` do editor.
+- [x] **R3-04 (P2-19)** — o provedor é capturado no início da chamada (não no fim) e o uso mostra “1 chamada”/“N chamadas”.
+- [x] **R3-06 (P2-31)** — teste efetivo de contexto de 100 caracteres no `SearchText`.
+- [x] **R3-07 (P2-32)** — indicador de notas conta apenas pendentes (`resolved = 0`).
+- [~] **R3-02 (R2-10, P3-02)** — opção D em investigação pelo subagente `probe-openai-transport`; se viável, transporte compartilhado; senão, permanece a opção A (sem cache).
+- [ ] **R3-01 (P2-01)** — preferências/recursos sem capítulo: adiado (reestruturação da barra superior/empty state).
+- [ ] **R3-05 (P2-29/30)** — busca sem tags e rótulo por ocorrência: adiado.
+- [ ] **R3-08 (P3-07)** — debounce de ortografia/estatísticas: adiado.
+- [ ] **R3-09 (P4-01)** — testes headless de UI: adiado.
+- [ ] **R3-10 (P2-25)** — teste do agendador diário: adiado (o `EnsureDailyBackup` segue coberto).
 
-1. **R3-01 (R2-06, P2-01)** — preferências/recursos sem capítulo: barra superior sempre visível ou empty-state com `⚙`/Gerenciar/importar; [ ] código, [ ] teste, [ ] commit.
-2. **R3-02 (R2-10, P3-02)** — cache do cliente OpenAI por provedor (invalidado ao trocar endpoint/modelo/chave); [ ] código, [ ] teste, [ ] commit.
-3. **R3-03 (P2-22)** — feedback dos botões do app bar durante `IsBusy` e, se possível, cancelar a chamada ao fechar/navegar; [ ] código, [ ] teste, [ ] commit.
-4. **R3-04 (P2-19)** — uso: capturar provider/model no início da chamada; moeda configurável/plural em `UsageText`; [ ] código, [ ] teste, [ ] commit.
-5. **R3-05 (P2-29/30)** — busca: varrer o texto sem tags (com mapa de posições) e rótulo por ocorrência; [ ] código, [ ] teste, [ ] commit.
-6. **R3-06 (P2-31)** — busca na TM: teste efetivo de 100 chars, estado vazio e re-busca após importar TMX/TBX; [ ] código, [ ] teste, [ ] commit.
-7. **R3-07 (P2-32/33)** — notas/estatísticas: contar só pendentes no indicador, datas invariantes, debounce das estatísticas; [ ] código, [ ] teste, [ ] commit.
-8. **R3-08 (P3-07)** — ortografia/estatísticas por tecla: debounce/cache e overlay invalidando só no scroll; [ ] código, [ ] teste, [ ] commit.
-9. **R3-09 (P4-01)** — testes de UI/controle (overlay, túnel, menu) com Avalonia.Headless ou harness equivalente; [ ] código, [ ] teste, [ ] commit.
-10. **R3-10 (P2-25)** — teste do agendador diário com relógio injetado (virada de dia, app aberto); [ ] código, [ ] teste, [ ] commit.
+## Rodada 4 — próximo Top 10
+
+1. **R4-01 (R3-01, P2-01)** — preferências/recursos sem capítulo; [ ] código, [ ] teste, [ ] commit.
+2. **R4-02 (R3-05, P2-29/30)** — busca sem tags (mapa de posições) e rótulo por ocorrência; [ ] código, [ ] teste, [ ] commit.
+3. **R4-03 (R3-08, P3-07)** — debounce da ortografia/estatísticas e invalidação da overlay só no scroll; [ ] código, [ ] teste, [ ] commit.
+4. **R4-04 (R3-09, P4-01)** — testes headless (Avalonia.Headless.XUnit) do overlay, túnel e menu; [ ] código, [ ] teste, [ ] commit.
+5. **R4-05 (R3-10, P2-25)** — teste do agendador diário com relógio injetado; [ ] código, [ ] teste, [ ] commit.
+6. **R4-06 (P2-19 restante)** — moeda configurável em `UsageText` (hoje fixa em US$); [ ] código, [ ] teste, [ ] commit.
+7. **R4-07 (P3-05)** — busca na TM sem carregar a TM inteira (SQL/limite ou paginação); [ ] código, [ ] teste, [ ] commit.
+8. **R4-08 (P2-23/24)** — fechar durante a tradução (já cancela) e bloquear edição do target durante `IsBusy`; [ ] código, [ ] teste, [ ] commit.
+9. **R4-09 (P2-33)** — estatísticas sem recálculo por tecla e percentual único; [ ] código, [ ] teste, [ ] commit.
+10. **R4-10 (P4-02)** — drift restante de docs/comentários; [ ] código, [ ] teste, [ ] commit.
