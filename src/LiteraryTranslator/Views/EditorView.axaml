@@ -316,6 +316,7 @@
             </Grid>
 
             <Border Grid.Row="1" Classes="field" Margin="12,0,12,12">
+              <Grid>
               <controls:SpellCheckTextBox x:Name="TargetBox"
                        Classes="editor"
                        SpellErrors="{Binding SpellErrors}"
@@ -331,13 +332,12 @@
                   <KeyBinding Gesture="Ctrl+Z" Command="{Binding UndoCommand}" />
                   <KeyBinding Gesture="Ctrl+Y" Command="{Binding RedoCommand}" />
                   <KeyBinding Gesture="Ctrl+Shift+Z" Command="{Binding RedoCommand}" />
-                  <KeyBinding Gesture="Ctrl+S" Command="{Binding FlushCommand}" />
-                  <KeyBinding Gesture="Ctrl+Enter" Command="{Binding TranslateCommand}" />
-                  <KeyBinding Gesture="Ctrl+K" Command="{Binding RunChapterQaCommand}" />
-                  <KeyBinding Gesture="Alt+Up" Command="{Binding PreviousSegmentCommand}" />
-                  <KeyBinding Gesture="Alt+Down" Command="{Binding NextSegmentCommand}" />
                 </controls:SpellCheckTextBox.KeyBindings>
               </controls:SpellCheckTextBox>
+                <controls:SpellUnderlineOverlay Target="{Binding #TargetBox}"
+                                                SpellErrors="{Binding SpellErrors}"
+                                                IsHitTestVisible="False" />
+              </Grid>
             </Border>
 
             <StackPanel Grid.Row="2" Spacing="6" Margin="12,0,12,12">

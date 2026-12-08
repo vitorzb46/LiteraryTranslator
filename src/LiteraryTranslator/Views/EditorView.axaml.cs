@@ -16,6 +16,61 @@ public partial class EditorView : UserControl
     {
         InitializeComponent();
         DataContextChanged += (_, _) => BindSearch();
+        AddHandler(KeyDownEvent, OnPreviewKeyDown, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+    }
+
+    private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (DataContext is not EditorViewModel viewModel)
+        {
+            return;
+        }
+
+        if (e.KeyModifiers.HasFlag(KeyModifiers.Alt))
+        {
+            switch (e.Key)
+            {
+                case Key.Down:
+                    e.Handled = true;
+                    viewModel.NextSegmentCommand.Execute(null);
+                    break;
+                case Key.Up:
+                    e.Handled = true;
+                    viewModel.PreviousSegmentCommand.Execute(null);
+                    break;
+            }
+
+            return;
+        }
+
+        if (!e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        {
+            return;
+        }
+
+        switch (e.Key)
+        {
+            case Key.S:
+                e.Handled = true;
+                viewModel.FlushNow();
+                break;
+            case Key.Enter:
+                e.Handled = true;
+                if (viewModel.TranslateCommand.CanExecute(null))
+                {
+                    viewModel.TranslateCommand.Execute(null);
+                }
+
+                break;
+            case Key.K:
+                e.Handled = true;
+                if (viewModel.RunChapterQaCommand.CanExecute(null))
+                {
+                    viewModel.RunChapterQaCommand.Execute(null);
+                }
+
+                break;
+        }
     }
 
     private void BindSearch()

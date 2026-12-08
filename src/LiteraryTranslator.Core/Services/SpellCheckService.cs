@@ -63,10 +63,18 @@ public sealed class SpellCheckService
             return false;
         }
 
-        Directory.CreateDirectory(_dictionaryDirectory);
-        File.AppendAllLines(
-            Path.Combine(_dictionaryDirectory, "custom-" + SafeLanguage(language) + ".txt"),
-            new[] { value });
+        try
+        {
+            Directory.CreateDirectory(_dictionaryDirectory);
+            File.AppendAllLines(
+                Path.Combine(_dictionaryDirectory, "custom-" + SafeLanguage(language) + ".txt"),
+                new[] { value });
+        }
+        catch
+        {
+            return false;
+        }
+
         return true;
     }
 

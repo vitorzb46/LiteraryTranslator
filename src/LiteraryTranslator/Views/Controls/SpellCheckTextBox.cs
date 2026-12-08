@@ -17,14 +17,7 @@ public sealed class SpellCheckTextBox : EscapingTextBox
     public static readonly StyledProperty<IReadOnlyList<SpellError>?> SpellErrorsProperty =
         AvaloniaProperty.Register<SpellCheckTextBox, IReadOnlyList<SpellError>?>(nameof(SpellErrors));
 
-    private static readonly Pen ErrorPen = new(new SolidColorBrush(Color.FromRgb(0xD3, 0x2F, 0x2F)), 1);
-
     private TextPresenter? _presenter;
-
-    static SpellCheckTextBox()
-    {
-        AffectsRender<SpellCheckTextBox>(SpellErrorsProperty);
-    }
 
     public IReadOnlyList<SpellError>? SpellErrors
     {
@@ -34,6 +27,8 @@ public sealed class SpellCheckTextBox : EscapingTextBox
 
     public SpellError? ErrorAtCaret => SpellErrors?.FirstOrDefault(error =>
         CaretIndex >= error.Start && CaretIndex <= error.Start + error.Length);
+
+    internal TextPresenter? PresenterForOverlay => _presenter;
 
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
     {
@@ -73,39 +68,6 @@ public sealed class SpellCheckTextBox : EscapingTextBox
         base.OnPointerPressed(e);
     }
 
-    public override void Render(DrawingContext context)
-    {
-        base.Render(context);
-
-        var errors = SpellErrors;
-        if (errors is null || errors.Count == 0 || _presenter?.TextLayout is not { } layout)
-        {
-            return;
-        }
-
-        if (_presenter.TranslatePoint(default, this) is not { } offset)
-        {
-            return;
-        }
-
-        var length = Text?.Length ?? 0;
-        using (context.PushClip(new Rect(Bounds.Size)))
-        {
-            foreach (var error in errors)
-            {
-                for (var index = error.Start; index < error.Start + error.Length && index < length; index++)
-                {
-                    var rect = layout.HitTestTextPosition(index);
-                    var y = offset.Y + rect.Bottom - 1;
-                    context.DrawLine(
-                        ErrorPen,
-                        new Point(offset.X + rect.X, y),
-                        new Point(offset.X + rect.Right, y));
-                }
-            }
-        }
-    }
-
     public void ReplaceWord(SpellError error, string replacement)
     {
         var text = Text ?? string.Empty;
@@ -114,7 +76,15 @@ public sealed class SpellCheckTextBox : EscapingTextBox
             return;
         }
 
-        Text = text[..error.Start] + replacement + text[(error.Start + error.Length)..];
+        if (!string.Equals(
+                text.Substring(error.Start, error.Length),
+                error.Word,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        SetCurrentValue(TextProperty, text[..error.Start] + replacement + text[(error.Start + error.Length)..]);
         CaretIndex = error.Start + replacement.Length;
     }
 }

@@ -475,7 +475,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
 
     private GrammarService? BuildGrammarService()
     {
-        if (IsOffline)
+        if (_shell.Settings.Get("offline") == "true")
         {
             return null;
         }
@@ -1138,6 +1138,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         ScheduleSave();
         UpdateProgress();
         RefreshQa();
+        RefreshSpelling();
     }
 
     private void ScheduleSave()
@@ -1395,6 +1396,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
             SyncStatusOption(_segments.Count > 0 ? _segments[_currentIndex].Status : SegmentStatus.Empty);
             UpdateProgress();
             RefreshQa();
+            RefreshSpelling();
         }
 
         if (!string.IsNullOrWhiteSpace(SearchText))
@@ -1511,6 +1513,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
                 SyncStatusOption(segment.Status);
                 UpdateProgress();
                 RefreshQa();
+                RefreshSpelling();
             }
         }
 
