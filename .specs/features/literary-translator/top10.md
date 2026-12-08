@@ -55,15 +55,21 @@ Adiados: R2-06 (UI) e R2-10 (cache), que viraram R3-01/R3-02.
 - [x] **R8-01 (P4-01)** — projeto `LiteraryTranslator.HeadlessTests` (xunit v3 isolado, `Avalonia.Headless.XUnit`): 3 testes — `Alt+↓` navega, `IsBusy` bloqueia, overlay/hit-test do menu (`ErrorAtCaret` sobre a palavra e nulo fora dela). `CaptureRenderedFrame` retorna nulo neste ambiente, então não há asserção de pixels; o template/layout e a lógica do menu são exercitados. Suíte principal segue 254/254.
 - [ ] **R8-02..R8-10** — adiados para a rodada 9.
 
-## Rodada 9 — próximo Top 10
+## Rodada 9 — concluída parcialmente (`516cfa6`, `229e0c3`, 256 testes)
 
-1. **R9-01 (R8-02, P2-25)** — teste do agendador diário com relógio injetado; [ ] código, [ ] teste, [ ] commit.
-2. **R9-02 (R8-03, P3-05)** — busca na TM sem carregar a TM inteira; [ ] código, [ ] teste, [ ] commit.
-3. **R9-03 (R8-04, P2-33)** — estatísticas sem recálculo por tecla e percentual único; [ ] código, [ ] teste, [ ] commit.
-4. **R9-04 (R8-05, P4-02)** — drift restante de docs/comentários; [ ] código, [ ] teste, [ ] commit.
-5. **R9-05 (R8-06, P2-01)** — preferências/contexto do projeto sem capítulo; [ ] código, [ ] teste, [ ] commit.
-6. **R9-06 (R8-07, P2-27)** — `ATTACH` do snapshot em modo somente leitura; [ ] código, [ ] teste, [ ] commit.
-7. **R9-07 (R8-08, P2-28)** — TBX preservar a nota (`<descrip>`) no export; [ ] código, [ ] teste, [ ] commit.
-8. **R9-08 (R8-09, P2-31)** — busca na TM: estado vazio e re-busca após importar TMX/TBX; [ ] código, [ ] teste, [ ] commit.
-9. **R9-09 (R8-10, P2-32)** — notas: datas com `InvariantCulture` e acessibilidade; [ ] código, [ ] teste, [ ] commit.
-10. **R9-10 (P2-34)** — export `<u>`/combinação de tags: testes; [ ] código, [ ] teste, [ ] commit.
+- [x] **R9-01 (P2-25)** — `BackupScheduler` com relógio injetado; teste roda uma vez por dia e de novo após a meia-noite. O timer/startup da `MainWindowViewModel` usa o scheduler.
+- [x] **R9-02 (P3-05)** — `SearchText` filtra no SQL (`LIKE … ESCAPE`, até 500 candidatos) e só então pontua/gera contexto; `%`/`_` escapados. O re-check do C# preserva a semântica ASCII; termos com acento maiúsculo ainda dependem do `LIKE` (limite conhecido).
+- [ ] **R9-03..R9-10** — adiados para a rodada 10.
+
+## Rodada 10 — próximo Top 10
+
+1. **R10-01 (R9-03, P2-33)** — estatísticas sem recálculo por tecla e percentual único; [ ] código, [ ] teste, [ ] commit.
+2. **R10-02 (R9-04, P4-02)** — drift restante de docs/comentários; [ ] código, [ ] teste, [ ] commit.
+3. **R10-03 (R9-05, P2-01)** — preferências/contexto do projeto sem capítulo; [ ] código, [ ] teste, [ ] commit.
+4. **R10-04 (R9-06, P2-27)** — `ATTACH` do snapshot em modo somente leitura; [ ] código, [ ] teste, [ ] commit.
+5. **R10-05 (R9-07, P2-28)** — TBX preservar a nota (`<descrip>`) no export; [ ] código, [ ] teste, [ ] commit.
+6. **R10-06 (R9-08, P2-31)** — busca na TM: estado vazio e re-busca após importar TMX/TBX; [ ] código, [ ] teste, [ ] commit.
+7. **R10-07 (R9-09, P2-32)** — notas: datas com `InvariantCulture` e acessibilidade; [ ] código, [ ] teste, [ ] commit.
+8. **R10-08 (R9-10, P2-34)** — export `<u>`/combinação de tags: testes; [ ] código, [ ] teste, [ ] commit.
+9. **R10-09 (P2-19)** — moeda por projeto (além do símbolo global); [ ] código, [ ] teste, [ ] commit.
+10. **R10-10 (P4-04)** — restore/build artifacts antes de distribuir; [ ] código, [ ] teste, [ ] commit.
