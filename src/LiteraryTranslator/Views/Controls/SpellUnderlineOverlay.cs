@@ -21,6 +21,8 @@ public sealed class SpellUnderlineOverlay : Control
     private static readonly Pen ErrorPen = new(new SolidColorBrush(Color.FromRgb(0xD3, 0x2F, 0x2F)), 1);
 
     private SpellCheckTextBox? _target;
+    private Point? _lastOrigin;
+    private Size _lastSize;
 
     static SpellUnderlineOverlay()
     {
@@ -61,7 +63,23 @@ public sealed class SpellUnderlineOverlay : Control
         InvalidateVisual();
     }
 
-    private void OnTargetLayoutUpdated(object? sender, EventArgs e) => InvalidateVisual();
+    private void OnTargetLayoutUpdated(object? sender, EventArgs e)
+    {
+        if (_target?.PresenterForOverlay is not { } presenter ||
+            presenter.TranslatePoint(default, this) is not { } origin)
+        {
+            return;
+        }
+
+        // Text changes invalidate through SpellErrors; layout updates only matter when the
+        // presenter moves (scroll) or the overlay resizes.
+        if (origin != _lastOrigin || Bounds.Size != _lastSize)
+        {
+            _lastOrigin = origin;
+            _lastSize = Bounds.Size;
+            InvalidateVisual();
+        }
+    }
 
     public override void Render(DrawingContext context)
     {
