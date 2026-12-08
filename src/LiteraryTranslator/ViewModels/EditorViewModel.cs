@@ -868,9 +868,10 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         HasUsage = project.Calls > 0 || session.Calls > 0;
         var sessionLabel = session.Calls == 1 ? "1 chamada" : $"{session.Calls} chamadas";
         var projectLabel = project.Calls == 1 ? "1 chamada" : $"{project.Calls} chamadas";
+        var currency = _shell.Settings.Get("currency_symbol") is { Length: > 0 } symbol ? symbol : "US$";
         UsageText = HasUsage
-            ? $"sessão {sessionLabel} · US$ {session.Cost:0.0000} · cache {session.CacheHitRate:P0} | " +
-              $"projeto {projectLabel} · US$ {project.Cost:0.0000} · cache {project.CacheHitRate:P0}"
+            ? $"sessão {sessionLabel} · {currency} {session.Cost:0.0000} · cache {session.CacheHitRate:P0} | " +
+              $"projeto {projectLabel} · {currency} {project.Cost:0.0000} · cache {project.CacheHitRate:P0}"
             : string.Empty;
     }
 

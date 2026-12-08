@@ -47,6 +47,9 @@ public partial class ProvidersViewModel : ObservableObject
     private string _email = string.Empty;
 
     [ObservableProperty]
+    private string _currencySymbol = "US$";
+
+    [ObservableProperty]
     private string? _errorMessage;
 
     [ObservableProperty]
@@ -58,6 +61,7 @@ public partial class ProvidersViewModel : ObservableObject
         _settings = settings;
         IsOffline = settings.Get("offline") == "true";
         Email = settings.Get("mymemory_email") ?? string.Empty;
+        CurrencySymbol = settings.Get("currency_symbol") ?? "US$";
         Reload();
     }
 
@@ -209,6 +213,9 @@ public partial class ProvidersViewModel : ObservableObject
     {
         _settings.Set("offline", IsOffline ? "true" : "false");
         _settings.Set("mymemory_email", Email.Trim());
+        _settings.Set(
+            "currency_symbol",
+            string.IsNullOrWhiteSpace(CurrencySymbol) ? "US$" : CurrencySymbol.Trim());
     }
 
     partial void OnErrorMessageChanged(string? value) => HasError = !string.IsNullOrEmpty(value);

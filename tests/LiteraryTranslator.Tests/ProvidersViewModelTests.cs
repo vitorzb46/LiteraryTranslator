@@ -32,6 +32,16 @@ public class ProvidersViewModelTests : IDisposable
 
     public void Dispose() => _test.Dispose();
 
+    [Fact]
+    public void SavePreferences_PersistsTheCurrencySymbol()
+    {
+        _vm.CurrencySymbol = "R$";
+
+        _vm.SaveSettingsCommand.Execute(null);
+
+        Assert.Equal("R$", new AppSettingsRepository(_test.Db).Get("currency_symbol"));
+    }
+
     private void Fill(string name) 
     {
         _vm.NewCommand.Execute(null);

@@ -78,6 +78,8 @@
         <CheckBox Content="Modo offline (sem chamadas de rede)" IsChecked="{Binding IsOffline}" />
         <TextBlock Text="E-mail MyMemory (opcional; eleva o limite diário)" Classes="caption" />
         <TextBox Text="{Binding Email}" PlaceholderText="voce@exemplo.com" />
+        <TextBlock Text="Símbolo da moeda (exibição de custo)" Classes="caption" />
+        <TextBox Text="{Binding CurrencySymbol}" PlaceholderText="US$" />
         <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
           <Button Classes="ghost" Content="Salvar configurações" Command="{Binding SaveSettingsCommand}" />
         </StackPanel>

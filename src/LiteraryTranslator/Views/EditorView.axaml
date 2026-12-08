@@ -301,15 +301,15 @@
                 <Button Classes="ghost" Content="Traduzir" Command="{Binding TranslateCommand}"
                         IsEnabled="{Binding !IsBusy}" Margin="0,0,8,0" ToolTip.Tip="TM → LLM/MyMemory" />
                 <Button Classes="tool" Click="OnBold" ToolTip.Tip="Negrito"
-                        AutomationProperties.Name="Negrito">
+                        IsEnabled="{Binding !IsBusy}" AutomationProperties.Name="Negrito">
                   <TextBlock Text="B" FontWeight="Bold" />
                 </Button>
                 <Button Classes="tool" Click="OnItalic" ToolTip.Tip="Itálico"
-                        AutomationProperties.Name="Itálico">
+                        IsEnabled="{Binding !IsBusy}" AutomationProperties.Name="Itálico">
                   <TextBlock Text="I" FontStyle="Italic" />
                 </Button>
                 <Button Classes="tool" Click="OnUnderline" ToolTip.Tip="Sublinhado"
-                        AutomationProperties.Name="Sublinhado">
+                        IsEnabled="{Binding !IsBusy}" AutomationProperties.Name="Sublinhado">
                   <TextBlock Text="U" TextDecorations="Underline" />
                 </Button>
               </StackPanel>
@@ -321,6 +321,7 @@
                        Classes="editor"
                        SpellErrors="{Binding SpellErrors}"
                        Text="{Binding TargetText, Mode=TwoWay}"
+                       IsReadOnly="{Binding IsBusy}"
                        AcceptsReturn="True"
                        IsUndoEnabled="False"
                        TextWrapping="Wrap"
@@ -372,6 +373,7 @@
           <TextBlock Text="STATUS" Classes="section" VerticalAlignment="Center" />
           <ComboBox ItemsSource="{Binding StatusOptions}"
                     SelectedItem="{Binding SelectedStatusOption}"
+                    IsEnabled="{Binding !IsBusy}"
                     MinWidth="140">
             <ComboBox.ItemTemplate>
               <DataTemplate>
