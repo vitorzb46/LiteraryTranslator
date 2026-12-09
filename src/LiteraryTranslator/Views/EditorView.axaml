@@ -10,6 +10,13 @@
     <conv:StatusToBrushConverter x:Key="StatusBrush" />
   </UserControl.Resources>
 
+  <UserControl.Styles>
+    <!-- The search box is single-line: a long pasted/selected term must not add a horizontal bar. -->
+    <Style Selector="TextBox#SearchBox /template/ ScrollViewer">
+      <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+    </Style>
+  </UserControl.Styles>
+
   <Grid ColumnDefinitions="272,*,344" ColumnSpacing="12" Margin="20,16">
 
     <!-- ===== Left: segment board ===== -->
