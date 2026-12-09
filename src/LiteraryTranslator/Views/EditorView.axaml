@@ -187,7 +187,7 @@
                   AutomationProperties.Name="Buscar">
             <Button.Flyout>
               <Flyout Placement="BottomEdgeAlignedRight" Opened="OnSearchFlyoutOpened">
-                <Border Classes="card" Width="230">
+                <Border Classes="card" Width="460">
                   <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
                     <TextBox x:Name="SearchBox" Text="{Binding SearchText}"
                              PlaceholderText="Buscar no capítulo…"
