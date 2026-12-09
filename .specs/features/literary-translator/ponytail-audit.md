@@ -165,3 +165,33 @@ reported green but I did not reproduce it). Not audited: `Resources/Tokens.axaml
 `review-*.md` files beyond the known-item sections, generated `obj/`/`bin/` artifacts, the real MyMemory
 and LLM services, the Windows Credential Manager, and DOCX rendering at runtime. No timings were measured;
 the counts in the findings come from the code.
+
+---
+
+## Fixes applied
+
+All 11 findings were fixed in separate commits; one extra bug found while testing the daily backup was
+fixed too. Final suite: **266 main + 3 headless**, build clean.
+
+| # | Finding | Commit |
+|---|---|---|
+| 1 | DOCX soft breaks and tabs | `be487e0` |
+| 2 | TMX/TBX import in one transaction | `7aad68d` |
+| 3 | QA dialogue punctuation | `77b803a` |
+| 4 | Glossary matched once per segment | `2f50e08` |
+| 5 | Prompt glossary capped at 150 | `108e4bc` |
+| 6 | Replace-all in one transaction | `f528b66` |
+| 7 | Currency kept in snapshots | `225d89a` |
+| 8 | `.ltrproj` written atomically | `786e37a` |
+| 9 | Stale panels after a source replace | `d7027d3` |
+| 10 | One DOCX run builder | `3adb077` |
+| 11 | Drop the OpenAI toolkit wrapper | `c1619c2` |
+| — | Daily backup skipped a new day (<24 h) | `eb90668` |
+
+Finding 9: the concrete defect — replacing text in the original left the TM/glossary panels stale — was
+fixed by centralizing the refresh list in `RefreshPanels` and calling it from load, replace and history.
+The class is still large; the suggested 300-line split was not attempted, because it is a separate,
+riskier refactor.
+
+The OpenAI wrapper removal drops one direct dependency and its ~20 transitive packages; `OpenAI` 2.14.0
+is now referenced directly. `DocxRuns` replaces the duplicated run loop.
