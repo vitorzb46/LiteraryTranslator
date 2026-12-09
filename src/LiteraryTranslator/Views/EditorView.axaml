@@ -187,17 +187,19 @@
                   AutomationProperties.Name="Buscar">
             <Button.Flyout>
               <Flyout Placement="BottomEdgeAlignedRight" Opened="OnSearchFlyoutOpened">
-                <Border Classes="card" Width="460">
+                <Border Classes="card" Width="230">
                   <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
                     <TextBox x:Name="SearchBox" Text="{Binding SearchText}"
-                             PlaceholderText="Buscar no capítulo…">
+                             PlaceholderText="Buscar no capítulo…"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                       <TextBox.KeyBindings>
                         <KeyBinding Gesture="Enter" Command="{Binding SearchCommand}" />
                       </TextBox.KeyBindings>
                     </TextBox>
                     <TextBlock Grid.Row="1" Text="{Binding SearchSummary}" Classes="caption"
                                IsVisible="{Binding HasSearched}" />
-                    <ScrollViewer Grid.Row="2" MaxHeight="320" IsVisible="{Binding HasSearchResults}">
+                    <ScrollViewer Grid.Row="2" MaxHeight="320" IsVisible="{Binding HasSearchResults}"
+                                  HorizontalScrollBarVisibility="Disabled">
                       <ItemsControl ItemsSource="{Binding SearchResults}">
                         <ItemsControl.ItemTemplate>
                           <DataTemplate>

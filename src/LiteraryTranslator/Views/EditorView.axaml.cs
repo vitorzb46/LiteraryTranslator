@@ -1,9 +1,11 @@
 using System.ComponentModel;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using LiteraryTranslator.Core.Services;
+using LiteraryTranslator.Services;
 using LiteraryTranslator.ViewModels;
 
 namespace LiteraryTranslator.Views;
@@ -103,8 +105,63 @@ public partial class EditorView : UserControl
         SearchButton.Flyout?.Hide();
     }
 
-    private void OnSearchFlyoutOpened(object? sender, EventArgs e)
-        => Avalonia.Threading.Dispatcher.UIThread.Post(() => SearchBox?.Focus());
+    private static string? _lastClipboardText;
+    private static DateTimeOffset _lastClipboardAt;
+
+    private async void OnSearchFlyoutOpened(object? sender, EventArgs e)
+    {
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => SearchBox?.Focus());
+        await PrefillSearchFromClipboardAsync();
+    }
+
+    private async Task PrefillSearchFromClipboardAsync()
+    {
+        if (DataContext is not EditorViewModel viewModel)
+        {
+            return;
+        }
+
+        var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+        if (clipboard is null)
+        {
+            return;
+        }
+
+        string? text;
+        try
+        {
+            text = await clipboard.TryGetTextAsync();
+        }
+        catch
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return;
+        }
+
+        var now = DateTimeOffset.Now;
+        if (text != _lastClipboardText)
+        {
+            _lastClipboardText = text;
+            _lastClipboardAt = now;
+        }
+
+        if (!ClipboardSearchPrefill.ShouldPrefill(text, _lastClipboardAt, now))
+        {
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(viewModel.SearchText))
+        {
+            return;
+        }
+
+        viewModel.SearchText = text.Trim();
+        SearchBox?.SelectAll();
+    }
 
     private void OpenSearch()
     {
