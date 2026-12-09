@@ -64,19 +64,22 @@ public partial class GlossaryViewModel : ObservableObject
         OnPropertyChanged(nameof(HasEntries));
     }
 
-    [RelayCommand]
-    private void New()
+    /// <summary>Starts a new term, optionally pre-filling the source (Termo) or target (Equivalente).</summary>
+    public void StartNew(string? source = null, string? target = null)
     {
         _editingEntry = null;
         SelectedEntry = null;
-        Source = string.Empty;
-        Target = string.Empty;
+        Source = source ?? string.Empty;
+        Target = target ?? string.Empty;
         Note = string.Empty;
         IsEditing = true;
         IsConfirmingDelete = false;
         _pendingDelete = null;
         ErrorMessage = null;
     }
+
+    [RelayCommand]
+    private void New() => StartNew();
 
     [RelayCommand]
     private void Edit()

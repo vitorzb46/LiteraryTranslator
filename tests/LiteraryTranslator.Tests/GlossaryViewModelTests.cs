@@ -41,6 +41,23 @@ public class GlossaryViewModelTests : IDisposable
     }
 
     [Fact]
+    public void StartNew_PrefillsOnlyTheGivenSide()
+    {
+        _vm.StartNew("moor", null);
+        Assert.Equal("moor", _vm.Source);
+        Assert.Equal(string.Empty, _vm.Target);
+        Assert.True(_vm.IsEditing);
+
+        _vm.NewCommand.Execute(null);
+        Assert.Equal(string.Empty, _vm.Source);
+        Assert.Equal(string.Empty, _vm.Target);
+
+        _vm.StartNew(null, "charneco");
+        Assert.Equal(string.Empty, _vm.Source);
+        Assert.Equal("charneco", _vm.Target);
+    }
+
+    [Fact]
     public void DeleteRequest_ThenNew_DoesNotDeleteTheOldEntry()
     {
         _vm.NewCommand.Execute(null);

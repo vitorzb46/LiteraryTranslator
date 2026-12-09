@@ -296,7 +296,15 @@
                        IsReadOnly="True"
                        AcceptsReturn="True"
                        TextWrapping="Wrap"
-                       ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                       ScrollViewer.VerticalScrollBarVisibility="Auto">
+                <TextBox.ContextMenu>
+                  <ContextMenu>
+                    <MenuItem Header="Copiar" Click="OnCopySource" />
+                    <Separator />
+                    <MenuItem Header="Adicionar termo…" Click="OnAddGlossaryTermFromSource" />
+                  </ContextMenu>
+                </TextBox.ContextMenu>
+              </TextBox>
             </Border>
           </Grid>
         </Border>

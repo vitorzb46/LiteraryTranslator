@@ -275,6 +275,34 @@ public partial class EditorView : UserControl
         menu.Items.Add(cut);
         menu.Items.Add(copy);
         menu.Items.Add(paste);
+
+        menu.Items.Add(new Separator());
+        var addTerm = new MenuItem { Header = "Adicionar termo…" };
+        addTerm.Click += (_, _) => OpenGlossaryForNewTerm(null, InlineTags.Strip(TargetBox.SelectedText));
+        menu.Items.Add(addTerm);
+    }
+
+    private void OnCopySource(object? sender, RoutedEventArgs e) => SourceBox.Copy();
+
+    private void OnAddGlossaryTermFromSource(object? sender, RoutedEventArgs e)
+        => OpenGlossaryForNewTerm(InlineTags.Strip(SourceBox.SelectedText), null);
+
+    private async void OpenGlossaryForNewTerm(string? source, string? target)
+    {
+        if (DataContext is not EditorViewModel viewModel)
+        {
+            return;
+        }
+
+        var owner = TopLevel.GetTopLevel(this) as Window;
+        if (owner is null)
+        {
+            return;
+        }
+
+        var window = new GlossaryWindow(viewModel.Shell.Glossary, viewModel.ProjectId, source, target);
+        await window.ShowDialog(owner);
+        viewModel.ReloadGlossary();
     }
 
     private void OnEditSuggestion(object? sender, RoutedEventArgs e)
