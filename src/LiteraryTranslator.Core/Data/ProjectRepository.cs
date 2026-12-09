@@ -64,6 +64,16 @@ public sealed class ProjectRepository
         return reader.Read() ? Map(reader) : null;
     }
 
+    /// <summary>Deletes the project; chapters, segments, notes, glossary, TM, resources and usage cascade.</summary>
+    public void Delete(long id)
+    {
+        using var connection = _db.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "DELETE FROM projects WHERE id = $id;";
+        command.Parameters.AddWithValue("$id", id);
+        command.ExecuteNonQuery();
+    }
+
     public void UpdatePreferences(long id, int debounceMilliseconds, string theme)
     {
         using var connection = _db.Open();

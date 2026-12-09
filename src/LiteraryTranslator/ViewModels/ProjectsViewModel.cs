@@ -19,6 +19,14 @@ public partial class ProjectsViewModel : ObservableObject
     [ObservableProperty]
     private bool _hasStatus;
 
+    [ObservableProperty]
+    private bool _isConfirmingDelete;
+
+    [ObservableProperty]
+    private string _deletePrompt = string.Empty;
+
+    private Project? _pendingDelete;
+
     partial void OnStatusChanged(string? value) => HasStatus = !string.IsNullOrEmpty(value);
 
     public ProjectsViewModel(MainWindowViewModel shell)
@@ -39,6 +47,41 @@ public partial class ProjectsViewModel : ObservableObject
     }
 
     public IReadOnlyList<Project> GetOtherProjects() => _shell.Projects.GetAll();
+
+    public ProjectSettingsViewModel CreateSettings(Project project) => new(_shell.Projects, project);
+
+    public void RequestDelete(Project project)
+    {
+        _pendingDelete = project;
+        DeletePrompt = $"Excluir o projeto “{project.Name}” e todos os seus capítulos, segmentos, memória e dicionário?";
+        IsConfirmingDelete = true;
+    }
+
+    [RelayCommand]
+    private void CancelDelete()
+    {
+        _pendingDelete = null;
+        IsConfirmingDelete = false;
+        DeletePrompt = string.Empty;
+    }
+
+    [RelayCommand]
+    private void ConfirmDelete()
+    {
+        if (_pendingDelete is null)
+        {
+            return;
+        }
+
+        var name = _pendingDelete.Name;
+        _shell.Projects.Delete(_pendingDelete.Id);
+        _pendingDelete = null;
+        IsConfirmingDelete = false;
+        DeletePrompt = string.Empty;
+        Reload();
+        SelectedProject = null;
+        Status = $"Projeto “{name}” excluído.";
+    }
 
     public void CreateProject(NewProjectResult result)
     {
