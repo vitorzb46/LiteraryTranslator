@@ -32,7 +32,6 @@
     <ListBox Grid.Row="3" ItemsSource="{Binding Projects}"
              SelectedItem="{Binding SelectedProject}"
              DoubleTapped="OnProjectsDoubleTapped"
-             KeyDown="OnProjectsKeyDown"
              Margin="0,16,0,0">
       <ListBox.ItemTemplate>
         <DataTemplate>

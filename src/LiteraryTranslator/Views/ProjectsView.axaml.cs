@@ -9,7 +9,12 @@ namespace LiteraryTranslator.Views;
 
 public partial class ProjectsView : UserControl
 {
-    public ProjectsView() => InitializeComponent();
+    public ProjectsView()
+    {
+        InitializeComponent();
+        // Tunnel so the ListBox does not swallow Enter before the view sees it.
+        AddHandler(KeyDownEvent, OnProjectsKeyDown, RoutingStrategies.Tunnel);
+    }
 
     private async void OnNewProjectClick(object? sender, RoutedEventArgs e)
     {
@@ -49,7 +54,8 @@ public partial class ProjectsView : UserControl
 
     private void OnProjectsKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Enter && DataContext is ProjectsViewModel viewModel)
+        if (e.Key is Key.Enter or Key.Return
+            && DataContext is ProjectsViewModel { SelectedProject: not null } viewModel)
         {
             viewModel.OpenSelected();
             e.Handled = true;
