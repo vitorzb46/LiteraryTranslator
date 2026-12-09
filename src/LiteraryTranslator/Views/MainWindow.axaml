@@ -6,6 +6,7 @@
         x:CompileBindings="False"
         Title="{Binding ShellTitle}"
         Width="1240" Height="820" MinWidth="960" MinHeight="640"
+        WindowState="Maximized"
         WindowStartupLocation="CenterScreen">
 
   <DockPanel>
