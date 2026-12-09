@@ -97,6 +97,36 @@ public class EditorViewModelTests : IDisposable
     }
 
     [Fact]
+    public void DeleteChapter_RequiresConfirmation()
+    {
+        using var editor = CreateEditor();
+        editor.RequestDeleteChapterCommand.Execute(null);
+
+        Assert.True(editor.IsConfirmingChapterDelete);
+        Assert.Single(_shell.Chapters.GetByProject(_project.Id));
+
+        editor.CancelDeleteChapterCommand.Execute(null);
+
+        Assert.False(editor.IsConfirmingChapterDelete);
+        Assert.Single(_shell.Chapters.GetByProject(_project.Id));
+    }
+
+    [Fact]
+    public void ConfirmDeleteChapter_RemovesTheChapterAndItsSegments()
+    {
+        using var editor = CreateEditor();
+        var chapter = _shell.Chapters.GetByProject(_project.Id).Single();
+
+        editor.RequestDeleteChapterCommand.Execute(null);
+        editor.ConfirmDeleteChapterCommand.Execute(null);
+
+        Assert.Empty(_shell.Chapters.GetByProject(_project.Id));
+        Assert.Empty(_shell.Segments.GetByChapter(chapter.Id));
+        Assert.False(editor.HasChapter);
+        Assert.False(editor.HasSegments);
+    }
+
+    [Fact]
     public async Task Navigation_FlushesTheCurrentSegment()
     {
         using var editor = CreateEditor();

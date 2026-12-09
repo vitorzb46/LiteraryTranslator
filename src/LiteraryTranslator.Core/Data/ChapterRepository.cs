@@ -48,6 +48,16 @@ public sealed class ChapterRepository
         return chapters;
     }
 
+    /// <summary>Deletes the chapter; segments and their notes cascade.</summary>
+    public void Delete(long id)
+    {
+        using var connection = _db.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "DELETE FROM chapters WHERE id = $id;";
+        command.Parameters.AddWithValue("$id", id);
+        command.ExecuteNonQuery();
+    }
+
     public Chapter? Get(long id)
     {
         using var connection = _db.Open();

@@ -202,6 +202,15 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     private bool _hasSegments;
 
     [ObservableProperty]
+    private bool _hasChapter;
+
+    [ObservableProperty]
+    private bool _isConfirmingChapterDelete;
+
+    [ObservableProperty]
+    private string _chapterDeletePrompt = string.Empty;
+
+    [ObservableProperty]
     private int _debounceMs;
 
     [ObservableProperty]
@@ -382,6 +391,67 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         {
             ClearEditor();
         }
+    }
+
+    [RelayCommand]
+    private void RequestDeleteChapter()
+    {
+        if (_loadedChapter is null || IsBusy)
+        {
+            return;
+        }
+
+        ChapterDeletePrompt = $"Excluir o capítulo “{_loadedChapter.Title}” e todos os seus segmentos?";
+        IsConfirmingChapterDelete = true;
+    }
+
+    [RelayCommand]
+    private void CancelDeleteChapter()
+    {
+        IsConfirmingChapterDelete = false;
+        ChapterDeletePrompt = string.Empty;
+    }
+
+    [RelayCommand]
+    private void ConfirmDeleteChapter()
+    {
+        if (!IsConfirmingChapterDelete || _loadedChapter is null || IsBusy)
+        {
+            return;
+        }
+
+        var chapter = _loadedChapter;
+        var index = Chapters.ToList().FindIndex(item => item.Id == chapter.Id);
+        IsConfirmingChapterDelete = false;
+        ChapterDeletePrompt = string.Empty;
+        FlushNow();
+        _shell.Chapters.Delete(chapter.Id);
+        _loadedChapter = null;
+        HasChapter = false;
+
+        Chapters.Clear();
+        foreach (var existing in _shell.Chapters.GetByProject(_project.Id))
+        {
+            Chapters.Add(existing);
+        }
+
+        if (Chapters.Count > 0)
+        {
+            var next = Chapters[Math.Clamp(index, 0, Chapters.Count - 1)];
+            _suppress = true;
+            SelectedChapter = next;
+            _suppress = false;
+            LoadChapter(next);
+        }
+        else
+        {
+            _suppress = true;
+            SelectedChapter = null;
+            _suppress = false;
+            ClearEditor();
+        }
+
+        ErrorMessage = null;
     }
 
     public void ImportChapter(string title, string text)
@@ -1029,6 +1099,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         // Criterion 25/26/28: never drop a pending write when the chapter changes.
         FlushNow();
         _loadedChapter = chapter;
+        HasChapter = true;
         _segments = _shell.Segments.GetByChapter(chapter.Id).ToList();
         ClearChapterQa();
         SearchResults.Clear();
@@ -1819,6 +1890,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         _suppress = false;
 
         HasSegments = false;
+        HasChapter = false;
         CurrentSegmentNumber = 0;
         UpdateProgress();
     }
