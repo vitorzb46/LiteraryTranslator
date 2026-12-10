@@ -14,6 +14,7 @@ public sealed class SpellCheckService
 {
     private readonly string _dictionaryDirectory;
     private readonly Dictionary<string, WordList?> _cache = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _invalid = new(StringComparer.OrdinalIgnoreCase);
 
     public SpellCheckService(string dictionaryDirectory) => _dictionaryDirectory = dictionaryDirectory;
 
@@ -87,18 +88,26 @@ public sealed class SpellCheckService
             return null;
         }
 
-        if (_cache.TryGetValue(normalized, out var cached))
+        if (_cache.TryGetValue(normalized, out var cached) && cached is not null)
         {
-            error = cached is null ? $"Dicionário de {normalized} não instalado." : null;
+            error = null;
             return cached;
+        }
+
+        if (_invalid.Contains(normalized))
+        {
+            error = $"Dicionário de {normalized} inválido.";
+            return null;
         }
 
         var dictionary = FindFile(normalized, ".dic");
         var affix = FindFile(normalized, ".aff");
         if (dictionary is null || affix is null)
         {
-            _cache[normalized] = null;
-            error = $"Dicionário de {normalized} não instalado.";
+            // No negative cache: a dictionary installed while the app is open must load on the
+            // next check instead of showing "não instalado" until restart.
+            error = $"Dicionário de {normalized} não instalado. " +
+                    $"Coloque {normalized}.dic e {normalized}.aff em {_dictionaryDirectory}.";
             return null;
         }
 
@@ -111,12 +120,13 @@ public sealed class SpellCheckService
             }
 
             _cache[normalized] = wordList;
+            _invalid.Remove(normalized);
             error = null;
             return wordList;
         }
         catch (Exception exception)
         {
-            _cache[normalized] = null;
+            _invalid.Add(normalized);
             error = $"Dicionário de {normalized} inválido: {exception.Message}";
             return null;
         }

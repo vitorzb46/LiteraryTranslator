@@ -48,6 +48,28 @@ public class SpellCheckServiceTests : IDisposable
     }
 
     [Fact]
+    public void Check_BecomesAvailableAfterTheDictionaryIsInstalled()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "lt-spell-late-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+
+        try
+        {
+            var service = new SpellCheckService(directory);
+            Assert.False(service.Check("casa", "pt-BR").Available);
+
+            File.WriteAllText(Path.Combine(directory, "pt-BR.aff"), "SET UTF-8\n");
+            File.WriteAllText(Path.Combine(directory, "pt-BR.dic"), "1\ncasa\n");
+
+            Assert.True(service.Check("casa", "pt-BR").Available);
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
+
+    [Fact]
     public void Suggest_ReturnsAtMostFiveSuggestions()
     {
         var service = new SpellCheckService(_directory);
