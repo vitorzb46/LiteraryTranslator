@@ -201,6 +201,30 @@ public class RepositoryTests : IDisposable
     }
 
     [Fact]
+    public void Backfill_AddsFinishedSegmentsAndIsIdempotent()
+    {
+        var projects = new ProjectRepository(_test.Db);
+        var chapters = new ChapterRepository(_test.Db);
+        var segments = new SegmentRepository(_test.Db);
+        var tm = new TmRepository(_test.Db);
+        var project = new Project { Name = "A" };
+        projects.Create(project);
+        var chapter = new Chapter { ProjectId = project.Id, Title = "C" };
+        chapters.Create(chapter);
+        segments.CreateMany(chapter.Id, new[]
+        {
+            new Segment { ChapterId = chapter.Id, Ordinal = 0, Source = "One.", Target = "Um.", Status = SegmentStatus.Translated },
+            new Segment { ChapterId = chapter.Id, Ordinal = 1, Source = "Two.", Target = "Dois.", Status = SegmentStatus.Approved },
+            new Segment { ChapterId = chapter.Id, Ordinal = 2, Source = "Three.", Target = "Três.", Status = SegmentStatus.Draft }
+        });
+
+        Assert.Equal(2, tm.BackfillFromProject(project.Id));
+        Assert.Equal(2, tm.CountByProject(project.Id));
+        Assert.Equal(0, tm.BackfillFromProject(project.Id));
+        Assert.Equal(2, tm.CountByProject(project.Id));
+    }
+
+    [Fact]
     public void ProjectCurrency_RoundtripsAndUpdates()
     {
         var projects = new ProjectRepository(_test.Db);

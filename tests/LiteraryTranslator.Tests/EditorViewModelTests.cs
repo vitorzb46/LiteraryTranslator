@@ -97,6 +97,78 @@ public class EditorViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Translate_SavesThePairToTheTm()
+    {
+        var fake = new FakeTranslator("Olá mundo.");
+        using var editor = CreateEditor(() => new TranslationService(_shell.TranslationMemory, fake, null, () => false));
+
+        await editor.TranslateCommand.ExecuteAsync(null);
+        editor.FlushNow();
+
+        var unit = Assert.Single(_shell.TranslationMemory.GetByProject(_project.Id));
+        Assert.Equal("Parágrafo A.", unit.Source);
+        Assert.Equal("Olá mundo.", unit.Target);
+    }
+
+    [Fact]
+    public async Task EditingATranslatedSegment_UpdatesTheTmRow()
+    {
+        var fake = new FakeTranslator("Olá mundo.");
+        using var editor = CreateEditor(() => new TranslationService(_shell.TranslationMemory, fake, null, () => false));
+        await editor.TranslateCommand.ExecuteAsync(null);
+        editor.FlushNow();
+
+        editor.TargetText = "Olá, mundo!";
+        editor.FlushNow();
+
+        var unit = Assert.Single(_shell.TranslationMemory.GetByProject(_project.Id));
+        Assert.Equal("Olá, mundo!", unit.Target);
+        Assert.Equal(1, _shell.TranslationMemory.CountByProject(_project.Id));
+    }
+
+    [Fact]
+    public void DraftEmptyAndSamePair_AreNotSaved()
+    {
+        using var editor = CreateEditor();
+
+        editor.TargetText = "rascunho";
+        editor.FlushNow();
+        Assert.Equal(0, _shell.TranslationMemory.CountByProject(_project.Id));
+
+        editor.TargetText = string.Empty;
+        editor.SelectedStatusOption = editor.StatusOptions.First(option => option.Value == SegmentStatus.Translated);
+        editor.FlushNow();
+        Assert.Equal(0, _shell.TranslationMemory.CountByProject(_project.Id));
+
+        editor.TargetText = "Parágrafo A.";
+        editor.SelectedStatusOption = editor.StatusOptions.First(option => option.Value == SegmentStatus.Translated);
+        editor.FlushNow();
+        Assert.Empty(_shell.TranslationMemory.GetByProject(_project.Id));
+    }
+
+    [Fact]
+    public async Task ReusedTm_WritesAndReadsThroughTheOwner()
+    {
+        var reused = new Project { Name = "Reuso", SourceLanguage = "en", TargetLanguage = "pt-BR" };
+        new ProjectService(_shell.Projects, _shell.ProjectResources).Create(reused, null, _project.Id);
+        new ChapterImportService(_shell.Chapters, _shell.Segments)
+            .Import(reused.Id, "Cap", "Frase nova.", SegmentationMode.Paragraphs);
+
+        var fake = new FakeTranslator("Frase nova traduzida.");
+        using var editor = new EditorViewModel(
+            _shell,
+            reused,
+            () => new TranslationService(_shell.TranslationMemory, fake, null, () => false));
+        await editor.TranslateCommand.ExecuteAsync(null);
+        editor.FlushNow();
+
+        var unit = Assert.Single(_shell.TranslationMemory.GetByProject(_project.Id));
+        Assert.Equal(_project.Id, unit.ProjectId);
+        Assert.Equal(1, _shell.TranslationMemory.CountByProject(reused.Id));
+        Assert.Single(_shell.TranslationMemory.Search(reused.Id, "Frase nova."));
+    }
+
+    [Fact]
     public void DeleteChapter_RequiresConfirmation()
     {
         using var editor = CreateEditor();

@@ -34,6 +34,137 @@ public sealed class TmRepository(AppDatabase db)
         return unit.Id;
     }
 
+    /// <summary>
+    /// Saves a finished pair: updates the target of the unit with the same
+    /// (owner, normalized source), otherwise inserts it. Empty or source==target pairs are ignored.
+    /// </summary>
+    public bool Upsert(long projectId, string source, string target)
+    {
+        if (string.IsNullOrWhiteSpace(source) || string.IsNullOrWhiteSpace(target))
+        {
+            return false;
+        }
+
+        var normalized = TextSimilarity.Normalize(source);
+        if (normalized.Length == 0 || normalized == TextSimilarity.Normalize(target))
+        {
+            return false;
+        }
+
+        var owner = ResolveOwner(projectId);
+        using var connection = _db.Open();
+        using var transaction = connection.BeginTransaction();
+
+        using (var update = connection.CreateCommand())
+        {
+            update.Transaction = transaction;
+            update.CommandText = """
+                UPDATE tm_units SET target = $target
+                WHERE project_id = $project AND source_normalized = $normalized;
+                """;
+            update.Parameters.AddWithValue("$target", target);
+            update.Parameters.AddWithValue("$project", owner);
+            update.Parameters.AddWithValue("$normalized", normalized);
+            if (update.ExecuteNonQuery() > 0)
+            {
+                transaction.Commit();
+                return true;
+            }
+        }
+
+        using (var insert = connection.CreateCommand())
+        {
+            insert.Transaction = transaction;
+            insert.CommandText = """
+                INSERT INTO tm_units (project_id, source, target, source_normalized)
+                VALUES ($project, $source, $target, $normalized);
+                """;
+            insert.Parameters.AddWithValue("$project", owner);
+            insert.Parameters.AddWithValue("$source", source);
+            insert.Parameters.AddWithValue("$target", target);
+            insert.Parameters.AddWithValue("$normalized", normalized);
+            insert.ExecuteNonQuery();
+        }
+
+        transaction.Commit();
+        return true;
+    }
+
+    /// <summary>
+    /// One-time catch-up for projects translated before the editor fed the TM: inserts the pairs of
+    /// translated/approved segments that are still missing. Idempotent; returns how many were added.
+    /// </summary>
+    public int BackfillFromProject(long projectId)
+    {
+        var owner = ResolveOwner(projectId);
+        using var connection = _db.Open();
+        using var transaction = connection.BeginTransaction();
+
+        var known = new HashSet<string>(StringComparer.Ordinal);
+        using (var read = connection.CreateCommand())
+        {
+            read.Transaction = transaction;
+            read.CommandText = "SELECT source_normalized FROM tm_units WHERE project_id = $project;";
+            read.Parameters.AddWithValue("$project", owner);
+            using var reader = read.ExecuteReader();
+            while (reader.Read())
+            {
+                known.Add(reader.GetString(0));
+            }
+        }
+
+        var pairs = new List<(string Source, string Target)>();
+        using (var read = connection.CreateCommand())
+        {
+            read.Transaction = transaction;
+            read.CommandText = """
+                SELECT s.source, s.target
+                FROM segments s
+                JOIN chapters c ON c.id = s.chapter_id
+                WHERE c.project_id = $project
+                  AND s.status IN ('translated', 'approved')
+                  AND trim(s.source) <> '' AND trim(s.target) <> '';
+                """;
+            read.Parameters.AddWithValue("$project", projectId);
+            using var reader = read.ExecuteReader();
+            while (reader.Read())
+            {
+                pairs.Add((reader.GetString(0), reader.GetString(1)));
+            }
+        }
+
+        var added = 0;
+        using var insert = connection.CreateCommand();
+        insert.Transaction = transaction;
+        insert.CommandText = """
+            INSERT INTO tm_units (project_id, source, target, source_normalized)
+            VALUES ($project, $source, $target, $normalized);
+            """;
+        var project = insert.Parameters.Add("$project", SqliteType.Integer);
+        var source = insert.Parameters.Add("$source", SqliteType.Text);
+        var target = insert.Parameters.Add("$target", SqliteType.Text);
+        var normalized = insert.Parameters.Add("$normalized", SqliteType.Text);
+
+        foreach (var (pairSource, pairTarget) in pairs)
+        {
+            var key = TextSimilarity.Normalize(pairSource);
+            if (key.Length == 0 || key == TextSimilarity.Normalize(pairTarget) || !known.Add(key))
+            {
+                continue;
+            }
+
+            project.Value = owner;
+            source.Value = pairSource;
+            target.Value = pairTarget;
+            normalized.Value = key;
+            insert.ExecuteNonQuery();
+            added++;
+        }
+
+        transaction.Commit();
+        return added;
+    }
+
     /// <summary>Imports many units in one connection and one transaction.</summary>
     public void CreateMany(IReadOnlyList<TmUnit> units)
     {

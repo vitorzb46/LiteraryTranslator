@@ -304,6 +304,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         _autosave.StateChanged += (_, state) => SetSaveState(state);
 
         _glossary = shell.Glossary.GetByProject(project.Id);
+        shell.TranslationMemory.BackfillFromProject(project.Id);
         _spellTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
         _spellTimer.Tick += (_, _) =>
         {
@@ -1375,14 +1376,30 @@ public partial class EditorViewModel : ObservableObject, IDisposable
 
         var segment = _segments[_currentIndex];
         var id = segment.Id;
+        var source = segment.Source;
         var target = segment.Target;
         var status = segment.Status;
 
         _autosave.Schedule(() =>
         {
             _shell.Segments.UpdateTarget(id, target, status);
+            SaveToTranslationMemory(source, target, status);
             return Task.CompletedTask;
         });
+    }
+
+    /// <summary>
+    /// Feeds finished work to the TM after the same debounce/flush as the segment write. Draft and
+    /// needs-review text is excluded, so unreviewed typing never becomes a future suggestion.
+    /// </summary>
+    private void SaveToTranslationMemory(string source, string target, SegmentStatus status)
+    {
+        if (status is not (SegmentStatus.Translated or SegmentStatus.Approved))
+        {
+            return;
+        }
+
+        _shell.TranslationMemory.Upsert(_project.Id, source, target);
     }
 
     private void SyncStatusOption(SegmentStatus status)
