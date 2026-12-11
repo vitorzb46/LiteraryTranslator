@@ -63,6 +63,8 @@ public sealed class AppDatabase
         EnsureColumn(connection, "projects", "tm_threshold", "REAL NOT NULL DEFAULT 0.70");
         EnsureColumn(connection, "projects", "glossary_threshold", "REAL NOT NULL DEFAULT 0.85");
         EnsureColumn(connection, "projects", "currency_symbol", "TEXT NOT NULL DEFAULT ''");
+        EnsureColumn(connection, "projects", "last_chapter_id", "INTEGER NOT NULL DEFAULT 0");
+        EnsureColumn(connection, "projects", "last_segment_id", "INTEGER NOT NULL DEFAULT 0");
         EnsureColumn(connection, "tm_units", "source_normalized", "TEXT NOT NULL DEFAULT ''");
 
         using (var index = connection.CreateCommand())
@@ -167,6 +169,8 @@ public sealed class AppDatabase
             tm_threshold REAL NOT NULL DEFAULT 0.70,
             glossary_threshold REAL NOT NULL DEFAULT 0.85,
             currency_symbol TEXT NOT NULL DEFAULT '',
+            last_chapter_id INTEGER NOT NULL DEFAULT 0,
+            last_segment_id INTEGER NOT NULL DEFAULT 0,
             created_at TEXT NOT NULL
         );
 

@@ -97,6 +97,39 @@ public class EditorViewModelTests : IDisposable
     }
 
     [Fact]
+    public void Reopen_RestoresTheLastSegment()
+    {
+        using (var editor = CreateEditor())
+        {
+            editor.SelectedRow = editor.SegmentRows[1];
+        }
+
+        var stored = _shell.Projects.Get(_project.Id)!;
+        using var reopened = new EditorViewModel(_shell, stored);
+
+        Assert.Equal(2, reopened.CurrentSegmentNumber);
+    }
+
+    [Fact]
+    public void Reopen_RestoresTheLastChapterAndSegment()
+    {
+        using (var editor = CreateEditor())
+        {
+            new ChapterImportService(_shell.Chapters, _shell.Segments)
+                .Import(_project.Id, "Cap 2", "Frase X.\n\nFrase Y.", SegmentationMode.Paragraphs);
+            editor.ReloadChapters();
+            editor.SelectedChapter = editor.Chapters.First(chapter => chapter.Title == "Cap 2");
+            editor.SelectedRow = editor.SegmentRows[1];
+        }
+
+        var stored = _shell.Projects.Get(_project.Id)!;
+        using var reopened = new EditorViewModel(_shell, stored);
+
+        Assert.Equal("Cap 2", reopened.SelectedChapter!.Title);
+        Assert.Equal(2, reopened.CurrentSegmentNumber);
+    }
+
+    [Fact]
     public void ContextView_ListsTheNeighboursWithTheCurrentOne()
     {
         using var editor = CreateEditor();

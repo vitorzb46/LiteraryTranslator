@@ -201,6 +201,20 @@ public class RepositoryTests : IDisposable
     }
 
     [Fact]
+    public void LastPosition_Roundtrips()
+    {
+        var projects = new ProjectRepository(_test.Db);
+        var project = new Project { Name = "A" };
+        projects.Create(project);
+
+        projects.UpdateLastPosition(project.Id, 10, 20);
+
+        var stored = projects.Get(project.Id)!;
+        Assert.Equal(10, stored.LastChapterId);
+        Assert.Equal(20, stored.LastSegmentId);
+    }
+
+    [Fact]
     public void Backfill_AddsFinishedSegmentsAndIsIdempotent()
     {
         var projects = new ProjectRepository(_test.Db);

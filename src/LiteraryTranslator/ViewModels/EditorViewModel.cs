@@ -405,10 +405,12 @@ public partial class EditorViewModel : ObservableObject, IDisposable
 
         if (Chapters.Count > 0)
         {
+            var selected = Chapters.FirstOrDefault(chapter => chapter.Id == _project.LastChapterId)
+                           ?? Chapters[0];
             _suppress = true;
-            SelectedChapter = Chapters[0];
+            SelectedChapter = selected;
             _suppress = false;
-            LoadChapter(Chapters[0]);
+            LoadChapter(selected);
         }
         else
         {
@@ -1142,6 +1144,12 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         _replaceCursorSegment = 0;
         _replaceCursorIndex = 0;
         _currentIndex = 0;
+        var savedSegment = _segments.FindIndex(segment => segment.Id == _project.LastSegmentId);
+        if (savedSegment >= 0)
+        {
+            _currentIndex = savedSegment;
+        }
+
         HasSegments = _segments.Count > 0;
         ErrorMessage = null;
 
@@ -1195,6 +1203,26 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         NewNoteText = string.Empty;
         CurrentSegmentNumber = _currentIndex + 1;
         RefreshPanels();
+        SavePosition();
+    }
+
+    /// <summary>Persists the current chapter/segment so the next open returns to the same place.</summary>
+    private void SavePosition()
+    {
+        if (_loadedChapter is null || _segments.Count == 0)
+        {
+            return;
+        }
+
+        var segmentId = _segments[_currentIndex].Id;
+        if (_project.LastChapterId == _loadedChapter.Id && _project.LastSegmentId == segmentId)
+        {
+            return;
+        }
+
+        _project.LastChapterId = _loadedChapter.Id;
+        _project.LastSegmentId = segmentId;
+        _shell.Projects.UpdateLastPosition(_project.Id, _loadedChapter.Id, segmentId);
     }
 
     /// <summary>

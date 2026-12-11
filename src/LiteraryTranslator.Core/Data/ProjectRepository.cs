@@ -6,7 +6,7 @@ namespace LiteraryTranslator.Core.Data;
 public sealed class ProjectRepository
 {
     private const string SelectColumns =
-        "id, name, source_lang, target_lang, segmentation_mode, fixed_context, autosave_debounce_ms, theme, tm_threshold, glossary_threshold, currency_symbol, created_at";
+        "id, name, source_lang, target_lang, segmentation_mode, fixed_context, autosave_debounce_ms, theme, tm_threshold, glossary_threshold, currency_symbol, last_chapter_id, last_segment_id, created_at";
 
     private readonly AppDatabase _db;
 
@@ -17,8 +17,8 @@ public sealed class ProjectRepository
         using var connection = _db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            INSERT INTO projects (name, source_lang, target_lang, segmentation_mode, fixed_context, autosave_debounce_ms, theme, tm_threshold, glossary_threshold, currency_symbol, created_at)
-            VALUES ($name, $src, $tgt, $seg, $ctx, $deb, $theme, $threshold, $glossaryThreshold, $currency, $created);
+            INSERT INTO projects (name, source_lang, target_lang, segmentation_mode, fixed_context, autosave_debounce_ms, theme, tm_threshold, glossary_threshold, currency_symbol, last_chapter_id, last_segment_id, created_at)
+            VALUES ($name, $src, $tgt, $seg, $ctx, $deb, $theme, $threshold, $glossaryThreshold, $currency, 0, 0, $created);
             SELECT last_insert_rowid();
             """;
         command.Parameters.AddWithValue("$name", project.Name);
@@ -65,6 +65,18 @@ public sealed class ProjectRepository
     }
 
     /// <summary>Deletes the project; chapters, segments, notes, glossary, TM, resources and usage cascade.</summary>
+    /// <summary>Remembers where the translator stopped so reopening the project returns there.</summary>
+    public void UpdateLastPosition(long id, long chapterId, long segmentId)
+    {
+        using var connection = _db.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE projects SET last_chapter_id = $chapter, last_segment_id = $segment WHERE id = $id;";
+        command.Parameters.AddWithValue("$chapter", chapterId);
+        command.Parameters.AddWithValue("$segment", segmentId);
+        command.Parameters.AddWithValue("$id", id);
+        command.ExecuteNonQuery();
+    }
+
     public void Delete(long id)
     {
         using var connection = _db.Open();
@@ -148,6 +160,8 @@ public sealed class ProjectRepository
         TmThreshold = reader.GetDouble(8),
         GlossaryThreshold = reader.GetDouble(9),
         CurrencySymbol = reader.GetString(10),
-        CreatedAt = DateTimeOffset.Parse(reader.GetString(11))
+        LastChapterId = reader.GetInt64(11),
+        LastSegmentId = reader.GetInt64(12),
+        CreatedAt = DateTimeOffset.Parse(reader.GetString(13))
     };
 }
