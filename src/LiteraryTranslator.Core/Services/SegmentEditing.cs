@@ -6,7 +6,8 @@ public static class SegmentEditing
 {
     /// <summary>
     /// Criterion 37/38: typing into an empty segment makes it a draft; clearing it makes it empty again.
-    /// Any explicit status the translator set is preserved while text remains.
+    /// Editing a finished translation returns it to draft, so an old "translated" status never
+    /// survives a text change. Other explicit statuses (review/approved) are preserved.
     /// </summary>
     public static SegmentStatus StatusForText(string? text, SegmentStatus current)
     {
@@ -15,6 +16,11 @@ public static class SegmentEditing
             return SegmentStatus.Empty;
         }
 
-        return current == SegmentStatus.Empty ? SegmentStatus.Draft : current;
+        return current switch
+        {
+            SegmentStatus.Empty => SegmentStatus.Draft,
+            SegmentStatus.Translated => SegmentStatus.Draft,
+            _ => current
+        };
     }
 }

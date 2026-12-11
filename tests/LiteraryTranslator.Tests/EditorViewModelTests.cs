@@ -97,6 +97,18 @@ public class EditorViewModelTests : IDisposable
     }
 
     [Fact]
+    public void EditingTheTranslationOfATranslatedSegment_ReturnsItToDraft()
+    {
+        using var editor = CreateEditor();
+        editor.SelectedStatusOption = editor.StatusOptions.First(option => option.Value == SegmentStatus.Translated);
+        Assert.Equal(SegmentStatus.Translated, editor.SelectedStatusOption!.Value);
+
+        editor.TargetText = "Nova tradução";
+
+        Assert.Equal(SegmentStatus.Draft, editor.SelectedStatusOption!.Value);
+    }
+
+    [Fact]
     public void StatusShortcuts_CycleAndWrapThroughTheOptions()
     {
         using var editor = CreateEditor();
@@ -226,6 +238,7 @@ public class EditorViewModelTests : IDisposable
         editor.FlushNow();
 
         editor.TargetText = "Olá, mundo!";
+        editor.SelectedStatusOption = editor.StatusOptions.First(option => option.Value == SegmentStatus.Translated);
         editor.FlushNow();
 
         var unit = Assert.Single(_shell.TranslationMemory.GetByProject(_project.Id));

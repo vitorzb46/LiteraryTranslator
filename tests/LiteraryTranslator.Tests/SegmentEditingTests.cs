@@ -19,6 +19,12 @@ public class SegmentEditingTests
     }
 
     [Fact]
+    public void EditingATranslatedSegment_ReturnsItToDraft()
+    {
+        Assert.Equal(SegmentStatus.Draft, SegmentEditing.StatusForText("Olá", SegmentStatus.Translated));
+    }
+
+    [Fact]
     public void ExplicitStatusIsPreservedWhileTextRemains()
     {
         Assert.Equal(SegmentStatus.Approved, SegmentEditing.StatusForText("Olá", SegmentStatus.Approved));
