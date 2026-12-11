@@ -49,13 +49,20 @@ public sealed class TmSearchHitViewModel
 
 public sealed class GlossaryHitViewModel
 {
-    public GlossaryHitViewModel(GlossaryMatch match)
+    public GlossaryHitViewModel(GlossaryMatch match, int number)
     {
+        Number = number;
         Source = match.Entry.Source;
         Target = match.Entry.Target;
         Note = match.Entry.Note;
         ScoreLabel = $"{match.Score * 100:0}%";
     }
+
+    public int Number { get; }
+
+    public string NumberLabel => $"{Number}.";
+
+    public string ShortcutLabel => Number <= 9 ? $"Ctrl+{Number}" : "Sem atalho";
 
     public string Source { get; }
 

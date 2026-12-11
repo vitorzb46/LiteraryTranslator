@@ -1232,7 +1232,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
 
         foreach (var match in _glossaryMatches)
         {
-            GlossaryHits.Add(new GlossaryHitViewModel(match));
+            GlossaryHits.Add(new GlossaryHitViewModel(match, GlossaryHits.Count + 1));
         }
 
         HasGlossaryHits = GlossaryHits.Count > 0;
@@ -1392,6 +1392,31 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     /// Feeds finished work to the TM after the same debounce/flush as the segment write. Draft and
     /// needs-review text is excluded, so unreviewed typing never becomes a future suggestion.
     /// </summary>
+    /// <summary>
+    /// Inserts the target of the Nth glossary hit at the given selection and returns the new caret
+    /// position. Used by the Ctrl+1..9 shortcuts.
+    /// </summary>
+    public int? InsertGlossaryTerm(int index, int selectionStart, int selectionLength)
+    {
+        if (IsBusy || index < 0 || index >= GlossaryHits.Count)
+        {
+            return null;
+        }
+
+        var term = GlossaryHits[index].Target;
+        if (string.IsNullOrEmpty(term))
+        {
+            return null;
+        }
+
+        var escaped = InlineTags.Escape(term);
+        var current = TargetText ?? string.Empty;
+        var start = Math.Clamp(selectionStart, 0, current.Length);
+        var length = Math.Clamp(selectionLength, 0, current.Length - start);
+        TargetText = current.Remove(start, length).Insert(start, escaped);
+        return start + escaped.Length;
+    }
+
     private void SaveToTranslationMemory(string source, string target, SegmentStatus status)
     {
         if (status is not (SegmentStatus.Translated or SegmentStatus.Approved))

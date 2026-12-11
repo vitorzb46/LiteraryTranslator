@@ -56,6 +56,26 @@ public partial class EditorView : UserControl
             return;
         }
 
+        if (ReferenceEquals(e.Source, TargetBox) &&
+            GlossaryShortcutIndex(e.Key) is { } glossaryIndex)
+        {
+            var selectionStart = Math.Min(TargetBox.SelectionStart, TargetBox.SelectionEnd);
+            var selectionLength = Math.Abs(TargetBox.SelectionEnd - TargetBox.SelectionStart);
+            var caret = viewModel.InsertGlossaryTerm(
+                glossaryIndex,
+                selectionStart,
+                selectionLength);
+            if (caret is { } position)
+            {
+                e.Handled = true;
+                TargetBox.CaretIndex = position;
+                TargetBox.SelectionStart = position;
+                TargetBox.SelectionEnd = position;
+            }
+
+            return;
+        }
+
         switch (e.Key)
         {
             case Key.S:
@@ -80,6 +100,20 @@ public partial class EditorView : UserControl
                 break;
         }
     }
+
+    private static int? GlossaryShortcutIndex(Key key) => key switch
+    {
+        Key.D1 or Key.NumPad1 => 0,
+        Key.D2 or Key.NumPad2 => 1,
+        Key.D3 or Key.NumPad3 => 2,
+        Key.D4 or Key.NumPad4 => 3,
+        Key.D5 or Key.NumPad5 => 4,
+        Key.D6 or Key.NumPad6 => 5,
+        Key.D7 or Key.NumPad7 => 6,
+        Key.D8 or Key.NumPad8 => 7,
+        Key.D9 or Key.NumPad9 => 8,
+        _ => null
+    };
 
     private void BindSearch()
     {

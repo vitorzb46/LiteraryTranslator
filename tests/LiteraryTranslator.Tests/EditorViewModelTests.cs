@@ -97,6 +97,30 @@ public class EditorViewModelTests : IDisposable
     }
 
     [Fact]
+    public void GlossaryHits_AreNumberedAndCanBeInserted()
+    {
+        _shell.Glossary.Create(new GlossaryEntry
+        {
+            ProjectId = _project.Id,
+            Source = "Parágrafo",
+            Target = "Paragraph"
+        });
+        using var editor = CreateEditor();
+        editor.ReloadGlossary();
+
+        Assert.NotEmpty(editor.GlossaryHits);
+        Assert.Equal("1.", editor.GlossaryHits[0].NumberLabel);
+        Assert.Equal("Ctrl+1", editor.GlossaryHits[0].ShortcutLabel);
+
+        var term = editor.GlossaryHits[0].Target;
+        var caret = editor.InsertGlossaryTerm(0, 0, 0);
+
+        Assert.NotNull(caret);
+        Assert.Equal(term, editor.TargetText);
+        Assert.Equal(term.Length, caret);
+    }
+
+    [Fact]
     public async Task Translate_SavesThePairToTheTm()
     {
         var fake = new FakeTranslator("Olá mundo.");

@@ -513,9 +513,12 @@
           <ItemsControl ItemsSource="{Binding GlossaryHits}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <Grid ColumnDefinitions="*,*" Margin="0,2">
-                  <TextBlock Text="{Binding Source}" Classes="body" TextTrimming="CharacterEllipsis" />
-                  <TextBlock Grid.Column="1" Text="{Binding Target}" Classes="body"
+                <Grid ColumnDefinitions="Auto,*,*" Margin="0,2">
+                  <TextBlock Text="{Binding NumberLabel}" Classes="caption" Margin="0,0,6,0"
+                             VerticalAlignment="Center" ToolTip.Tip="{Binding ShortcutLabel}" />
+                  <TextBlock Grid.Column="1" Text="{Binding Source}" Classes="body"
+                             TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="2" Text="{Binding Target}" Classes="body"
                              Foreground="{DynamicResource InkMutedBrush}"
                              TextTrimming="CharacterEllipsis" />
                 </Grid>
