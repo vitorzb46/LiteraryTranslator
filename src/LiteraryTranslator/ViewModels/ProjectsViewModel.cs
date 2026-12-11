@@ -25,9 +25,34 @@ public partial class ProjectsViewModel : ObservableObject
     [ObservableProperty]
     private string _deletePrompt = string.Empty;
 
+    [ObservableProperty]
+    private bool _isDictionaryBusy;
+
+    [ObservableProperty]
+    private string? _dictionaryMessage;
+
+    [ObservableProperty]
+    private bool _hasDictionaryMessage;
+
+    [ObservableProperty]
+    private bool _canRetryDictionary;
+
+    [ObservableProperty]
+    private double _dictionaryProgress;
+
+    [ObservableProperty]
+    private string? _dictionaryLanguageTag;
+
     private Project? _pendingDelete;
+    private Project? _dictionaryProject;
+    private CancellationTokenSource? _dictionaryCts;
+    private SynchronizationContext? _dictionaryContext;
+    private int _dictionaryVersion;
 
     partial void OnStatusChanged(string? value) => HasStatus = !string.IsNullOrEmpty(value);
+
+    partial void OnDictionaryMessageChanged(string? value)
+        => HasDictionaryMessage = !string.IsNullOrEmpty(value);
 
     public ProjectsViewModel(MainWindowViewModel shell)
     {
@@ -47,6 +72,8 @@ public partial class ProjectsViewModel : ObservableObject
     }
 
     public IReadOnlyList<Project> GetOtherProjects() => _shell.Projects.GetAll();
+
+    public DictionaryInstaller Dictionaries => _shell.Dictionaries;
 
     public ProjectSettingsViewModel CreateSettings(Project project) => new(_shell.Projects, project);
 
@@ -121,6 +148,168 @@ public partial class ProjectsViewModel : ObservableObject
 
         Reload();
         SelectedProject = project;
+        StartDictionaryInstall(project);
+    }
+
+    /// <summary>
+    /// S8: starts the target-language download after the project exists, without blocking creation.
+    /// Any previous download is cancelled and its late result ignored.
+    /// </summary>
+    public void StartDictionaryInstall(Project project)
+    {
+        _dictionaryProject = project;
+        _dictionaryContext = SynchronizationContext.Current;
+        var tag = LanguageCatalog.Normalize(project.TargetLanguage);
+        DictionaryLanguageTag = tag;
+        InvalidateDictionaryOperation();
+        CanRetryDictionary = false;
+
+        if (tag.Length == 0)
+        {
+            DictionaryMessage = "Idioma de destino não definido.";
+            return;
+        }
+
+        switch (_shell.Dictionaries.GetStatus(tag))
+        {
+            case DictionaryStatus.Installed:
+                DictionaryMessage = null;
+                return;
+            case DictionaryStatus.Unavailable:
+                DictionaryMessage = $"Sem dicionário para {tag}.";
+                return;
+        }
+
+        var version = Volatile.Read(ref _dictionaryVersion);
+        var cts = new CancellationTokenSource();
+        _dictionaryCts = cts;
+        IsDictionaryBusy = true;
+        DictionaryProgress = 0;
+        CanRetryDictionary = false;
+        DictionaryMessage = $"Baixando dicionário {tag}…";
+
+        var progress = new Progress<double>(value =>
+            PostDictionary(version, () =>
+            {
+                if (IsDictionaryBusy)
+                {
+                    DictionaryProgress = Math.Clamp(value, 0d, 1d);
+                }
+            }));
+
+        _ = Task.Run(async () =>
+        {
+            DictionaryInstallResult result;
+            try
+            {
+                result = await _shell.Dictionaries
+                    .InstallAsync(tag, progress, cts.Token)
+                    .ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                result = new DictionaryInstallResult(false, exception.Message);
+            }
+
+            var cancelled = cts.IsCancellationRequested;
+            cts.Dispose();
+            PostDictionary(version, () =>
+            {
+                if (version == Volatile.Read(ref _dictionaryVersion))
+                {
+                    ApplyDictionaryResult(tag, cancelled, result);
+                }
+            });
+        });
+    }
+
+    [RelayCommand]
+    private void RetryDictionary()
+    {
+        if (_dictionaryProject is not null)
+        {
+            StartDictionaryInstall(_dictionaryProject);
+        }
+    }
+
+    [RelayCommand]
+    private void CancelDictionary() => _dictionaryCts?.Cancel();
+
+    public void ImportDictionary(string tag, string dicPath, string affPath)
+    {
+        // A manual import wins over a download still in flight.
+        InvalidateDictionaryOperation();
+        var normalized = LanguageCatalog.Normalize(tag);
+        DictionaryLanguageTag = normalized;
+
+        var result = _shell.Dictionaries.Import(normalized, dicPath, affPath);
+        IsDictionaryBusy = false;
+        if (result.Success)
+        {
+            DictionaryProgress = 1;
+            DictionaryMessage = $"Dicionário {normalized} instalado.";
+            CanRetryDictionary = false;
+        }
+        else
+        {
+            DictionaryProgress = 0;
+            DictionaryMessage = result.Error ?? $"Falha ao importar o dicionário {normalized}.";
+            CanRetryDictionary = false;
+        }
+    }
+
+    private void ApplyDictionaryResult(string tag, bool cancelled, DictionaryInstallResult result)
+    {
+        _dictionaryCts = null;
+        IsDictionaryBusy = false;
+
+        if (result.Success)
+        {
+            DictionaryProgress = 1;
+            DictionaryMessage = $"Dicionário {tag} instalado.";
+            CanRetryDictionary = false;
+            return;
+        }
+
+        if (cancelled)
+        {
+            DictionaryMessage = "Download cancelado.";
+            CanRetryDictionary = true;
+            return;
+        }
+
+        DictionaryProgress = 0;
+        DictionaryMessage = string.IsNullOrWhiteSpace(result.Error)
+            ? $"Falha ao baixar o dicionário {tag}."
+            : result.Error;
+        CanRetryDictionary = true;
+    }
+
+    private void InvalidateDictionaryOperation()
+    {
+        Interlocked.Increment(ref _dictionaryVersion);
+        var previous = _dictionaryCts;
+        _dictionaryCts = null;
+        previous?.Cancel();
+        IsDictionaryBusy = false;
+        DictionaryProgress = 0;
+    }
+
+    private void PostDictionary(int version, Action action)
+    {
+        if (version != Volatile.Read(ref _dictionaryVersion))
+        {
+            return;
+        }
+
+        if (_dictionaryContext is { } context)
+        {
+            context.Post(_ => action(), null);
+        }
+        else
+        {
+            action();
+        }
     }
 
     [RelayCommand]

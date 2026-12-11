@@ -3,7 +3,7 @@
              x:Class="LiteraryTranslator.Views.ProjectsView"
              x:CompileBindings="False">
 
-  <Grid RowDefinitions="Auto,Auto,Auto,*" Margin="{StaticResource PaddingPage}">
+  <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" Margin="{StaticResource PaddingPage}">
 
     <StackPanel Spacing="4">
       <TextBlock Text="Projetos" Classes="h1" />
@@ -29,7 +29,30 @@
                TextWrapping="Wrap" Margin="0,12,0,0"
                IsVisible="{Binding HasStatus}" />
 
-    <ListBox Grid.Row="3" ItemsSource="{Binding Projects}"
+    <!-- Target-language dictionary download / import -->
+    <Border Grid.Row="3" Classes="card" Padding="12,10" Margin="0,12,0,0"
+            IsVisible="{Binding HasDictionaryMessage}">
+      <StackPanel Spacing="8">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="{Binding DictionaryMessage}" TextWrapping="Wrap"
+                     VerticalAlignment="Center" />
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="12,0,0,0">
+            <Button Classes="ghost" Content="Cancelar"
+                    Command="{Binding CancelDictionaryCommand}"
+                    IsVisible="{Binding IsDictionaryBusy}" />
+            <Button Classes="ghost" Content="Tentar de novo"
+                    Command="{Binding RetryDictionaryCommand}"
+                    IsVisible="{Binding CanRetryDictionary}" />
+            <Button Classes="ghost" Content="Importar…" Click="OnImportDictionary" />
+          </StackPanel>
+        </Grid>
+        <ProgressBar Minimum="0" Maximum="1" Height="4"
+                     Value="{Binding DictionaryProgress}"
+                     IsVisible="{Binding IsDictionaryBusy}" />
+      </StackPanel>
+    </Border>
+
+    <ListBox Grid.Row="4" ItemsSource="{Binding Projects}"
              SelectedItem="{Binding SelectedProject}"
              DoubleTapped="OnProjectsDoubleTapped"
              Margin="0,16,0,0">
@@ -58,7 +81,7 @@
     </ListBox>
 
     <!-- Project delete confirmation -->
-    <Border Grid.RowSpan="4" Background="#66000000" IsVisible="{Binding IsConfirmingDelete}">
+    <Border Grid.RowSpan="5" Background="#66000000" IsVisible="{Binding IsConfirmingDelete}">
       <Border Classes="card" Width="460" HorizontalAlignment="Center" VerticalAlignment="Center">
         <StackPanel Spacing="12">
           <TextBlock Text="Excluir projeto" Classes="h3" />

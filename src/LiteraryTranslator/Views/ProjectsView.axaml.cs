@@ -2,6 +2,7 @@ using System.ComponentModel;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using LiteraryTranslator.Core.Models;
 using LiteraryTranslator.ViewModels;
 
@@ -28,7 +29,7 @@ public partial class ProjectsView : UserControl
             return;
         }
 
-        var dialog = new NewProjectWindow(viewModel.GetOtherProjects());
+        var dialog = new NewProjectWindow(viewModel.GetOtherProjects(), viewModel.Dictionaries);
         var result = await dialog.ShowDialog<NewProjectResult?>(owner);
         if (result is not null)
         {
@@ -42,6 +43,68 @@ public partial class ProjectsView : UserControl
         {
             viewModel.OpenSelected();
         }
+    }
+
+    private async void OnImportDictionary(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not ProjectsViewModel viewModel)
+        {
+            return;
+        }
+
+        var tag = viewModel.DictionaryLanguageTag;
+        if (string.IsNullOrWhiteSpace(tag))
+        {
+            viewModel.DictionaryMessage = "Crie um projeto para escolher o idioma do dicionário.";
+            return;
+        }
+
+        if (TopLevel.GetTopLevel(this) is not Window owner)
+        {
+            return;
+        }
+
+        var files = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Importar dicionário Hunspell",
+            AllowMultiple = true,
+            FileTypeFilter = new[]
+            {
+                new FilePickerFileType("Dicionário Hunspell (.dic/.aff)")
+                {
+                    Patterns = new[] { "*.dic", "*.aff" }
+                }
+            }
+        });
+
+        string? dicPath = null;
+        string? affPath = null;
+        foreach (var file in files)
+        {
+            var path = file.TryGetLocalPath();
+            if (path is null)
+            {
+                continue;
+            }
+
+            if (path.EndsWith(".dic", StringComparison.OrdinalIgnoreCase))
+            {
+                dicPath ??= path;
+            }
+            else if (path.EndsWith(".aff", StringComparison.OrdinalIgnoreCase))
+            {
+                affPath ??= path;
+            }
+        }
+
+        if (dicPath is null || affPath is null)
+        {
+            viewModel.DictionaryMessage = "Selecione um arquivo .dic e um arquivo .aff.";
+            viewModel.CanRetryDictionary = false;
+            return;
+        }
+
+        viewModel.ImportDictionary(tag, dicPath, affPath);
     }
 
     private void OnProjectsDoubleTapped(object? sender, TappedEventArgs e)

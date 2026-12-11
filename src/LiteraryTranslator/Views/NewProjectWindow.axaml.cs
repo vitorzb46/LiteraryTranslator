@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using LiteraryTranslator.Core.Models;
+using LiteraryTranslator.Core.Services;
 using LiteraryTranslator.ViewModels;
 
 namespace LiteraryTranslator.Views;
@@ -11,15 +12,19 @@ public partial class NewProjectWindow : Window
     private sealed record ReuseTarget(long Id, string Name);
 
     private readonly IReadOnlyList<Project> _otherProjects;
+    private readonly DictionaryInstaller? _dictionaries;
     private readonly List<string> _importFiles = new();
 
-    public NewProjectWindow() : this(Array.Empty<Project>())
+    public NewProjectWindow() : this(Array.Empty<Project>(), null)
     {
     }
 
-    public NewProjectWindow(IReadOnlyList<Project> otherProjects)
+    public NewProjectWindow(
+        IReadOnlyList<Project> otherProjects,
+        DictionaryInstaller? dictionaries = null)
     {
         _otherProjects = otherProjects;
+        _dictionaries = dictionaries;
         InitializeComponent();
 
         var targets = new List<ReuseTarget> { new(0, "Nenhum") };
@@ -30,6 +35,30 @@ public partial class NewProjectWindow : Window
             combo.ItemsSource = targets;
             combo.SelectedIndex = 0;
         }
+
+        SourceLanguageBox.ItemsSource = LanguageCatalog.All;
+        TargetLanguageBox.ItemsSource = LanguageCatalog.All;
+        SourceLanguageBox.SelectedItem = LanguageCatalog.Find("en-US");
+        TargetLanguageBox.SelectedItem = LanguageCatalog.Find("pt-BR");
+        TargetLanguageBox.SelectionChanged += (_, _) => UpdateTargetDictionaryStatus();
+        UpdateTargetDictionaryStatus();
+    }
+
+    private void UpdateTargetDictionaryStatus()
+    {
+        if (TargetLanguageBox.SelectedItem is not LanguageOption target)
+        {
+            TargetDictionaryStatus.Text = string.Empty;
+            return;
+        }
+
+        var status = _dictionaries?.GetStatus(target.Tag) ?? DictionaryStatus.Unavailable;
+        TargetDictionaryStatus.Text = status switch
+        {
+            DictionaryStatus.Installed => "Dicionário já instalado.",
+            DictionaryStatus.Available => "Dicionário disponível para download.",
+            _ => "Sem dicionário para este idioma."
+        };
     }
 
     private async void OnChooseImport(object? sender, RoutedEventArgs e)
@@ -72,10 +101,24 @@ public partial class NewProjectWindow : Window
             ? SegmentationMode.Sentences
             : SegmentationMode.Paragraphs;
 
+        if (SourceLanguageBox.SelectedItem is not LanguageOption source)
+        {
+            ErrorText.Text = "Selecione o idioma de origem";
+            ErrorText.IsVisible = true;
+            return;
+        }
+
+        if (TargetLanguageBox.SelectedItem is not LanguageOption target)
+        {
+            ErrorText.Text = "Selecione o idioma de destino";
+            ErrorText.IsVisible = true;
+            return;
+        }
+
         Close(new NewProjectResult(
             name,
-            SourceLangBox.Text?.Trim() ?? string.Empty,
-            TargetLangBox.Text?.Trim() ?? string.Empty,
+            source.Tag,
+            target.Tag,
             segmentation,
             ContextBox.Text?.Trim() ?? string.Empty,
             SelectedId(ReuseGlossaryCombo),

@@ -30,7 +30,7 @@ O estado exato e as pendências de aceitação ficam em [`.specs/STATE.md`](.spe
 - **Localizar e substituir**: flyout no toolbar ou `Ctrl+H`, escopo original/traduzido, "Substituir tudo" com contagem e "Substituir" uma a uma com confirmação.
 - **Atalhos do editor**: `Ctrl+S` (flush), `Ctrl+Enter` (traduzir), `Ctrl+K` (QA), `Ctrl+F`/`Ctrl+H` (busca/replace) e `Alt+↑`/`Alt+↓` (navegar com flush), disponíveis em todo o editor.
 - **Verificação gramatical**: botão “Gramática” envia o target à LLM configurada e mostra as sugestões; offline/sem provedor responde “Verificação gramatical indisponível”.
-- **Ortografia**: sublinhado vermelho no target via Hunspell (dicionários em `%LocalAppData%\LiteraryTranslator\Dictionaries`), menu de contexto com até 5 sugestões e “Adicionar ao dicionário”; sem dicionário, avisa e não sublinha.
+- **Ortografia**: sublinhado vermelho no target via Hunspell (dicionários em `%LocalAppData%\LiteraryTranslator\Dictionaries`), menu de contexto com até 5 sugestões e “Adicionar ao dicionário”. O par do idioma de destino é baixado na criação do projeto (pt-BR/en-US; falha → **Importar…** na tela de Projetos); sem dicionário, avisa e não sublinha.
 - **Busca na TM**: procura em source/target, contexto de até 100 caracteres, score decrescente (50 resultados) e "Usar" para aplicar a tradução.
 - **Estatísticas do capítulo**: segmentos, palavras e caracteres do original e da tradução (sem tags) e % traduzido.
 - **Export bilíngue**: HTML ou DOCX, lado a lado ou intercalado, com formatação inline, bloqueio de tags não pareadas e desabilitado com 0 segmentos.

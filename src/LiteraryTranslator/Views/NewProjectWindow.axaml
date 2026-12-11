@@ -11,10 +11,29 @@
       <TextBox x:Name="NameBox"/>
 
       <TextBlock Text="Idioma de origem"/>
-      <TextBox x:Name="SourceLangBox" PlaceholderText="ex.: en"/>
+      <ComboBox x:Name="SourceLanguageBox">
+        <ComboBox.ItemTemplate>
+          <DataTemplate>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Text="{Binding DisplayName}"/>
+              <TextBlock Text="{Binding Tag}" Classes="caption"/>
+            </StackPanel>
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
 
       <TextBlock Text="Idioma de destino"/>
-      <TextBox x:Name="TargetLangBox" PlaceholderText="ex.: pt-BR"/>
+      <ComboBox x:Name="TargetLanguageBox">
+        <ComboBox.ItemTemplate>
+          <DataTemplate>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Text="{Binding DisplayName}"/>
+              <TextBlock Text="{Binding Tag}" Classes="caption"/>
+            </StackPanel>
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+      <TextBlock x:Name="TargetDictionaryStatus" Classes="caption" TextWrapping="Wrap" />
 
       <TextBlock Text="Segmentação"/>
       <ComboBox x:Name="SegmentationBox" SelectedIndex="0">

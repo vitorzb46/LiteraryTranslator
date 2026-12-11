@@ -42,6 +42,8 @@ public partial class MainWindowViewModel : ObservableObject
 
     public SpellCheckService SpellCheck { get; }
 
+    public DictionaryInstaller Dictionaries { get; }
+
     public GlossaryRepository Glossary { get; }
 
     public TmRepository TranslationMemory { get; }
@@ -76,6 +78,7 @@ public partial class MainWindowViewModel : ObservableObject
         Segments = new SegmentRepository(Database);
         SegmentNotes = new SegmentNoteRepository(Database);
         SpellCheck = new SpellCheckService(AppPaths.DictionariesDirectory);
+        Dictionaries = new DictionaryInstaller(AppPaths.DictionariesDirectory, Http, DictionaryCatalog.Entries);
         Glossary = new GlossaryRepository(Database);
         TranslationMemory = new TmRepository(Database);
         ProjectResources = new ProjectResourceRepository(Database);
