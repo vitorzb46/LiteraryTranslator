@@ -97,6 +97,25 @@ public class EditorViewModelTests : IDisposable
     }
 
     [Fact]
+    public void StatusShortcuts_CycleAndWrapThroughTheOptions()
+    {
+        using var editor = CreateEditor();
+        Assert.Equal(SegmentStatus.Empty, editor.SelectedStatusOption!.Value);
+
+        editor.NextStatusCommand.Execute(null);
+        Assert.Equal(SegmentStatus.Draft, editor.SelectedStatusOption!.Value);
+
+        editor.PreviousStatusCommand.Execute(null);
+        Assert.Equal(SegmentStatus.Empty, editor.SelectedStatusOption!.Value);
+
+        editor.PreviousStatusCommand.Execute(null);
+        Assert.Equal(SegmentStatus.Approved, editor.SelectedStatusOption!.Value);
+
+        editor.NextStatusCommand.Execute(null);
+        Assert.Equal(SegmentStatus.Empty, editor.SelectedStatusOption!.Value);
+    }
+
+    [Fact]
     public void Reopen_RestoresTheLastSegment()
     {
         using (var editor = CreateEditor())

@@ -56,6 +56,21 @@ public partial class EditorView : UserControl
             return;
         }
 
+        if (e.Key is Key.Up or Key.Down)
+        {
+            e.Handled = true;
+            if (e.Key == Key.Up)
+            {
+                viewModel.PreviousStatusCommand.Execute(null);
+            }
+            else
+            {
+                viewModel.NextStatusCommand.Execute(null);
+            }
+
+            return;
+        }
+
         if (ReferenceEquals(e.Source, TargetBox) &&
             GlossaryShortcutIndex(e.Key) is { } glossaryIndex)
         {

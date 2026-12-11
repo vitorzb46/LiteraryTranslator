@@ -1352,6 +1352,32 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
+    private void NextStatus() => CycleStatus(1);
+
+    [RelayCommand]
+    private void PreviousStatus() => CycleStatus(-1);
+
+    private void CycleStatus(int delta)
+    {
+        if (IsBusy || _segments.Count == 0 || StatusOptions.Count == 0)
+        {
+            return;
+        }
+
+        var current = SelectedStatusOption;
+        var index = current is null
+            ? 0
+            : StatusOptions.ToList().FindIndex(option => option.Value == current.Value);
+        if (index < 0)
+        {
+            index = 0;
+        }
+
+        var next = (index + delta + StatusOptions.Count) % StatusOptions.Count;
+        SelectedStatusOption = StatusOptions[next];
+    }
+
+    [RelayCommand]
     private void RunChapterQa()
     {
         FlushNow();
