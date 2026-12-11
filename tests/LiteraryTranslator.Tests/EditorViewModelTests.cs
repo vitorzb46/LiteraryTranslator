@@ -97,6 +97,37 @@ public class EditorViewModelTests : IDisposable
     }
 
     [Fact]
+    public void ContextView_ListsTheNeighboursWithTheCurrentOne()
+    {
+        using var editor = CreateEditor();
+        editor.ShowContextView = true;
+
+        Assert.Equal(2, editor.ContextLines.Count);
+        Assert.True(editor.ContextLines[0].IsCurrent);
+        Assert.Equal("Parágrafo A.", editor.ContextLines[0].Text);
+
+        editor.SelectedRow = editor.SegmentRows[1];
+
+        Assert.False(editor.ContextLines[0].IsCurrent);
+        Assert.True(editor.ContextLines[1].IsCurrent);
+    }
+
+    [Fact]
+    public void ContextView_CanShowTheTranslatedText()
+    {
+        using var editor = CreateEditor();
+        editor.TargetText = "Um.";
+        editor.SelectedRow = editor.SegmentRows[1];
+        editor.TargetText = "Dois.";
+        editor.SelectedRow = editor.SegmentRows[0];
+
+        editor.ShowContextView = true;
+        editor.ContextMode = "Traduzido";
+
+        Assert.Equal(new[] { "Um.", "Dois." }, editor.ContextLines.Select(line => line.Text));
+    }
+
+    [Fact]
     public void GlossaryHits_AreNumberedAndCanBeInserted()
     {
         _shell.Glossary.Create(new GlossaryEntry

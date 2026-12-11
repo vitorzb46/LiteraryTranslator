@@ -253,6 +253,12 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     private string _currencySymbol = string.Empty;
 
     [ObservableProperty]
+    private bool _showContextView;
+
+    [ObservableProperty]
+    private string _contextMode = "Original";
+
+    [ObservableProperty]
     private bool _isBusy;
 
     [ObservableProperty]
@@ -319,6 +325,22 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     public ObservableCollection<Chapter> Chapters { get; } = new();
 
     public ObservableCollection<SegmentRowViewModel> SegmentRows { get; } = new();
+
+    public ObservableCollection<ContextLineViewModel> ContextLines { get; } = new();
+
+    public IReadOnlyList<string> ContextOptions { get; } = new[] { "Original", "Traduzido" };
+
+    public bool ShowOriginalView
+    {
+        get => !ShowContextView;
+        set
+        {
+            if (value)
+            {
+                ShowContextView = false;
+            }
+        }
+    }
 
     public ObservableCollection<TmSuggestionViewModel> TmSuggestions { get; } = new();
 
@@ -707,6 +729,11 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         UpdateProgress();
         RefreshQa();
         ScheduleSpelling();
+
+        if (ShowContextView && ContextMode == "Traduzido")
+        {
+            UpdateContext();
+        }
 
         if (HasSearched)
         {
@@ -1191,6 +1218,38 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         RefreshQa();
         RefreshNotes();
         RefreshSpelling();
+        UpdateContext();
+    }
+
+    partial void OnShowContextViewChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowOriginalView));
+        if (value)
+        {
+            UpdateContext();
+        }
+    }
+
+    partial void OnContextModeChanged(string value) => UpdateContext();
+
+    private void UpdateContext()
+    {
+        ContextLines.Clear();
+        if (_segments.Count == 0)
+        {
+            return;
+        }
+
+        var start = Math.Max(0, _currentIndex - 3);
+        var end = Math.Min(_segments.Count - 1, _currentIndex + 3);
+        for (var index = start; index <= end; index++)
+        {
+            var text = ContextMode == "Traduzido" ? _segments[index].Target : _segments[index].Source;
+            if (!string.IsNullOrWhiteSpace(text))
+            {
+                ContextLines.Add(new ContextLineViewModel(text, index == _currentIndex));
+            }
+        }
     }
 
     private void RefreshTm()
@@ -1934,6 +1993,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         HasSegments = false;
         HasChapter = false;
         CurrentSegmentNumber = 0;
+        ContextLines.Clear();
         UpdateProgress();
     }
 

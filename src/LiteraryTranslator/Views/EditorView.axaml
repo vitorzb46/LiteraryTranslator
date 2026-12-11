@@ -295,26 +295,55 @@
         <Border Classes="card" Padding="0">
           <Grid RowDefinitions="Auto,*">
             <Grid ColumnDefinitions="*,Auto" Margin="16,12,16,6">
-              <TextBlock Text="ORIGINAL" Classes="section" />
-              <TextBlock Grid.Column="1" Text="somente leitura" Classes="caption" />
+              <TextBlock Text="ORIGINAL" Classes="section" VerticalAlignment="Center" />
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <RadioButton Content="Original" GroupName="SourceView" Classes="caption"
+                             IsChecked="{Binding ShowOriginalView}" />
+                <RadioButton Content="Visualização de contexto" GroupName="SourceView" Classes="caption"
+                             IsChecked="{Binding ShowContextView}" />
+                <TextBlock Text="somente leitura" Classes="caption" VerticalAlignment="Center" />
+              </StackPanel>
             </Grid>
-            <Border Grid.Row="1" Classes="field muted" Margin="12,0,12,12">
-              <TextBox x:Name="SourceBox"
-                       Classes="editor"
-                       Text="{Binding SourceText}"
-                       IsReadOnly="True"
-                       AcceptsReturn="True"
-                       TextWrapping="Wrap"
-                       ScrollViewer.VerticalScrollBarVisibility="Auto">
-                <TextBox.ContextMenu>
-                  <ContextMenu>
-                    <MenuItem Header="Copiar" Click="OnCopySource" />
-                    <Separator />
-                    <MenuItem Header="Adicionar termo…" Click="OnAddGlossaryTermFromSource" />
-                  </ContextMenu>
-                </TextBox.ContextMenu>
-              </TextBox>
-            </Border>
+            <Grid Grid.Row="1">
+              <Border Classes="field muted" Margin="12,0,12,12" IsVisible="{Binding ShowOriginalView}">
+                <TextBox x:Name="SourceBox"
+                         Classes="editor"
+                         Text="{Binding SourceText}"
+                         IsReadOnly="True"
+                         AcceptsReturn="True"
+                         TextWrapping="Wrap"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto">
+                  <TextBox.ContextMenu>
+                    <ContextMenu>
+                      <MenuItem Header="Copiar" Click="OnCopySource" />
+                      <Separator />
+                      <MenuItem Header="Adicionar termo…" Click="OnAddGlossaryTermFromSource" />
+                    </ContextMenu>
+                  </TextBox.ContextMenu>
+                </TextBox>
+              </Border>
+
+              <Border Classes="field muted" Margin="12,0,12,12" IsVisible="{Binding ShowContextView}">
+                <DockPanel Margin="10,8">
+                  <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,6">
+                    <TextBlock Text="Contexto:" Classes="caption" VerticalAlignment="Center" />
+                    <ComboBox ItemsSource="{Binding ContextOptions}"
+                              SelectedItem="{Binding ContextMode}"
+                              MinWidth="120" />
+                  </StackPanel>
+                  <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding ContextLines}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <TextBlock Text="{Binding Text}" TextWrapping="Wrap" Margin="0,3"
+                                     Classes="body" FontWeight="{Binding FontWeight}" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </ScrollViewer>
+                </DockPanel>
+              </Border>
+            </Grid>
           </Grid>
         </Border>
 

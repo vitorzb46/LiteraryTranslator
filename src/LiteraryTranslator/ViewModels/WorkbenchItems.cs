@@ -1,3 +1,4 @@
+using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LiteraryTranslator.Core.Data;
@@ -45,6 +46,12 @@ public sealed class TmSearchHitViewModel
     public string ScoreLabel { get; }
 
     public IRelayCommand UseCommand { get; }
+}
+
+/// <summary>One neighbouring segment in the restored context view; the current one is bold.</summary>
+public sealed record ContextLineViewModel(string Text, bool IsCurrent)
+{
+    public FontWeight FontWeight => IsCurrent ? FontWeight.Bold : FontWeight.Normal;
 }
 
 public sealed class GlossaryHitViewModel
