@@ -146,6 +146,33 @@ public class WorkbenchQueryTests : IDisposable
     }
 
     [Fact]
+    public void Qa_IgnoresInlineTagsForPunctuation()
+    {
+        var segment = new Segment
+        {
+            Source = "Hello.",
+            Target = "<i>Estou muito curioso para saber como um mortal conseguiu esse tipo de material.</i>"
+        };
+
+        var issues = SegmentQa.Check(segment, Array.Empty<GlossaryEntry>());
+
+        Assert.DoesNotContain(issues, issue => issue.Category == QaCategory.Punctuation);
+    }
+
+    [Fact]
+    public void Qa_StillFlagsMissingFinalPunctuationInsideTags()
+    {
+        var segment = new Segment { Source = "Hello.", Target = "<i>Olá mundo</i>" };
+
+        var issues = SegmentQa.Check(segment, Array.Empty<GlossaryEntry>());
+
+        Assert.Contains(
+            issues,
+            issue => issue.Category == QaCategory.Punctuation &&
+                     issue.Message == "Pontuação final ausente");
+    }
+
+    [Fact]
     public void Qa_AcceptsEllipsisAndInterrobang()
     {
         var ellipsis = new Segment { Source = "Hello.", Target = "Não sei..." };

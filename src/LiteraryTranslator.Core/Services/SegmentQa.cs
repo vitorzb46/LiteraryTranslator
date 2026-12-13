@@ -96,20 +96,23 @@ public static partial class SegmentQa
         if (HasUnpairedTags(target, out var unpairedTag))
             issues.Add(new QaIssue(QaCategory.Tags, $"Tags <{unpairedTag}> não pareadas ou cruzadas", true));
 
-        // S6-8: Punctuation and spacing checks
-        if (DoubleSpacePattern().IsMatch(target))
+        // S6-8: Punctuation and spacing checks on the rendered text. Inline tags sit between the
+        // punctuation and the surrounding text, so a raw check would report a missing space after
+        // the final period ("material.</i>") and a missing final punctuation (the ">").
+        var targetPlain = InlineTags.Strip(target);
+        if (DoubleSpacePattern().IsMatch(targetPlain))
             issues.Add(new QaIssue(QaCategory.Punctuation, "Espaçamento duplicado", false));
 
-        if (SpaceBeforePunctuationPattern().IsMatch(target))
+        if (SpaceBeforePunctuationPattern().IsMatch(targetPlain))
             issues.Add(new QaIssue(QaCategory.Punctuation, "Espaço antes de pontuação", false));
 
-        if (MissingSpaceAfterPunctuationPattern().IsMatch(target) ||
-            MissingSpaceAfterExclamationPattern().IsMatch(target) ||
-            MissingSpaceAfterDotPattern().IsMatch(target))
+        if (MissingSpaceAfterPunctuationPattern().IsMatch(targetPlain) ||
+            MissingSpaceAfterExclamationPattern().IsMatch(targetPlain) ||
+            MissingSpaceAfterDotPattern().IsMatch(targetPlain))
             issues.Add(new QaIssue(QaCategory.Punctuation, "Falta de espaço após pontuação", false));
 
         var sourceEnds = SentenceEndings.Any(mark => sourceText.TrimEnd().EndsWith(mark, StringComparison.Ordinal));
-        var targetEnds = SentenceEndings.Any(mark => target.TrimEnd().EndsWith(mark, StringComparison.Ordinal));
+        var targetEnds = SentenceEndings.Any(mark => targetPlain.TrimEnd().EndsWith(mark, StringComparison.Ordinal));
         if (sourceEnds && !targetEnds)
             issues.Add(new QaIssue(QaCategory.Punctuation, "Pontuação final ausente", false));
 
