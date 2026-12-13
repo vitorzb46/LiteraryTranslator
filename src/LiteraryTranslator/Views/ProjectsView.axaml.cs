@@ -117,10 +117,42 @@ public partial class ProjectsView : UserControl
 
     private void OnProjectsKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key is Key.Enter or Key.Return
-            && DataContext is ProjectsViewModel { SelectedProject: not null } viewModel)
+        if (DataContext is not ProjectsViewModel viewModel)
+        {
+            return;
+        }
+
+        if (viewModel.IsConfirmingDelete)
+        {
+            if (e.Key is Key.Enter or Key.Return)
+            {
+                // The confirmation overlay owns Enter; confirming must not open the project.
+                viewModel.ConfirmDeleteCommand.Execute(null);
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Escape)
+            {
+                viewModel.CancelDeleteCommand.Execute(null);
+                e.Handled = true;
+            }
+
+            return;
+        }
+
+        if (viewModel.SelectedProject is null)
+        {
+            return;
+        }
+
+        if (e.Key is Key.Enter or Key.Return)
         {
             viewModel.OpenSelected();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Delete)
+        {
+            // Delete asks for confirmation instead of removing the project immediately.
+            viewModel.RequestDelete(viewModel.SelectedProject);
             e.Handled = true;
         }
     }
