@@ -1249,6 +1249,12 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         UpdateContext();
     }
 
+    [RelayCommand]
+    private void ShowSegmentMode() => ShowContextView = false;
+
+    [RelayCommand]
+    private void ShowContextMode() => ShowContextView = true;
+
     partial void OnShowContextViewChanged(bool value)
     {
         OnPropertyChanged(nameof(ShowOriginalView));

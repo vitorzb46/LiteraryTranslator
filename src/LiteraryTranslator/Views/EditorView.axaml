@@ -15,6 +15,36 @@
     <Style Selector="TextBox#SearchBox /template/ ScrollViewer">
       <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
     </Style>
+
+    <!-- Minimal segmented buttons: Segmento | Contexto -->
+    <Style Selector="Button.segment">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="10,3" />
+      <Setter Property="MinHeight" Value="26" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeSm}" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
+    </Style>
+    <Style Selector="Button.segment /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="10,3" />
+    </Style>
+    <Style Selector="Button.segment.selected">
+      <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+    </Style>
+    <Style Selector="Button.segment.selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource PanelMutedBrush}" />
+    </Style>
+    <Style Selector="Button.segment:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource PanelHoverBrush}" />
+    </Style>
+    <Style Selector="Button.segment.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource PanelMutedBrush}" />
+    </Style>
   </UserControl.Styles>
 
   <Grid ColumnDefinitions="272,*,344" ColumnSpacing="12" Margin="20,16">
@@ -295,14 +325,15 @@
         <Border Classes="card" Padding="0">
           <Grid RowDefinitions="Auto,*">
             <Grid ColumnDefinitions="*,Auto" Margin="16,12,16,6">
-              <TextBlock Text="ORIGINAL" Classes="section" VerticalAlignment="Center" />
-              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                <RadioButton Content="Original" GroupName="SourceView" Classes="caption"
-                             IsChecked="{Binding ShowOriginalView}" />
-                <RadioButton Content="Visualização de contexto" GroupName="SourceView" Classes="caption"
-                             IsChecked="{Binding ShowContextView}" />
-                <TextBlock Text="somente leitura" Classes="caption" VerticalAlignment="Center" />
+              <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                <Button Content="Segmento" Classes="segment"
+                        Classes.selected="{Binding ShowOriginalView}"
+                        Command="{Binding ShowSegmentModeCommand}" />
+                <Button Content="Contexto" Classes="segment"
+                        Classes.selected="{Binding ShowContextView}"
+                        Command="{Binding ShowContextModeCommand}" />
               </StackPanel>
+              <TextBlock Grid.Column="1" Text="somente leitura" Classes="caption" VerticalAlignment="Center" />
             </Grid>
             <Grid Grid.Row="1">
               <Border Classes="field muted" Margin="12,0,12,12" IsVisible="{Binding ShowOriginalView}">

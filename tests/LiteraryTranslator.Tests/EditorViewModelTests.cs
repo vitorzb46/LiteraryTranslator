@@ -177,6 +177,20 @@ public class EditorViewModelTests : IDisposable
     }
 
     [Fact]
+    public void ViewButtons_ToggleBetweenSegmentAndContext()
+    {
+        using var editor = CreateEditor();
+
+        editor.ShowContextModeCommand.Execute(null);
+        Assert.True(editor.ShowContextView);
+        Assert.False(editor.ShowOriginalView);
+
+        editor.ShowSegmentModeCommand.Execute(null);
+        Assert.False(editor.ShowContextView);
+        Assert.True(editor.ShowOriginalView);
+    }
+
+    [Fact]
     public void ContextView_GroupsTheSentencesOfTheCurrentParagraph()
     {
         var chapter = new ChapterImportService(_shell.Chapters, _shell.Segments)
