@@ -47,7 +47,14 @@
     </Style>
   </UserControl.Styles>
 
-  <Grid ColumnDefinitions="272,*,344" ColumnSpacing="12" Margin="20,16">
+  <!-- Fluid workbench: the side panels shrink before the centre editor, and cap their growth on
+       wide monitors. MinWidth 960 on the window keeps the three columns usable. -->
+  <Grid ColumnSpacing="12" Margin="20,16">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="0.9*" MinWidth="220" MaxWidth="300" />
+      <ColumnDefinition Width="2.1*" MinWidth="340" />
+      <ColumnDefinition Width="1.1*" MinWidth="260" MaxWidth="380" />
+    </Grid.ColumnDefinitions>
 
     <!-- ===== Left: segment board ===== -->
     <Border Classes="card" Padding="0" IsVisible="{Binding HasSegments}">
@@ -99,25 +106,26 @@
     <!-- ===== Center: the work area ===== -->
     <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto,Auto" IsVisible="{Binding HasSegments}">
 
-      <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+      <controls:ResponsiveToolbar OneLineMinWidth="660" VerticalAlignment="Center">
         <StackPanel Orientation="Horizontal" Spacing="8">
           <TextBlock Text="CAPÍTULO" Classes="section" VerticalAlignment="Center" />
           <ComboBox ItemsSource="{Binding Chapters}"
                     SelectedItem="{Binding SelectedChapter}"
                     IsEnabled="{Binding !IsBusy}"
-                    MinWidth="240">
+                    Width="220">
             <ComboBox.ItemTemplate>
               <DataTemplate>
-                <TextBlock Text="{Binding Title}" />
+                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
               </DataTemplate>
             </ComboBox.ItemTemplate>
           </ComboBox>
         </StackPanel>
 
-        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2">
+        <!-- Row 1: chapter selector + icon tools. -->
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="2">
           <!-- Commands that act on the chapter: kept next to it, behind one overflow menu. -->
           <Button Classes="tool" ToolTip.Tip="Importar e exportar"
-                  AutomationProperties.Name="Importar e exportar">
+                  AutomationProperties.Name="Importar e exportar" Margin="0,0,2,0">
             <Button.Flyout>
               <MenuFlyout Placement="BottomEdgeAlignedRight">
                 <MenuItem Header="Importar capítulo…" InputGesture="Ctrl+O" Click="OnImportClick"
@@ -145,7 +153,7 @@
 
           <!-- Project preferences: never in the status bar. -->
           <Button Classes="tool" ToolTip.Tip="Configurações do projeto"
-                  AutomationProperties.Name="Configurações do projeto">
+                  AutomationProperties.Name="Configurações do projeto" Margin="0,0,2,0">
             <Button.Flyout>
               <Flyout Placement="BottomEdgeAlignedRight">
                 <Border Classes="card" Width="300">
@@ -224,7 +232,7 @@
           </Button>
 
           <Button x:Name="SearchButton" Classes="tool" ToolTip.Tip="Buscar (Ctrl+F)"
-                  AutomationProperties.Name="Buscar">
+                  AutomationProperties.Name="Buscar" Margin="0,0,2,0">
             <Button.Flyout>
               <Flyout Placement="BottomEdgeAlignedRight" Opened="OnSearchFlyoutOpened">
                 <Border Classes="card" Width="460">
@@ -264,10 +272,12 @@
             </Button.Flyout>
             <Path Classes="icon" Data="{StaticResource IconSearch}" />
           </Button>
+        </StackPanel>
 
+      <WrapPanel Orientation="Horizontal" HorizontalAlignment="Right">
           <Button x:Name="ReplaceButton" Classes="ghost" Content="Substituir"
                   ToolTip.Tip="Localizar e substituir (Ctrl+H)"
-                  AutomationProperties.Name="Localizar e substituir">
+                  AutomationProperties.Name="Localizar e substituir" Margin="0,0,2,0">
             <Button.Flyout>
               <Flyout Placement="BottomEdgeAlignedRight" Opened="OnReplaceFlyoutOpened">
                 <Border Classes="card" Width="420">
@@ -308,7 +318,8 @@
 
           <Border Width="1" Height="20" Background="{DynamicResource HairlineBrush}" Margin="8,0" />
 
-          <Button Classes="ghost" Command="{Binding PreviousSegmentCommand}" IsEnabled="{Binding !IsBusy}">
+          <Button Classes="ghost" Command="{Binding PreviousSegmentCommand}" IsEnabled="{Binding !IsBusy}"
+                  Margin="0,0,2,0">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <Path Classes="icon" Data="{StaticResource IconChevronLeft}" />
               <TextBlock Text="Anterior" />
@@ -320,8 +331,8 @@
               <Path Classes="icon" Data="{StaticResource IconChevronRight}" />
             </StackPanel>
           </Button>
-        </StackPanel>
-      </Grid>
+      </WrapPanel>
+      </controls:ResponsiveToolbar>
 
       <Grid Grid.Row="1" RowDefinitions="*,*" RowSpacing="12" Margin="0,12,0,0">
 
@@ -383,28 +394,32 @@
 
         <Border Grid.Row="1" Classes="card" Padding="0">
           <Grid RowDefinitions="Auto,*,Auto">
-            <Grid ColumnDefinitions="*,Auto" Margin="16,12,16,6">
-              <TextBlock Text="TRADUÇÃO" Classes="section" VerticalAlignment="Center" />
-              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
+            <DockPanel Margin="16,12,16,6" LastChildFill="True">
+              <TextBlock DockPanel.Dock="Left" Text="TRADUÇÃO" Classes="section"
+                         VerticalAlignment="Center" Margin="0,0,12,0" />
+              <!-- Wraps to a second row instead of overflowing into the right panel. -->
+              <WrapPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button Classes="ghost" Content="Gramática" Command="{Binding CheckGrammarCommand}"
                         IsEnabled="{Binding !IsGrammarBusy}" Margin="0,0,8,0"
                         ToolTip.Tip="Verificar gramática (LLM)" />
                 <Button Classes="ghost" Content="Traduzir" Command="{Binding TranslateCommand}"
                         IsEnabled="{Binding !IsBusy}" Margin="0,0,8,0" ToolTip.Tip="TM → LLM/MyMemory" />
                 <Button Classes="tool" Click="OnBold" ToolTip.Tip="Negrito" Focusable="False"
-                        IsEnabled="{Binding !IsBusy}" AutomationProperties.Name="Negrito">
+                        IsEnabled="{Binding !IsBusy}" AutomationProperties.Name="Negrito"
+                        Margin="0,0,2,0">
                   <TextBlock Text="B" FontWeight="Bold" />
                 </Button>
                 <Button Classes="tool" Click="OnItalic" ToolTip.Tip="Itálico" Focusable="False"
-                        IsEnabled="{Binding !IsBusy}" AutomationProperties.Name="Itálico">
+                        IsEnabled="{Binding !IsBusy}" AutomationProperties.Name="Itálico"
+                        Margin="0,0,2,0">
                   <TextBlock Text="I" FontStyle="Italic" />
                 </Button>
                 <Button Classes="tool" Click="OnUnderline" ToolTip.Tip="Sublinhado" Focusable="False"
                         IsEnabled="{Binding !IsBusy}" AutomationProperties.Name="Sublinhado">
                   <TextBlock Text="U" TextDecorations="Underline" />
                 </Button>
-              </StackPanel>
-            </Grid>
+              </WrapPanel>
+            </DockPanel>
 
             <Border Grid.Row="1" Classes="field" Margin="12,0,12,12">
               <Grid>
@@ -451,16 +466,21 @@
         </Border>
       </Grid>
 
-      <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,12,0,0" VerticalAlignment="Center">
-        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-          <TextBlock Text="{Binding SegmentLabel}" Classes="body" VerticalAlignment="Center" />
-          <ProgressBar Width="120" MinWidth="0" Minimum="0" Maximum="100" Value="{Binding ProgressValue}" />
-          <TextBlock Text="{Binding ProgressLabel}" Classes="caption" VerticalAlignment="Center" />
-          <TextBlock Text="{Binding SaveState}" Classes="caption" VerticalAlignment="Center" />
-          <TextBlock Text="Traduzindo…" Classes="caption" IsVisible="{Binding IsBusy}" VerticalAlignment="Center" />
-        </StackPanel>
+      <StackPanel Grid.Row="2" Spacing="6" Margin="0,12,0,0" VerticalAlignment="Center">
+        <WrapPanel Orientation="Horizontal">
+          <TextBlock Text="{Binding SegmentLabel}" Classes="body" VerticalAlignment="Center"
+                     Margin="0,0,10,0" />
+          <ProgressBar Width="120" MinWidth="0" Minimum="0" Maximum="100"
+                       Value="{Binding ProgressValue}" Margin="0,0,10,0" />
+          <TextBlock Text="{Binding ProgressLabel}" Classes="caption" VerticalAlignment="Center"
+                     Margin="0,0,10,0" />
+          <TextBlock Text="{Binding SaveState}" Classes="caption" VerticalAlignment="Center"
+                     Margin="0,0,10,0" />
+          <TextBlock Text="Traduzindo…" Classes="caption" IsVisible="{Binding IsBusy}"
+                     VerticalAlignment="Center" />
+        </WrapPanel>
 
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Left">
           <TextBlock Text="STATUS" Classes="section" VerticalAlignment="Center" />
           <ComboBox ItemsSource="{Binding StatusOptions}"
                     SelectedItem="{Binding SelectedStatusOption}"
@@ -473,7 +493,7 @@
             </ComboBox.ItemTemplate>
           </ComboBox>
         </StackPanel>
-      </Grid>
+      </StackPanel>
 
       <TextBlock Grid.Row="3" Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}"
                  Classes="caption danger" TextWrapping="Wrap" Margin="0,10,0,0" />
