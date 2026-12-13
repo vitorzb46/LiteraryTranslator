@@ -17,6 +17,22 @@ public class SegmenterTests
     }
 
     [Fact]
+    public void SplitWithParagraphs_KeepsTheParagraphOfEachSentence()
+    {
+        var parts = Segmenter.SplitWithParagraphs(
+            "Primeira frase. Segunda frase.\n\nTerceira frase.",
+            SegmentationMode.Sentences);
+
+        Assert.Equal(3, parts.Count);
+        Assert.Equal("Primeira frase.", parts[0].Text);
+        Assert.Equal(0, parts[0].Paragraph);
+        Assert.Equal("Segunda frase.", parts[1].Text);
+        Assert.Equal(0, parts[1].Paragraph);
+        Assert.Equal("Terceira frase.", parts[2].Text);
+        Assert.Equal(1, parts[2].Paragraph);
+    }
+
+    [Fact]
     public void Paragraphs_SingleSoftBreakStaysOneSegment()
     {
         var parts = Segmenter.Split("Linha 1\nLinha 2", SegmentationMode.Paragraphs);

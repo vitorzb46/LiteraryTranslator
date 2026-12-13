@@ -16,12 +16,13 @@ public sealed class SegmentRepository
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = """
-            INSERT INTO segments (chapter_id, ordinal, source, target, status, updated_at)
-            VALUES ($chapter, $ordinal, $source, $target, $status, $updated);
+            INSERT INTO segments (chapter_id, ordinal, paragraph, source, target, status, updated_at)
+            VALUES ($chapter, $ordinal, $paragraph, $source, $target, $status, $updated);
             SELECT last_insert_rowid();
             """;
 
         var ordinalParam = command.Parameters.Add("$ordinal", Microsoft.Data.Sqlite.SqliteType.Integer);
+        var paragraphParam = command.Parameters.Add("$paragraph", Microsoft.Data.Sqlite.SqliteType.Integer);
         var sourceParam = command.Parameters.Add("$source", Microsoft.Data.Sqlite.SqliteType.Text);
         var targetParam = command.Parameters.Add("$target", Microsoft.Data.Sqlite.SqliteType.Text);
         var statusParam = command.Parameters.Add("$status", Microsoft.Data.Sqlite.SqliteType.Text);
@@ -33,6 +34,7 @@ public sealed class SegmentRepository
         {
             var segment = segments[i];
             ordinalParam.Value = i;
+            paragraphParam.Value = segment.Paragraph;
             sourceParam.Value = segment.Source;
             targetParam.Value = segment.Target;
             statusParam.Value = segment.Status.ToStorage();
@@ -51,7 +53,7 @@ public sealed class SegmentRepository
         using var connection = _db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT id, chapter_id, ordinal, source, target, status, updated_at
+            SELECT id, chapter_id, ordinal, paragraph, source, target, status, updated_at
             FROM segments WHERE chapter_id = $chapter ORDER BY ordinal;
             """;
         command.Parameters.AddWithValue("$chapter", chapterId);
@@ -71,7 +73,7 @@ public sealed class SegmentRepository
         using var connection = _db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT id, chapter_id, ordinal, source, target, status, updated_at
+            SELECT id, chapter_id, ordinal, paragraph, source, target, status, updated_at
             FROM segments WHERE id = $id;
             """;
         command.Parameters.AddWithValue("$id", id);
@@ -151,9 +153,10 @@ public sealed class SegmentRepository
         Id = reader.GetInt64(0),
         ChapterId = reader.GetInt64(1),
         Ordinal = reader.GetInt32(2),
-        Source = reader.GetString(3),
-        Target = reader.GetString(4),
-        Status = SegmentStatusExtensions.FromStorage(reader.GetString(5)),
-        UpdatedAt = reader.IsDBNull(6) ? null : DateTimeOffset.Parse(reader.GetString(6))
+        Paragraph = reader.GetInt32(3),
+        Source = reader.GetString(4),
+        Target = reader.GetString(5),
+        Status = SegmentStatusExtensions.FromStorage(reader.GetString(6)),
+        UpdatedAt = reader.IsDBNull(7) ? null : DateTimeOffset.Parse(reader.GetString(7))
     };
 }

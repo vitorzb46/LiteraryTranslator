@@ -374,5 +374,7 @@ public class RepositoryTests : IDisposable
 
         Assert.Equal(2, segments.Count);
         Assert.Equal(SegmentStatus.Empty, segments[0].Status);
+        Assert.Equal(0, segments[0].Paragraph);
+        Assert.Equal(1, segments[1].Paragraph);
     }
 }

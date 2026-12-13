@@ -16,7 +16,7 @@ public sealed class ChapterImportService
 
     public Chapter Import(long projectId, string title, string text, SegmentationMode mode)
     {
-        var parts = Segmenter.Split(text, mode);
+        var parts = Segmenter.SplitWithParagraphs(text, mode);
         var chapter = new Chapter
         {
             ProjectId = projectId,
@@ -26,11 +26,12 @@ public sealed class ChapterImportService
         _chapters.Create(chapter);
 
         var segments = parts
-            .Select((source, ordinal) => new Segment
+            .Select((part, ordinal) => new Segment
             {
                 ChapterId = chapter.Id,
                 Ordinal = ordinal,
-                Source = source,
+                Paragraph = part.Paragraph,
+                Source = part.Text,
                 Target = string.Empty,
                 Status = SegmentStatus.Empty
             })

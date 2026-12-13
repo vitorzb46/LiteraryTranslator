@@ -1268,14 +1268,30 @@ public partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
-        var start = Math.Max(0, _currentIndex - 3);
-        var end = Math.Min(_segments.Count - 1, _currentIndex + 3);
+        // One entry per paragraph: the current one plus one before and one after. Sentences inside
+        // a paragraph are joined, so the view never falls back to per-segment lines.
+        var paragraphs = _segments
+            .GroupBy(segment => segment.Paragraph)
+            .OrderBy(group => group.Key)
+            .ToList();
+        var currentIndex = paragraphs.FindIndex(group => group.Key == _segments[_currentIndex].Paragraph);
+        if (currentIndex < 0)
+        {
+            return;
+        }
+
+        var start = Math.Max(0, currentIndex - 1);
+        var end = Math.Min(paragraphs.Count - 1, currentIndex + 1);
         for (var index = start; index <= end; index++)
         {
-            var text = ContextMode == "Traduzido" ? _segments[index].Target : _segments[index].Source;
-            if (!string.IsNullOrWhiteSpace(text))
+            var text = string.Join(
+                " ",
+                paragraphs[index]
+                    .Select(segment => ContextMode == "Traduzido" ? segment.Target : segment.Source)
+                    .Where(part => !string.IsNullOrWhiteSpace(part)));
+            if (text.Length > 0)
             {
-                ContextLines.Add(new ContextLineViewModel(text, index == _currentIndex));
+                ContextLines.Add(new ContextLineViewModel(text, index == currentIndex));
             }
         }
     }

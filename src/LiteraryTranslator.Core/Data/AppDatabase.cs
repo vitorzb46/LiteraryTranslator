@@ -65,6 +65,15 @@ public sealed class AppDatabase
         EnsureColumn(connection, "projects", "currency_symbol", "TEXT NOT NULL DEFAULT ''");
         EnsureColumn(connection, "projects", "last_chapter_id", "INTEGER NOT NULL DEFAULT 0");
         EnsureColumn(connection, "projects", "last_segment_id", "INTEGER NOT NULL DEFAULT 0");
+        if (EnsureColumn(connection, "segments", "paragraph", "INTEGER NOT NULL DEFAULT 0"))
+        {
+            // Old projects had no paragraph metadata: each existing segment becomes its own
+            // paragraph, which is exact for paragraph-segmented chapters and a safe fallback for
+            // sentence-segmented ones imported before this column existed.
+            using var backfill = connection.CreateCommand();
+            backfill.CommandText = "UPDATE segments SET paragraph = ordinal;";
+            backfill.ExecuteNonQuery();
+        }
         EnsureColumn(connection, "tm_units", "source_normalized", "TEXT NOT NULL DEFAULT ''");
 
         using (var index = connection.CreateCommand())
@@ -140,20 +149,21 @@ public sealed class AppDatabase
         }
     }
 
-    private static void EnsureColumn(SqliteConnection connection, string table, string column, string definition)
+    private static bool EnsureColumn(SqliteConnection connection, string table, string column, string definition)
     {
         using (var check = connection.CreateCommand())
         {
             check.CommandText = $"SELECT COUNT(*) FROM pragma_table_info('{table}') WHERE name = '{column}';";
             if ((long)(check.ExecuteScalar() ?? 0L) > 0)
             {
-                return;
+                return false;
             }
         }
 
         using var alter = connection.CreateCommand();
         alter.CommandText = $"ALTER TABLE {table} ADD COLUMN {column} {definition};";
         alter.ExecuteNonQuery();
+        return true;
     }
 
     public const string Schema = """
@@ -185,6 +195,7 @@ public sealed class AppDatabase
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             chapter_id INTEGER NOT NULL REFERENCES chapters(id) ON DELETE CASCADE,
             ordinal INTEGER NOT NULL,
+            paragraph INTEGER NOT NULL DEFAULT 0,
             source TEXT NOT NULL DEFAULT '',
             target TEXT NOT NULL DEFAULT '',
             status TEXT NOT NULL DEFAULT 'empty',

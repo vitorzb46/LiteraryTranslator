@@ -22,6 +22,35 @@ public static class Segmenter
     public static IReadOnlyList<string> Split(string text, SegmentationMode mode)
         => mode == SegmentationMode.Sentences ? SplitSentences(text) : SplitParagraphs(text);
 
+    /// <summary>
+    /// Same output as <see cref="Split"/>, plus the paragraph index each piece came from. The
+    /// sentence splitter runs per paragraph so the index survives and inline tags are rebalanced
+    /// inside a paragraph.
+    /// </summary>
+    public static IReadOnlyList<(string Text, int Paragraph)> SplitWithParagraphs(
+        string text,
+        SegmentationMode mode)
+    {
+        var paragraphs = SplitParagraphs(text);
+        var parts = new List<(string Text, int Paragraph)>();
+        for (var index = 0; index < paragraphs.Count; index++)
+        {
+            if (mode == SegmentationMode.Sentences)
+            {
+                foreach (var sentence in SplitSentences(paragraphs[index]))
+                {
+                    parts.Add((sentence, index));
+                }
+            }
+            else
+            {
+                parts.Add((paragraphs[index], index));
+            }
+        }
+
+        return parts;
+    }
+
     public static IReadOnlyList<string> SplitParagraphs(string text)
     {
         if (string.IsNullOrWhiteSpace(text))

@@ -177,6 +177,27 @@ public class EditorViewModelTests : IDisposable
     }
 
     [Fact]
+    public void ContextView_GroupsTheSentencesOfTheCurrentParagraph()
+    {
+        var chapter = new ChapterImportService(_shell.Chapters, _shell.Segments)
+            .Import(
+                _project.Id,
+                "Cap S",
+                "Primeira frase. Segunda frase.\n\nOutro parágrafo.",
+                SegmentationMode.Sentences);
+        using var editor = CreateEditor();
+        editor.ReloadChapters();
+        editor.SelectedChapter = editor.Chapters.First(item => item.Id == chapter.Id);
+        editor.SelectedRow = editor.SegmentRows[1];
+        editor.ShowContextView = true;
+
+        Assert.Equal("Primeira frase. Segunda frase.", editor.ContextLines[0].Text);
+        Assert.True(editor.ContextLines[0].IsCurrent);
+        Assert.Equal("Outro parágrafo.", editor.ContextLines[1].Text);
+        Assert.False(editor.ContextLines[1].IsCurrent);
+    }
+
+    [Fact]
     public void ContextView_CanShowTheTranslatedText()
     {
         using var editor = CreateEditor();
