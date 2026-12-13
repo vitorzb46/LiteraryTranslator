@@ -137,7 +137,10 @@
                           IsEnabled="{Binding HasChapter}" />
               </MenuFlyout>
             </Button.Flyout>
-            <Path Classes="icon" Data="{StaticResource IconEllipsis}" />
+            <!-- Natural 24×24 canvas: the ellipsis dots sit on the icon's centre line instead of
+                 being stretched to the button's top edge. -->
+            <Path Classes="icon" Data="{StaticResource IconEllipsis}"
+                  Width="24" Height="24" Stretch="None" />
           </Button>
 
           <!-- Project preferences: never in the status bar. -->
