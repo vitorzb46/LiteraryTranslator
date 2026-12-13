@@ -177,6 +177,18 @@ public class EditorViewModelTests : IDisposable
     }
 
     [Fact]
+    public void WrapSelection_WrapsTheSelectedWord()
+    {
+        using var editor = CreateEditor();
+        editor.TargetText = "Dois dias depois";
+
+        var caret = editor.WrapSelection("u", 5, 4);
+
+        Assert.Equal("Dois <u>dias</u> depois", editor.TargetText);
+        Assert.Equal(12, caret);
+    }
+
+    [Fact]
     public void ViewButtons_ToggleBetweenSegmentAndContext()
     {
         using var editor = CreateEditor();

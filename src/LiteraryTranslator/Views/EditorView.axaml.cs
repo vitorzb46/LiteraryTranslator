@@ -435,8 +435,9 @@ public partial class EditorView : UserControl
             return;
         }
 
-        var start = TargetBox.SelectionStart;
-        var length = TargetBox.SelectionEnd - start;
+        // The selection can be reversed (dragged right-to-left), so normalize it before wrapping.
+        var start = Math.Min(TargetBox.SelectionStart, TargetBox.SelectionEnd);
+        var length = Math.Abs(TargetBox.SelectionEnd - TargetBox.SelectionStart);
         var caret = viewModel.WrapSelection(tag, start, length);
 
         TargetBox.Focus();

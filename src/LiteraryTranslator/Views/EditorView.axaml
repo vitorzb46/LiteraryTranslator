@@ -391,15 +391,15 @@
                         ToolTip.Tip="Verificar gramática (LLM)" />
                 <Button Classes="ghost" Content="Traduzir" Command="{Binding TranslateCommand}"
                         IsEnabled="{Binding !IsBusy}" Margin="0,0,8,0" ToolTip.Tip="TM → LLM/MyMemory" />
-                <Button Classes="tool" Click="OnBold" ToolTip.Tip="Negrito"
+                <Button Classes="tool" Click="OnBold" ToolTip.Tip="Negrito" Focusable="False"
                         IsEnabled="{Binding !IsBusy}" AutomationProperties.Name="Negrito">
                   <TextBlock Text="B" FontWeight="Bold" />
                 </Button>
-                <Button Classes="tool" Click="OnItalic" ToolTip.Tip="Itálico"
+                <Button Classes="tool" Click="OnItalic" ToolTip.Tip="Itálico" Focusable="False"
                         IsEnabled="{Binding !IsBusy}" AutomationProperties.Name="Itálico">
                   <TextBlock Text="I" FontStyle="Italic" />
                 </Button>
-                <Button Classes="tool" Click="OnUnderline" ToolTip.Tip="Sublinhado"
+                <Button Classes="tool" Click="OnUnderline" ToolTip.Tip="Sublinhado" Focusable="False"
                         IsEnabled="{Binding !IsBusy}" AutomationProperties.Name="Sublinhado">
                   <TextBlock Text="U" TextDecorations="Underline" />
                 </Button>
